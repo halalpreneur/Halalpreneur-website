@@ -1,4 +1,5 @@
 // Runs the founder form on the phone: the steps, the checks, the photos, saving and sending.
+import { humanCheck } from './human-check';
 import { checkListing, clean, readPhone, stepOf, steps } from '../data/listing';
 import { clearDraft, loadDraft, loadShots, newDraft, noShots, saveDraft, saveShots, type PhotoField } from './draft';
 import { addressOf, paintLivePage } from './live-page';
@@ -93,7 +94,7 @@ function showStep(to: number, remember = true) {
   nextButton.textContent = step === last ? 'Send my listing' : fixing ? 'Done' : 'Next';
   form.classList.toggle('last', step === last);
   say();
-  if (step === last) { fixing = false; showReview(); void askHumanCheck(); }
+  if (step === last) { fixing = false; showReview(); void human.ask(); }
   draft.step = step;
   if (Object.keys(draft.answers).length) saveDraft(draft);
 }
@@ -295,32 +296,7 @@ byId('review').addEventListener('click', (event) => {
   stepIsFine(checkListing(readAnswers()).errors); // shows at once what is wrong there
 });
 
-// The "I am human" check of Cloudflare. It comes only when MAS added the keys.
-let humanToken = '';
-let humanBox: string | undefined;
-let asked = false;
-async function askHumanCheck() {
-  if (asked) return;
-  asked = true;
-  try {
-    const { turnstile } = await (await fetch('/api/list')).json();
-    if (!turnstile) return;
-    await new Promise((done, fail) => {
-      const script = document.createElement('script');
-      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      script.onload = done;
-      script.onerror = fail;
-      document.head.append(script);
-    });
-    humanBox = (window as any).turnstile.render('#human', {
-      sitekey: turnstile,
-      callback: (token: string) => (humanToken = token),
-      'expired-callback': () => (humanToken = ''),
-    });
-  } catch {
-    asked = false; // no internet: try again at the next tap on Send
-  }
-}
+const human = humanCheck(byId('human'));
 
 async function send() {
   if (shrinking) return say('Your photos are not ready yet. Please wait a moment.');
@@ -328,12 +304,12 @@ async function send() {
   nextButton.disabled = true;
   nextButton.textContent = 'Sending…';
   say();
-  if (!asked) await askHumanCheck();
+  await human.ask();
 
   const body = new FormData();
   const seconds = Math.round((Date.now() - draft.startedAt) / 1000);
   body.set('answers', JSON.stringify({ ...readAnswers(), sendId: draft.sendId, seconds }));
-  body.set('human', humanToken);
+  body.set('human', human.token());
   const add = (field: string, shot?: { big: Blob; small: Blob }) => {
     if (!shot) return;
     body.set(`${field}-big`, shot.big, 'big.jpg');
@@ -370,7 +346,7 @@ async function send() {
   sending = false;
   nextButton.disabled = false;
   nextButton.textContent = 'Send my listing';
-  if (result.again && humanBox) { humanToken = ''; (window as any).turnstile.reset(humanBox); }
+  if (result.again) human.again();
   if (result.errors) {
     // The server found something the phone did not
     for (const [field, text] of Object.entries(result.errors)) {

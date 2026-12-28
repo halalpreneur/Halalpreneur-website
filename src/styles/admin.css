@@ -6,7 +6,7 @@
 .admin .sheet .btn{width:100%}
 .admin .btn.wa{border:2px solid transparent}
 .admin .btn.danger{background:#A83412;color:#fff}
-.admin-top{display:flex;align-items:center;gap:6px 24px;min-height:64px}
+.admin-top{display:flex;align-items:center;gap:6px clamp(12px,3.6vw,24px);min-height:64px}
 .admin-top a{display:flex;align-items:center;min-height:44px;font-weight:700}
 .admin-top .admin-home{font:400 27px/1 Rozha,serif;text-decoration:none;margin-right:auto}
 .login{max-width:480px;margin:clamp(24px,12vh,140px) auto}
@@ -32,6 +32,13 @@
 .admin>.row{margin-top:18px}
 .download{margin-top:56px;border-top:2px solid var(--crm);padding-top:22px;display:grid;gap:12px;justify-items:start}
 .download h2{font-size:28px}
+
+/* ---------- Messages from visitors ---------- */
+.messages{display:grid;gap:14px;margin-top:32px;max-width:760px}
+.messages .state{margin:0 0 14px}
+.admin .messages .all{margin-bottom:18px}
+.messages .is-done{background:var(--crm)}
+.done a{display:flex;align-items:center;min-height:44px}
 
 /* ---------- One business ---------- */
 .back{display:inline-flex;align-items:center;min-height:44px;font-weight:650}

@@ -2,14 +2,12 @@
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 
-// Made-up businesses to show: 0, 1, 5 or all. Example: SAMPLES=5 npm run build
-// When Cloudflare builds the real website it sets WORKERS_CI, and then we show none.
-const samples = process.env.SAMPLES ?? (process.env.WORKERS_CI ? '0' : 'all');
-if (!['0', '1', '5', 'all'].includes(samples)) throw new Error('SAMPLES must be 0, 1, 5 or all');
+// The live website is built by Cloudflare (it sets WORKERS_CI) or with LIVE=1. All other builds are for testing.
+const test = !process.env.WORKERS_CI && process.env.LIVE !== '1';
 
 export default defineConfig({
-  // Pages are made once, when we build. Later, a page that needs fresh data
-  // from the database can switch this off with: export const prerender = false
+  // Pages are made once, when we build. A page that needs fresh data from the
+  // database switches this off with: export const prerender = false
   output: 'static',
   // Makes /explore a file called explore.html, so its address has no "/" at the end.
   build: { format: 'file' },
@@ -20,5 +18,5 @@ export default defineConfig({
   // We have no visitor login, so we do not need sessions (they would use the free storage).
   session: false,
   devToolbar: { enabled: false },
-  vite: { define: { __SAMPLES__: JSON.stringify(samples) } },
+  vite: { define: { __TEST__: JSON.stringify(test) } },
 });

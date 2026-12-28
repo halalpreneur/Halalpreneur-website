@@ -47,7 +47,7 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
           <section class="step" data-step="0">
             <h2 tabindex="-1">About you</h2>
             <p>Answer in your own simple words. Your answers save by themselves on this device, so you can stop and come back. A star <span class="star">*</span> means I need this answer.</p>
-            <Question name="founder" title="Your name" must hint="Everyone will see this name. Example: Sana Mirza" autocomplete="name" autocapitalize="words" />
+            <Question name="founder" title="Your name" must hint="Everyone will see this name, so write it like customers know you." autocomplete="name" autocapitalize="words" />
             <Question name="whatsapp" title="Your WhatsApp number" must onlyMas hint="I use it only to talk to you about your listing. Outside India, start with + and your country code." type="tel" inputmode="tel" autocomplete="tel" />
             <Question name="email" title="Your email" onlyMas type="email" inputmode="email" autocomplete="email" autocapitalize="none" />
             <PhotoPicker name="founderPhoto" title="A photo of you" hint="People like to buy from a person they can see. If you do not want to show your face, leave it empty." button="Add your photo" />
@@ -56,7 +56,7 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
           <section class="step" data-step="1" hidden>
             <h2 tabindex="-1">Your business</h2>
             <p>I do not list alcohol, pork, gambling, adult content, loans with interest, or “fixed return” offers. <a href="/list#rules" target="_blank" rel="noopener noreferrer">See the rules</a></p>
-            <Question name="name" title="Name of your business" must hint="Example: Crumbs by Sana" autocomplete="organization" autocapitalize="words" />
+            <Question name="name" title="Name of your business" must hint="Like on your shop, your packet or your Instagram." autocomplete="organization" autocapitalize="words" />
             <Question name="line" title="What do you sell, in one line?" must counter hint="Example: Birthday cakes and desserts, baked at home" />
             <div class="q" data-q="category">
               <label for="category">What kind of business is it?<span class="star" aria-hidden="true"> *</span></label>

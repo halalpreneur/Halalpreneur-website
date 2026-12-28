@@ -2,6 +2,7 @@
 import type { APIRoute } from 'astro';
 import { env, waitUntil } from 'cloudflare:workers';
 import { checkListing, maxPhotos, promises, type Listing } from '../../data/listing';
+import { answer } from '../../server/answer';
 import { tellMas } from '../../server/notify';
 import { deletePhotos, readPhoto, savePhoto, type Photo } from '../../server/photos';
 import { notTooMany, robotCheck } from '../../server/spam';
@@ -9,8 +10,6 @@ import { notTooMany, robotCheck } from '../../server/spam';
 export const prerender = false; // run for every request, do not make a finished page when we build
 
 const maxBytes = 6_000_000; // the whole form with all photos
-const answer = (status: number, data: object) =>
-  Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 
 // The form asks this before the last step: is there an "I am human" check to show?
 export const GET: APIRoute = () =>
@@ -33,6 +32,9 @@ export const POST: APIRoute = async ({ request, url }) => {
 
     const sendId = String(raw.sendId ?? '');
     if (!/^[\da-f-]{36}$/.test(sendId)) return answer(400, { message: 'Please open the form again and tap Send.' });
+
+    // Made-up businesses for testing (test-data) have this mark. The live website never takes them.
+    if (!__TEST__ && sendId.startsWith('00000000-')) return answer(400, { message: 'This is only for testing.' });
 
     // The internet broke after we saved it? Then this is the second try, and it is already here.
     const before = await findRef(sendId);

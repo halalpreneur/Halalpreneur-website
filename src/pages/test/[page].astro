@@ -1,13 +1,12 @@
 ---
 // Only for testing ( /test/email ): shows how the email to MAS looks.
-// The live website is built with SAMPLES=0, and then this page does not exist.
+// On the live website this page does not exist.
 import Layout from '../../layouts/Layout.astro';
 import { newListingEmail } from '../../data/email';
 import '../../styles/pages.css';
 import '../../styles/form.css';
 
-declare const __SAMPLES__: string;
-export const getStaticPaths = () => (__SAMPLES__ === '0' ? [] : [{ params: { page: 'email' } }]);
+export const getStaticPaths = () => (__TEST__ ? [{ params: { page: 'email' } }] : []);
 
 const example = { ref: 'HP-7K3F2M', name: 'Crumbs by Sana', category: 'Food and drinks', city: 'Hyderabad' };
 const email = newListingEmail(example, 'https://example.com');

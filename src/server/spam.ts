@@ -1,10 +1,8 @@
 // Stops robots that send forms.
 import { env } from 'cloudflare:workers';
 
-const leastSeconds = 15; // nobody can fill the whole form faster
-
-/** Gives a message when this looks like a robot. Empty = fine. */
-export async function robotCheck(answers: Record<string, unknown>, humanToken: string): Promise<string> {
+/** Gives a message when this looks like a robot. Empty = fine. Nobody can fill the founder form in less than 15 seconds. */
+export async function robotCheck(answers: Record<string, unknown>, humanToken: string, leastSeconds = 15): Promise<string> {
   // People can't see this field. Robots fill everything.
   if (answers['leave-empty']) return 'This looks like it came from a robot. If you are a person, please message me on Instagram.';
 
@@ -30,8 +28,8 @@ export async function robotCheck(answers: Record<string, unknown>, humanToken: s
   return '';
 }
 
-/** False = this connection sent too many forms in one minute. The address is not saved anywhere. */
-export async function notTooMany(request: Request): Promise<boolean> {
-  const { success } = await env.FORM_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') ?? 'test' });
+/** False = this connection sent too many in one minute. The address is not saved anywhere. */
+export async function notTooMany(request: Request, limit = env.FORM_LIMIT): Promise<boolean> {
+  const { success } = await limit.limit({ key: request.headers.get('cf-connecting-ip') ?? 'test' });
   return success;
 }

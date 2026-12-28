@@ -2,6 +2,7 @@
 // it shows exactly what was typed, so nobody can put code into the page.
 import type { Listing } from '../data/listing';
 import type { OrderWay } from '../data/businesses';
+import { labelColour } from '../data/categories';
 import { orderButton } from '../data/order';
 import type { Shots } from './draft';
 import type { Shot } from './shrink-photo';
@@ -54,13 +55,13 @@ export function paintLivePage(b: Listing, shots: Shots) {
   show('why', b.why);
   show('lookingFor', b.lookingFor.length ? `Looking for: ${b.lookingFor.join(', ')}` : '');
 
-  // The label: colour, shape and drawing come from the category, until there is a photo
+  // The label: the colour comes from the name. Shape and drawing come from the category, until there is a photo
   const category = b.category || 'Other';
   const main = shots.photos[0];
   for (const art of page.querySelectorAll<HTMLElement>('[data-art]')) {
     art.hidden = art.dataset.art !== category || !!main;
     if (art.dataset.art !== category) continue;
-    find('[data-label]').className = `lab ${art.dataset.colour}`;
+    find('[data-label]').className = `lab ${labelColour(b.name || 'Your business')}`;
     find('[data-window]').className = `win ${art.dataset.shape} ${main ? '' : 'obj'}`;
   }
   photo('[data-main-photo]', main);

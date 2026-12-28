@@ -5,6 +5,7 @@ import { isRef } from '../../data/listing';
 import { statusNames } from '../../data/review';
 import { countByStatus, listBusinesses } from '../../server/businesses';
 import { isMas, keepPrivate } from '../../server/login';
+import { countNewMessages } from '../../server/messages';
 import { daysAgo } from '../../data/days';
 
 export const prerender = false;
@@ -28,6 +29,7 @@ const status = tab in statusNames ? tab : '';
 const search = (asked.get('q') ?? '').trim().slice(0, 60);
 const page = Math.min(Math.max(Number.parseInt(asked.get('page') ?? '0') || 0, 0), 1000);
 const counts = mas ? await countByStatus() : {};
+const newMessages = mas ? await countNewMessages() : 0;
 const { rows, more } = mas ? await listBusinesses(search ? '' : status, search, page) : { rows: [], more: false };
 const all = Object.values(counts).reduce((sum, n) => sum + n, 0);
 const tabs = [...Object.entries(statusNames).map(([key, name]) => ({ key, name, n: counts[key] ?? 0 })), { key: 'all', name: 'All', n: all }];
@@ -57,6 +59,8 @@ const newOnes = counts.new ?? 0;
   <Admin title={newOnes ? `(${newOnes}) Admin` : 'Admin'} mas>
     <h1>{newOnes === 0 ? 'No new business' : newOnes === 1 ? '1 new business' : `${newOnes} new businesses`}</h1>
     {asked.get('done') === 'deleted' && <p class="done" role="status">Deleted for ever.</p>}
+
+    {newMessages > 0 && <p class="done"><a href="/admin/messages">{newMessages === 1 ? '1 new message' : `${newMessages} new messages`} from visitors</a></p>}
 
     <nav class="tabs" aria-label="Which businesses">
       {tabs.map((t) => <a class="chip" href={`/admin?show=${encodeURIComponent(t.key)}`} aria-current={t.key === here ? 'page' : undefined}>{t.name} {t.n}</a>)}

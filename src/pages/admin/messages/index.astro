@@ -1,0 +1,54 @@
+---
+// Messages ( /admin/messages ): requests from investors, and reports about businesses.
+import Admin from '../../../layouts/Admin.astro';
+import { daysAgo } from '../../../data/days';
+import { safeLink } from '../../../data/order';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+import { readMessages } from '../../../server/messages';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+const { reports, intros } = await readMessages();
+const parts = [
+  { type: 'intro', title: 'Investors', empty: 'No investor has asked yet.', items: intros },
+  { type: 'report', title: 'Reports', empty: 'Nobody has reported a business.', items: reports },
+];
+---
+
+<Admin title="Messages | Admin" mas>
+  <h1>Messages</h1>
+  {parts.map((part) => (
+    <section class="messages">
+      <h2>{part.title}</h2>
+      {!part.items.length && <p class="lead">{part.empty}</p>}
+      {part.items.map((m) => (
+        <article class:list={['sheet private-part', m.status === 'done' && 'is-done']}><div class="in">
+          <p class="state">{m.status === 'done' ? <b class="status rejected">Done</b> : <b class="status">New</b>}<span>{daysAgo(m.created_at)}</span></p>
+          <dl class="all">
+            {'email' in m && (
+              <>
+                <dt>Name</dt><dd>{m.name}</dd>
+                <dt>Email</dt><dd><a href={`mailto:${m.email}`}>{m.email}</a></dd>
+                <dt>LinkedIn</dt><dd>{safeLink(m.linkedin) && <a href={m.linkedin} target="_blank" rel="noopener noreferrer">Open the page</a>}<small>{m.linkedin}</small></dd>
+                <dt>Category</dt><dd>{m.category || 'All categories'}</dd>
+              </>
+            )}
+            <dt>{'email' in m ? 'Wants to meet' : 'Business'}</dt>
+            <dd>{m.ref ? <a href={`/admin/${m.ref}`}>{m.business}</a> : 'Any founder that fits'}</dd>
+            {'message' in m && <><dt>What is wrong</dt><dd class="lines">{m.message}</dd></>}
+            {'note' in m && m.note && <><dt>Message</dt><dd class="lines">{m.note}</dd></>}
+          </dl>
+          <form method="post" action="/admin/messages/do" class="row">
+            <input type="hidden" name="type" value={part.type} />
+            <input type="hidden" name="id" value={m.id} />
+            {m.status === 'done'
+              ? <><button class="btn line" name="action" value="new">Not done yet</button><button class="btn danger" name="action" value="delete">Delete for ever</button></>
+              : <button class="btn ink" name="action" value="done">Done</button>}
+          </form>
+        </div></article>
+      ))}
+    </section>
+  ))}
+</Admin>

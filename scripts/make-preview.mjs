@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join, extname, relative, resolve } from 'node:path';
 import { rolldown } from 'rolldown'; // comes with Astro, joins scripts that use each other
-import { readAdminPages, words } from './admin-pages.mjs';
+import { readPages, words } from './preview-pages.mjs';
 
 const built = '.cloudflare/output/v1/workers/default/assets'; // "npm run build" puts the website here
 const read = (path) => readFileSync(join(built, path), 'utf8');
@@ -13,7 +13,7 @@ const read = (path) => readFileSync(join(built, path), 'utf8');
 // A photo or font as text, so it can live inside the one file
 const types = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const asText = (path) =>
-  `data:${types[extname(path)]};base64,${readFileSync(join(built, path)).toString('base64')}`;
+  `data:${types[extname(path)]};base64,${readFileSync(path).toString('base64')}`;
 
 const fonts = new Set();
 const styles = []; // many pages share the same styles, so we keep each one once
@@ -21,7 +21,8 @@ const keepOnce = (css) => (styles.includes(css) ? styles.indexOf(css) : styles.p
 
 // In the preview an address like /explore?q=cake can't be in the address bar, so the page asks the preview instead.
 const usePreviewAddress = (code) =>
-  code.replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState').replaceAll('location.assign', 'preview.go');
+  code.replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState').replaceAll('location.assign', 'preview.go')
+    .replaceAll('localStorage', 'preview.memory').replaceAll('navigator.share', 'preview.share');
 
 async function joinScript(path) {
   const bundle = await rolldown({ input: resolve(built, path.slice(1)) });
@@ -39,7 +40,7 @@ async function pack(all) {
     let css = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"[^>]*>/g)].map((m) => read(m[1])).join('\n');
     css += [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
     css = css.replace(/@font-face\s*{[^}]*}/g, (font) => {
-      fonts.add(font.replace(/url\(["']?(\/fonts\/[^"')]+)["']?\)/, (_, path) => `url(${asText(path)})`));
+      fonts.add(font.replace(/url\(["']?(\/fonts\/[^"')]+)["']?\)/, (_, path) => `url(${asText(join(built, path))})`));
       return '';
     });
 
@@ -58,28 +59,25 @@ async function pack(all) {
   return pages;
 }
 
-// Build the website 4 times: with 0, 1, 5 and all made-up businesses. The last one stays as the normal build.
+execSync('npm run build', { stdio: ['ignore', 'ignore', 'inherit'] });
+const files = readdirSync(built, { recursive: true, withFileTypes: true })
+  .filter((f) => f.isFile())
+  .map((f) => '/' + relative(built, join(f.parentPath, f.name)));
+
+// Most pages need the server and the database, so we start the website and take the pages from there.
+const finished = files.filter((f) => f.endsWith('.html')).map((f) => f.replace(/\.html$/, '')); // /about.html -> /about
+const pages = await readPages(finished);
 const sets = {};
-let files;
-for (const samples of ['0', '1', '5', 'all']) {
-  execSync('npm run build', { env: { ...process.env, SAMPLES: samples }, stdio: ['ignore', 'ignore', 'inherit'] });
-  files = readdirSync(built, { recursive: true, withFileTypes: true })
-    .filter((f) => f.isFile())
-    .map((f) => '/' + relative(built, join(f.parentPath, f.name)));
-  // /index.html -> /     /explore.html -> /explore
-  const addressOf = (file) => file.replace(/(\/index)?\.html$/, '') || '/';
-  sets[samples] = await pack(Object.fromEntries(files.filter((f) => f.endsWith('.html')).map((f) => [addressOf(f), read(f)])));
-}
+for (const [name, all] of Object.entries(pages.sets)) sets[name] = await pack(all);
+const admin = await pack(pages.admin);
 
-// Admin is not a finished page: our server makes it. So we start the website and take the pages from there.
-const admin = await pack(await readAdminPages());
-
-const photos = Object.fromEntries(files.filter((f) => f.startsWith('/photos/')).map((f) => [f, asText(f)]));
+const photos = Object.fromEntries(files.filter((f) => f.startsWith('/photos/')).map((f) => [f, asText(join(built, f))]));
+for (const name of readdirSync('test-data/photos')) photos[`/photos/${name}`] = asText(join('test-data/photos', name));
 const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
 const result = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Halalpreneur preview</title>
-<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can search, open every business page, tap I support this, and switch between 0, 1, 5 and 10 businesses at the top. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. The Admin button opens the private admin page with a login, a list of new businesses, a checklist and ready WhatsApp messages. All businesses are made up and the forms only pretend to send.">
+<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can search, open every business page, tap I support this, and switch between 0, 1, 5 and 10 businesses at the top, or see the kind message when the database is away. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. The Admin button opens the private admin page with a login, a list of new businesses, a checklist and ready WhatsApp messages. All businesses are made up and the forms only pretend to send.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${[...fonts].join('\n')}</style><style id="page-css"></style>
 <style>#switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 16px;background:#4A0D1A;color:#FFF3DC;font:600 14px/1.3 Anek,sans-serif}
@@ -88,8 +86,8 @@ const result = `<!DOCTYPE html>
 #say{flex-basis:100%;margin:0}
 #photo-big{width:min(900px,94vw)}#photo-big img{width:100%;border-radius:6px}</style></head>
 <body><div id="switch" role="group" aria-label="Only in this preview: how many businesses"><span>Businesses to show:</span>
-<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">10</button><button data-admin>Admin</button><p id="say" role="status" hidden></p></div>
-<div id="page"></div><dialog id="photo-big"><img alt="The photo, big"></dialog>
+<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">10</button><button data-set="off">No database</button><button data-admin>Admin</button><p id="say" role="status" hidden></p></div>
+<div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
 <script type="application/json" id="data">${json({ sets, admin, styles, photos })}</script>
 <script>{
   const { sets, admin, styles, photos } = JSON.parse(document.getElementById('data').textContent);
@@ -100,10 +98,30 @@ const result = `<!DOCTYPE html>
   // The pages ask this for the part of the address after "?"
   window.preview = { search: '', replaceState: (a, b, url) => (preview.search = url.match(/[?].*/)?.[0] ?? '') };
 
-  // There is no server in the preview. This pretends to be /api/list, so nothing is sent or saved.
+  // Some browsers block the memory of a page inside another page. Then the preview remembers only until you close it.
+  const remembered = new Map();
+  window.preview.memory = {
+    getItem: (key) => { try { return localStorage.getItem(key); } catch { return remembered.get(key) ?? null; } },
+    setItem: (key, value) => { try { localStorage.setItem(key, value); } catch { remembered.set(key, value); } },
+    removeItem: (key) => { try { localStorage.removeItem(key); } catch { remembered.delete(key); } },
+  };
+  function tell(text) {
+    const box = document.getElementById('pretend');
+    box.querySelector('p').textContent = text;
+    box.showModal();
+  }
+  window.preview.share = async ({ text }) => tell('On the real website the share menu of your phone opens now, with this message and the link: “' + text + '”');
+
+  // There is no server in the preview. This pretends to be /api, so nothing is sent or saved.
   const realFetch = window.fetch;
   window.fetch = async (url, options) => {
     if (url === '/admin/do') throw new Error('The preview has no server, so it can’t save a photo.');
+    if (url === '/api/support') {
+      const { slug } = JSON.parse(options.body);
+      const note = document.querySelector('[data-support="' + slug + '"] .note').textContent;
+      return Response.json({ count: Number(note.replace(/[^0-9]/g, '')) + 1 });
+    }
+    if (url === '/api/report' || url === '/api/intro') return Response.json({ ok: true });
     if (url !== '/api/list') return realFetch(url, options);
     if (options?.method !== 'POST') return Response.json({ turnstile: '' });
     await new Promise((done) => setTimeout(done, 900));
@@ -198,6 +216,16 @@ const result = `<!DOCTYPE html>
     const link = event.target.closest('a[href^="/"]');
     if (link?.hasAttribute('download')) { event.preventDefault(); scrollTo(0, 0); return say('Preview: on the real website this saves a CSV file on your phone.'); }
     if (link) { event.preventDefault(); go(link.getAttribute('href')); }
+    if (event.target.closest('a[href=""]')) { event.preventDefault(); return show(current); }
+    // The order button and links of a made-up business lead to nobody, so we say what would happen.
+    const away = event.target.closest('a[href^="https://wa.me"],a[href^="tel:"],a[href^="https://example.com"]');
+    if (away && !event.defaultPrevented && !current.startsWith('/admin')) {
+      event.preventDefault();
+      const address = new URL(away.href);
+      const message = address.searchParams.get('text');
+      return tell(message ? 'This business is made up. A real one opens WhatsApp with this message: “' + message + '”'
+        : address.protocol === 'tel:' ? 'This business is made up. A real one starts a phone call.' : 'This business is made up. A real one opens the founder’s own link.');
+    }
     // A link to a place on the same page, like #request
     const place = event.target.closest('a[href^="#"]');
     if (place) { event.preventDefault(); document.getElementById(place.hash.slice(1))?.scrollIntoView(); }

@@ -29,6 +29,10 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **The 3 WhatsApp messages to founders** (live, needs a fix, sorry): open Admin in the preview and read them. Are these your words? They end with "May Allah put barakah in your work" when you say no. Tell me what to change
 - [ ] **The 6 points before Approve:** you must tick all 6. Is that good, or too strict?
 
+- [ ] **Look at "Messages" in Admin** in the preview: there you find reports and investor requests. You get no email for them, so open admin often. Do you want an email for these too? Tell me
+- [ ] **The words after an investor sends the request:** "I look at your LinkedIn page first, then I write to you by email." Is that right?
+- [ ] **"Feature it" in admin:** a featured business comes first in "Meet the people" and gets the big story on Home. Do you like it like this?
+
 ## 📸 Photos
 
 - [ ] For founders and For investors use photos from the design. Later, photos of real founders (with their permission) will feel more like yours
@@ -43,7 +47,6 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 
 ## 🔨 Not for you: Claude does these in the next steps
 
-- Real businesses, real support count, investor request and report form: step 5. Now they only pretend
 - "What are you looking for?", the invite and the member card: step 6
 - Link previews for WhatsApp and Instagram, "Add to my phone": step 7
 
@@ -51,3 +54,4 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 
 - [x] Founder form and email to you (step 3, by Claude)
 - [x] Admin page (step 4, by Claude)
+- [x] The website reads from the database, support, report and investor request work (step 5, by Claude)

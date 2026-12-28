@@ -130,7 +130,7 @@ const jpg = Buffer.from(drawn.big, 'base64');
 const secret = Buffer.from('Exif\0\0GPS-SECRET-PLACE');
 const withPlace = Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1, 0, secret.length + 2]), secret, jpg.subarray(2)]);
 const file = (name, buffer, mimeType = 'image/jpeg') => ({ name, buffer, mimeType });
-const cake = readFileSync('public/photos/sample-cake.jpg');
+const cake = readFileSync('test-data/photos/sample-cake.jpg');
 
 // ---------- 2. Missing answers ----------
 title('Missing answers');
@@ -303,7 +303,7 @@ check('all languages, and one empty line', b.about === 'I bake fresh cakes for b
 check('products', b.products === '[{"name":"Custom birthday cake, 1 kg","price":"₹1,200"},{"name":"Wedding cakes","price":"Ask for price"}]', b.products);
 check('links', JSON.parse(b.links ?? '[]').map((l) => l.url).join() === 'https://www.instagram.com/crumbsbysana/,https://crumbs.example.com/', b.links);
 check('photos', JSON.parse(b.photos ?? '[]').length === 4 && !!b.logo && !!b.founder_photo && b.photos_missing === 0, b.photos);
-check('nothing is on the public website yet', sql('SELECT count(*) AS n FROM live_businesses')[0].n === 0);
+check('nothing is on the public website yet', sql("SELECT count(*) AS n FROM live_businesses WHERE founder LIKE 'Test %'")[0].n === 0);
 check('the original photo had a hidden place', withPlace.includes('GPS-SECRET'));
 check('the sent photos have no hidden place', !sent.includes('GPS-SECRET'));
 check('the whole form with 6 photos is small', sent.length < 1_700_000, sent.length);
@@ -333,7 +333,7 @@ async function post(change = {}, files = {}, address = `10.0.0.${++person}`) {
   const r = await fetch(site + '/api/list', { method: 'POST', body, headers: { origin: site, 'cf-connecting-ip': address } });
   return { status: r.status, ...(await r.json().catch(() => ({}))) };
 }
-const cake = readFileSync('public/photos/sample-cake.jpg');
+const cake = readFileSync('test-data/photos/sample-cake.jpg');
 const heavy = Buffer.concat([cake, Buffer.alloc(700_000)]);
 const refused = async (name, change, files, field) => {
   const r = await post(change, files);

@@ -1,31 +1,30 @@
 ---
-// One founder story, big. A photo without background runs off the edge, a normal photo gets a label.
+// One founder story, big, with the photo in a label.
 import Art from '../Art.astro';
 import SupportButton from '../SupportButton.astro';
+import { categoryOf, labelColour } from '../../data/categories';
 import { firstName, type Business } from '../../data/businesses';
 
 interface Props {
   business: Business;
 }
 const { business: b } = Astro.props;
+const category = categoryOf(b.category);
+const colour = labelColour(b.name);
 ---
 
-<section class:list={['on-red', b.cutOut ? 'feast' : 'sec']} aria-label="A founder story">
-  <div class:list={['wrap', !b.cutOut && 'duo']}>
-    {b.cutOut ? (
-      <img src={b.cutOut} alt={b.line} width="900" height="679" loading="lazy" />
-    ) : (
-      <div class:list={['lab', b.colour === 'red' ? 'mus' : b.colour, 'story-label']}>
-        <div class="in">
-          <div class:list={['win', b.window, !b.photo && 'obj']}>
-            {b.photo ? <img src={b.photo} alt={b.line} loading="lazy" /> : <Art name={b.art} />}
-          </div>
+<section class="on-red sec" aria-label="A founder story">
+  <div class="wrap duo">
+    <div class:list={['lab', colour === 'red' ? 'mus' : colour, 'story-label']}>
+      <div class="in">
+        <div class:list={['win', category.window, !b.photo && 'obj']}>
+          {b.photo ? <img src={`${b.photo}-big`} alt={b.line} loading="lazy" /> : <Art name={category.art} />}
         </div>
       </div>
-    )}
+    </div>
     <div class="stack">
-      <blockquote>“{b.story}”</blockquote>
-      <p><strong>{b.founder}</strong>, {b.name}, {b.city}{b.sample && ' (made up)'}</p>
+      <blockquote class:list={[b.story.length > 220 && 'long']}>“{b.story}”</blockquote>
+      <p><strong>{b.founder}</strong>, {b.name}, {b.city}</p>
       <div class="row">
         <a class="btn" href={`/b/${b.slug}`}>See what {firstName(b)} sells</a>
         <SupportButton business={b} />
