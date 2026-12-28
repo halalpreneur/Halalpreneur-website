@@ -72,6 +72,9 @@ export const steps = [
 export const stepOf = (field: string) =>
   steps.findIndex((s) => s.fields.includes(field) || s.fields.includes(field.replace(/\d+$/, 's')));
 
+/** Does this look like our reference number, HP-7K3F2M? */
+export const isRef = (text: string) => /^HP-[2-9A-Z]{6}$/.test(text);
+
 // ---------- Cleaning and checking ----------
 
 /** Removes hidden signs that can break a page. Keeps all languages and emoji. */

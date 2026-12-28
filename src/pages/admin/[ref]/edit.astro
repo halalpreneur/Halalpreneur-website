@@ -1,0 +1,108 @@
+---
+// Edit all answers of one business ( /admin/HP-7K3F2M/edit ). It has the same questions and rules as the founder form.
+import Admin from '../../../layouts/Admin.astro';
+import Choices from '../../../components/form/Choices.astro';
+import Question from '../../../components/form/Question.astro';
+import { categories } from '../../../data/categories';
+import { checkListing, isRef, linkKinds, maxProducts, orderWays, promises, revenues, sellsIn, stages, wishes } from '../../../data/listing';
+import { asForm, readBusiness, saveAnswers } from '../../../server/businesses';
+import { goTo, isMas, keepPrivate, plain, stopStrangers } from '../../../server/login';
+
+export const prerender = false;
+
+const ref = Astro.params.ref!;
+if (Astro.request.method === 'POST') {
+  const stop = await stopStrangers(Astro.request);
+  if (stop) return stop;
+}
+if (!(await isMas(Astro.request))) return goTo(isRef(ref) ? `/admin?open=${ref}` : '/admin');
+keepPrivate(Astro.response.headers);
+
+const b = isRef(ref) ? await readBusiness(ref) : null;
+if (!b) return goTo('/admin');
+
+let v = asForm(b); // the answers to show
+let errors: Record<string, string> = {};
+if (Astro.request.method === 'POST') {
+  if (Number(Astro.request.headers.get('content-length')) > 100_000) return plain(413, 'This is too long.');
+  const form = await Astro.request.formData();
+  v = Object.fromEntries([...new Set(form.keys())].map((key) => [key, form.getAll(key).join('\n')]));
+  // The founder ticked the 4 boxes already. MAS does not tick them again.
+  const checked = checkListing({ ...v, ...Object.fromEntries(promises.map((_, i) => [`promise${i + 1}`, 'yes'])) });
+  errors = checked.errors;
+  if (!Object.keys(errors).length) {
+    await saveAnswers(b, checked.listing);
+    return goTo(`/admin/${ref}?done=saved`);
+  }
+  Astro.response.status = 400;
+}
+const same = (list: string[]) => list.map((value) => ({ value, text: value }));
+const orderNames: Record<string, string> = { whatsapp: 'WhatsApp', phone: 'Phone call', website: 'Website', app: 'App', instagram: 'Instagram message' };
+const q = (name: string) => ({ value: v[name] ?? '', error: errors[name] });
+const wrong = Object.keys(errors).length;
+---
+
+<Admin title={`Edit ${b.name} | Admin`} mas>
+  <a class="back" href={`/admin/${ref}`}>Back without saving</a>
+  <h1>Edit {b.name}</h1>
+  {b.status === 'approved' && <p class="lead">This business is live. When you save, the public page changes too.</p>}
+  {wrong > 0 && <p class="done bad" role="alert">Not saved yet. {wrong === 1 ? 'One answer needs' : `${wrong} answers need`} a change. Look for the red text.</p>}
+
+  <form method="post" action={`/admin/${ref}/edit`} class="edit" novalidate>
+    <section class="sheet"><div class="in step">
+      <h2>Business</h2>
+      <Question name="name" title="Name" must {...q('name')} />
+      <Question name="line" title="In one line" must rows={2} {...q('line')} />
+      <div class="q">
+        <label for="category">Category</label>
+        <select id="category" name="category">{categories.map((c) => <option selected={c.name === v.category}>{c.name}</option>)}</select>
+      </div>
+      <Question name="city" title="City" must {...q('city')} />
+      <Question name="region" title="State or country" must {...q('region')} />
+      <Choices name="sellsIn" title="Sells" options={same(sellsIn)} chosen={[v.sellsIn]} error={errors.sellsIn} />
+      <Choices name="stage" title="Stage" options={same(stages)} chosen={[v.stage]} error={errors.stage} />
+      <Question name="since" title="Since" inputmode="numeric" {...q('since')} />
+      <Question name="about" title="About" must rows={7} {...q('about')} />
+      <Question name="why" title="Why they started" rows={5} {...q('why')} />
+    </div></section>
+
+    <section class="sheet"><div class="in step">
+      <h2>Selling</h2>
+      {Array.from({ length: maxProducts }, (_, i) => i + 1).map((n) => (
+        <fieldset class:list={['q product', errors[`product${n}`] && 'wrong']}>
+          <legend>Product {n}</legend>
+          <div class="product-row">
+            <label>Name<input type="text" name={`product${n}`} value={v[`product${n}`]} /></label>
+            <label>Price<input type="text" name={`price${n}`} value={v[`price${n}`]} /></label>
+          </div>
+          {errors[`product${n}`] && <p class="error">{errors[`product${n}`]}</p>}
+        </fieldset>
+      ))}
+      <Choices name="orderBy" title="People order by" options={orderWays.map((value) => ({ value, text: orderNames[value] }))} chosen={[v.orderBy]} error={errors.orderBy} />
+      <Question name="orderTo" title="Public order number or link" must autocapitalize="none" {...q('orderTo')} />
+      <Question name="howToOrder" title="How to order" rows={3} {...q('howToOrder')} />
+      <Question name="offer" title="Offer" {...q('offer')} />
+    </div></section>
+
+    <section class="sheet"><div class="in step">
+      <h2>Links and growing</h2>
+      {linkKinds.map((l) => <Question name={`link-${l.key}`} title={l.name} inputmode="url" autocapitalize="none" {...q(`link-${l.key}`)} />)}
+      <Choices name="lookingFor" title="Looking for" many options={same(wishes)} chosen={(v.lookingFor ?? '').split('\n')} />
+      <Question name="proof" title="Proud of" {...q('proof')} />
+      <Choices name="investors" title="Open to investors" options={same(['yes', 'no'])} chosen={[v.investors]} error={errors.investors} />
+    </div></section>
+
+    <section class="sheet private-part"><div class="in step">
+      <h2>The founder</h2>
+      <Question name="founder" title="Name, everyone sees it" must {...q('founder')} />
+      <Question name="whatsapp" title="WhatsApp, only you see it" must inputmode="tel" {...q('whatsapp')} />
+      <Question name="email" title="Email, only you see it" inputmode="email" autocapitalize="none" {...q('email')} />
+      <div class="q">
+        <label for="revenue">Income in a month, only you see it</label>
+        <select id="revenue" name="revenue"><option value="">Not given</option>{revenues.map((r) => <option selected={r === v.revenue}>{r}</option>)}</select>
+      </div>
+    </div></section>
+
+    <div class="buttons"><button class="btn" id="save">Save</button></div>
+  </form>
+</Admin>

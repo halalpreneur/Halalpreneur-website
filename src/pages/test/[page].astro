@@ -25,7 +25,7 @@ const email = newListingEmail(example, 'https://example.com');
       </dl>
       <div id="email" set:html={email.html} />
     </div>
-    <p class="note">The button opens your admin page. That page comes in step 4.</p>
+    <p class="note">The real button opens this business in your admin page. <a href="/admin">See admin</a></p>
   </section>
 </Layout>
 
@@ -41,6 +41,6 @@ const email = newListingEmail(example, 'https://example.com');
   } catch {
     // No memory in this browser: the example stays.
   }
-  // The button leads to admin, and that does not exist yet.
+  // The button in this example has a made-up address, so it does nothing here.
   document.getElementById('email')!.addEventListener('click', (event) => event.preventDefault());
 </script>

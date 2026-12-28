@@ -26,6 +26,9 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **"Then I message you on WhatsApp":** the thank-you page promises this to every founder. Is that right?
 - [ ] **The founder form:** read all 9 steps once in the preview. Is a question missing or not clear? The list "What are you looking for?" (Customers, Advice, A co-founder...) and the income steps are my choice
 
+- [ ] **The 3 WhatsApp messages to founders** (live, needs a fix, sorry): open Admin in the preview and read them. Are these your words? They end with "May Allah put barakah in your work" when you say no. Tell me what to change
+- [ ] **The 6 points before Approve:** you must tick all 6. Is that good, or too strict?
+
 ## 📸 Photos
 
 - [ ] For founders and For investors use photos from the design. Later, photos of real founders (with their permission) will feel more like yours
@@ -35,11 +38,11 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] Make the GitHub repo private (GitHub → Settings → General → Change visibility)
 - [ ] Open a free Cloudflare account and a free Resend account (no card). Open Resend with the email where you want the messages: without your own domain it can send only to that one
 - [ ] Add these in the Cloudflare dashboard, each as type **Secret** (I will show you where when we go online): `RESEND_API_KEY` and `NOTIFY_EMAIL` (your email). Then the email starts by itself
+- [ ] **Make your admin key:** let the password manager of your phone make a password with 40 letters and numbers, and save it there. Never send it in a chat. Add it in the Cloudflare dashboard as `ADMIN_KEY`, type **Secret**. Until then nobody can log in, also not you. Phone lost? Change this key, then every device is logged out
 - [ ] Make a free Turnstile widget in Cloudflare ("are you human" check) and add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`, also as **Secret**. Then it starts by itself
 
 ## 🔨 Not for you: Claude does these in the next steps
 
-- Admin page: step 4
 - Real businesses, real support count, investor request and report form: step 5. Now they only pretend
 - "What are you looking for?", the invite and the member card: step 6
 - Link previews for WhatsApp and Instagram, "Add to my phone": step 7
@@ -47,3 +50,4 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 ## ✅ Done
 
 - [x] Founder form and email to you (step 3, by Claude)
+- [x] Admin page (step 4, by Claude)

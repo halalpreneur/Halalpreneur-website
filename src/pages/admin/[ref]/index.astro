@@ -1,0 +1,239 @@
+---
+// One business in admin ( /admin/HP-7K3F2M ): read everything, check, decide, tell the founder.
+import Admin from '../../../layouts/Admin.astro';
+import Do from '../../../components/admin/Do.astro';
+import { env } from 'cloudflare:workers';
+import { daysAgo } from '../../../data/days';
+import { isRef, maxPhotos } from '../../../data/listing';
+import { orderButton, safeLink } from '../../../data/order';
+import { checks, founderMessage, statusNames, whatsapp, type MessageKind } from '../../../data/review';
+import { nextNew, readBusiness, readNotes } from '../../../server/businesses';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+
+export const prerender = false;
+
+const ref = Astro.params.ref!;
+if (!(await isMas(Astro.request))) return goTo(isRef(ref) ? `/admin?open=${ref}` : '/admin');
+keepPrivate(Astro.response.headers);
+
+const b = isRef(ref) ? await readBusiness(ref) : null;
+if (!b) return goTo('/admin');
+const [notes, next] = await Promise.all([readNotes(b.id), nextNew(ref)]);
+
+const first = b.founder.split(' ')[0];
+const live = b.status === 'approved';
+const page = `${(env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '')}/b/${b.slug}`;
+const order = orderButton({ orderBy: b.order_by, orderTo: b.order_to, name: b.name, stage: b.stage });
+const small = (name: string) => `/admin/photo/${name}-small`;
+const big = (name: string) => `/admin/photo/${name}-big`;
+
+// The ready message that fits the decision. A new business has none yet.
+const fits: { kind: MessageKind; title: string } | undefined = {
+  approved: { kind: 'live' as const, title: 'your page is live' },
+  'needs a fix': { kind: 'fix' as const, title: 'something needs a fix' },
+  rejected: { kind: 'no' as const, title: 'sorry, not this time' },
+}[b.status];
+const message = fits ? founderMessage(fits.kind, b, page) : '';
+
+const asked = Astro.url.searchParams.get('done') ?? '';
+const good: Record<string, string> = {
+  approved: 'Approved.', fix: 'Saved as “Needs a fix”.', rejected: 'Rejected.', removed: 'Taken off the website.',
+  feature: 'Featured.', unfeature: 'Not featured any more.', saved: live ? 'Saved. The public page has the new answers too.' : 'Saved.',
+  note: 'Notes updated.', photo: 'Photos updated.',
+};
+const bad: Record<string, string> = {
+  ticks: 'Please tick all 6 points before you approve.', empty: 'Please tick or write what needs a fix.',
+  'not-live': 'Only a live business can be featured.', 'not-deleted': 'Not deleted. Please tick the box first.',
+  'no-photo': 'This photo could not be saved. Is there still room?',
+};
+const decided = ['approved', 'fix', 'rejected', 'removed'].includes(asked);
+const allPhotos = [
+  ...b.photos.map((name, i) => ({ name, title: i ? `Photo ${i + 1}` : 'Main photo', canBeFirst: i > 0 })),
+  ...(b.logo ? [{ name: b.logo, title: 'Logo', canBeFirst: false }] : []),
+  ...(b.founder_photo ? [{ name: b.founder_photo, title: 'Founder', canBeFirst: false }] : []),
+];
+---
+
+<Admin title={`${b.name} | Admin`} mas>
+  <a class="back" href={`/admin?show=${encodeURIComponent(b.status)}`}>Back to “{statusNames[b.status]}”</a>
+  <h1>{b.name}</h1>
+  <p class="lead">{b.line}</p>
+  <p class="state"><b class:list={['status', b.status.replaceAll(' ', '-')]}>{statusNames[b.status]}</b>{b.featured === 1 && <b class="status">Featured</b>}<span>{b.ref}</span><span>sent {daysAgo(b.created_at)}</span></p>
+
+  {asked in good && (
+    <div class="done" role="status">
+      <p>{good[asked]}{decided && asked !== 'removed' && ` Now tell ${first}.`}</p>
+      {decided && next && <a class="btn ink" href={`/admin/${next}`}>Next new business</a>}
+      {decided && !next && <p>No new business is waiting.</p>}
+    </div>
+  )}
+  {asked in bad && <p class="done bad" role="alert">{bad[asked]}</p>}
+
+  <div class="two-sides">
+    <div class="answers">
+      <section class="sheet" id="photos"><div class="in">
+        <h2>Photos</h2>
+        {b.photos_missing > 0 && <p class="error">{b.photos_missing} of the photos did not arrive. Ask {first} on WhatsApp.</p>}
+        {allPhotos.length ? (
+          <ul class="shots">
+            {allPhotos.map((p) => <li><a href={big(p.name)} target="_blank"><img src={small(p.name)} alt={`${p.title} of ${b.name}, open it big`} loading="lazy" /></a><span>{p.title}</span></li>)}
+          </ul>
+        ) : <p>No photos.</p>}
+        <details>
+          <summary>Change photos</summary>
+          <ul class="photo-list">
+            {allPhotos.map((p) => (
+              <li>
+                <img src={small(p.name)} alt="" loading="lazy" />
+                <b>{p.title}</b>
+                {p.canBeFirst && <Do ref_={ref} action="photo-first" photo={p.name}><button class="text">Make it the main photo</button></Do>}
+                <Do ref_={ref} action="photo-remove" photo={p.name}><button class="text">Delete</button></Do>
+              </li>
+            ))}
+          </ul>
+          <Do ref_={ref} action="photo-add" class="add-photo">
+            <div class="q">
+              <label for="place">Add a photo as</label>
+              <select name="place" id="place">
+                {b.photos.length < maxPhotos && <option value="photos">Photo of the products</option>}
+                <option value="logo">Logo{b.logo && ' (replaces the old one)'}</option>
+                <option value="founder_photo">Founder{b.founder_photo && ' (replaces the old one)'}</option>
+              </select>
+              <label class="pick"><input type="file" accept="image/jpeg,image/png,image/webp" id="new-photo" /><span>Choose the photo</span></label>
+              <p class="error" id="photo-error" role="alert" hidden></p>
+            </div>
+          </Do>
+        </details>
+      </div></section>
+
+      <section class="sheet"><div class="in">
+        <h2>Everyone sees</h2>
+        <dl class="all">
+          <dt>Order button</dt>
+          <dd>
+            {order.href ? <a href={order.href} target="_blank" rel="noopener noreferrer">{order.label}</a> : 'It does not work. Please edit it.'}
+            <small>{b.order_to}</small>
+          </dd>
+          <dt>Prices</dt>
+          <dd>{b.products.length ? <ul>{b.products.map((p) => <li>{p.name}: {p.price}</li>)}</ul> : 'No products'}</dd>
+          <dt>Links</dt>
+          <dd>{b.links.length ? <ul>{b.links.map((l) => <li>{safeLink(l.url) ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.name}</a> : l.name}<small>{l.url}</small></li>)}</ul> : 'No links'}</dd>
+          <dt>About</dt><dd class="lines">{b.about}</dd>
+          {b.why && <><dt>Why {first} started</dt><dd class="lines">{b.why}</dd></>}
+          {b.how_to_order && <><dt>How to order</dt><dd class="lines">{b.how_to_order}</dd></>}
+          {b.offer && <><dt>Offer</dt><dd>{b.offer}</dd></>}
+          {b.proof && <><dt>Proud of</dt><dd>{b.proof}</dd></>}
+          {b.looking_for.length > 0 && <><dt>Looking for</dt><dd>{b.looking_for.join(', ')}</dd></>}
+          <dt>Founder</dt><dd>{b.founder}</dd>
+          <dt>Category</dt><dd>{b.category}</dd>
+          <dt>Place</dt><dd>{b.city}, {b.region}</dd>
+          <dt>Sells</dt><dd>{b.sells_in}</dd>
+          <dt>Stage</dt><dd>{b.stage}{b.since && `, since ${b.since}`}</dd>
+          {live && <><dt>Page</dt><dd><a href={`/b/${b.slug}`} target="_blank">/b/{b.slug}</a><small>Checked on {b.checked_on}. The page itself starts to show in step 5.</small></dd></>}
+        </dl>
+        <a class="btn ink" href={`/admin/${ref}/edit`}>Edit answers</a>
+      </div></section>
+
+      <section class="sheet private-part"><div class="in">
+        <h2>Only you see</h2>
+        <dl class="all">
+          <dt>WhatsApp</dt><dd><a href={whatsapp(b.private_whatsapp, '')} target="_blank" rel="noopener noreferrer">{b.private_whatsapp}</a></dd>
+          <dt>Email</dt><dd>{b.private_email ? <a href={`mailto:${b.private_email}`}>{b.private_email}</a> : 'Not given'}</dd>
+          <dt>Income in a month</dt><dd>{b.private_revenue || 'Not given'}</dd>
+          <dt>Investors</dt><dd>{b.open_to_investors ? 'Yes, ask me' : 'No'}</dd>
+          <dt>Ticked the 4 boxes</dt><dd>{daysAgo(b.agreed_at.slice(0, 19))}</dd>
+        </dl>
+      </div></section>
+    </div>
+
+    <div class="side" id="decide">
+      {fits && (
+        <section class="sheet tell"><div class="in" data-message={b.private_whatsapp}>
+          <h2>Tell {first}: {fits.title}</h2>
+          <label for="message">You can change the words here first.</label>
+          <textarea id="message" rows="11">{message}</textarea>
+          <a class="btn wa" href={whatsapp(b.private_whatsapp, message)} target="_blank" rel="noopener noreferrer">Open in WhatsApp</a>
+        </div></section>
+      )}
+
+      <section class="sheet decide"><div class="in">
+        {!live && (
+          <>
+            <h2>Check, then decide</h2>
+            <Do ref_={ref} action="approve">
+              <div class="ticks" data-remember={ref}>
+                {checks.map((c) => <label class="tick"><input type="checkbox" name={`ok-${c.key}`} value="yes" required /><span>{c.text}</span></label>)}
+              </div>
+              <button class="btn wa">Approve</button>
+            </Do>
+          </>
+        )}
+        {live && <h2>Change the listing</h2>}
+        {live && (
+          <Do ref_={ref} action={b.featured ? 'unfeature' : 'feature'}><button class="btn line">{b.featured ? 'Stop featuring' : 'Feature it'}</button></Do>
+        )}
+        <details>
+          <summary>Needs a fix</summary>
+          <Do ref_={ref} action="fix">
+            <p>{live && 'This also takes the page off the website. '}What should {first} fix? It goes into the WhatsApp message.</p>
+            {checks.map((c) => <label class="tick"><input type="checkbox" name={`fix-${c.key}`} value="yes" /><span>{c.fix}</span></label>)}
+            <div class="q"><label for="fix-words">In your own words</label><textarea id="fix-words" name="words" rows="3" maxlength="600"></textarea></div>
+            <button class="btn ink">Save as “Needs a fix”</button>
+          </Do>
+        </details>
+        {b.status !== 'rejected' && !live && (
+          <details>
+            <summary>Reject</summary>
+            <Do ref_={ref} action="reject">
+              <div class="q"><label for="no-words">Why? It goes into the WhatsApp message</label><p class="hint">You can leave it empty.</p><textarea id="no-words" name="words" rows="3" maxlength="600"></textarea></div>
+              <button class="btn ink">Reject</button>
+            </Do>
+          </details>
+        )}
+        {b.status !== 'removed' && (
+          <details>
+            <summary>Remove</summary>
+            <Do ref_={ref} action="remove">
+              <p>{live ? 'The page goes off the website at once.' : 'It leaves your list.'} All answers stay here, so you can bring it back.</p>
+              <button class="btn ink">Remove</button>
+            </Do>
+          </details>
+        )}
+        {['removed', 'rejected'].includes(b.status) && (
+          <details>
+            <summary>Delete for ever</summary>
+            <Do ref_={ref} action="delete">
+              <p>For a founder who asks you to delete everything. Answers, photos and notes are gone, and nobody can bring them back.</p>
+              <label class="tick"><input type="checkbox" name="sure" value="yes" required /><span>Yes, delete {b.name} for ever</span></label>
+              <button class="btn danger">Delete for ever</button>
+            </Do>
+          </details>
+        )}
+      </div></section>
+
+      <section class="sheet private-part" id="notes"><div class="in">
+        <h2>Your notes</h2>
+        <Do ref_={ref} action="note">
+          <div class="q"><label for="note">New note, only for you</label><textarea id="note" name="note" rows="2" maxlength="1000" required></textarea></div>
+          <button class="btn ink">Save note</button>
+        </Do>
+        {notes.length > 0 && (
+          <ul class="notes">
+            {notes.map((n) => (
+              <li><p class="lines">{n.note}</p><span>{daysAgo(n.created_at)}</span><Do ref_={ref} action="note-delete" id={n.id}><button class="text">Delete</button></Do></li>
+            ))}
+          </ul>
+        )}
+      </div></section>
+    </div>
+  </div>
+
+  <nav class="thumb" aria-label="Quick">
+    <a class="btn" href="#decide">{fits ? `Tell ${first}` : 'Check and decide'}</a>
+    <a class="btn ink" href={`/admin/${ref}/edit`}>Edit</a>
+  </nav>
+</Admin>
+
+<script>
+  import '../../../scripts/admin';
+</script>

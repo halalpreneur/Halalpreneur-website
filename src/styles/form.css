@@ -32,7 +32,7 @@
 .hint,.private,.counter,.echo{font-size:16px;line-height:1.4;margin-top:3px}
 .private{font-weight:700;color:var(--teal)}
 .echo{font-weight:650;margin-top:6px}
-.q input[type=text],.q input[type=tel],.q input[type=email],.q textarea,.q select{display:block;width:100%;min-height:56px;margin-top:9px;padding:12px 14px;border:2px solid var(--ink);border-radius:6px;background-color:#fff;color:var(--ink);font:500 18px/1.45 Anek,system-ui,sans-serif}
+.q input[type=text],.q input[type=tel],.q input[type=email],.q input[type=password],.q textarea,.q select{display:block;width:100%;min-height:56px;margin-top:9px;padding:12px 14px;border:2px solid var(--ink);border-radius:6px;background-color:#fff;color:var(--ink);font:500 18px/1.45 Anek,system-ui,sans-serif}
 .q textarea{resize:vertical}
 .q select{appearance:none;padding-right:44px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 9l7 7 7-7' fill='none' stroke='%234A0D1A' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 14px center/20px}
 .counter{text-align:right;font-variant-numeric:tabular-nums}

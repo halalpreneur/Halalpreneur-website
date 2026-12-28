@@ -26,6 +26,7 @@ for (const page of pages) {
     else if (url.startsWith('#')) hasId(html, url.slice(1)) || wrong(`no place called ${url}`);
     else if (url.startsWith('/')) {
       const path = decodeURI(url.split(/[?#]/)[0]);
+      if (path === '/admin') continue; // made by the server, tested in test-admin.mjs
       const file = path === '/' ? '/index.html' : path;
       if (!existsSync(join(built, file)) && !existsSync(join(built, `${file}.html`))) wrong(`${url} does not exist`);
     } else wrong(`strange link "${url}"`);

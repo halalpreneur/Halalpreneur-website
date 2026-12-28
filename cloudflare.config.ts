@@ -14,7 +14,9 @@ export default defineConfig({
   worker: {
     name: 'halalpreneur-website',
     compatibilityDate: '2026-12-01',
-    assets: { notFoundHandling: '404-page' },
+    // Cloudflare gives finished pages directly, and the 404 page for all others. Pages that our server
+    // makes fresh for every visit must be named here. If one is missing, people get the 404 page.
+    assets: { notFoundHandling: '404-page', runWorkerFirst: ['/api/*', '/admin', '/admin/*'] },
     env: {
       ...secrets,
       // The database. In test mode it needs an id, any id. Live, Cloudflare makes the real one.
@@ -22,6 +24,8 @@ export default defineConfig({
       PHOTOS: bindings.kv(), // the photos of founders
       // Stops one connection from sending the form more than 10 times in a minute
       FORM_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),
+      // Stops one connection from trying the admin key more than 5 times in a minute
+      LOGIN_LIMIT: bindings.rateLimit({ namespace: '1002', simple: { limit: 5, period: 60 } }),
     },
   },
 });

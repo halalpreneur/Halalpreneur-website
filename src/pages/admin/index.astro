@@ -1,0 +1,106 @@
+---
+// Admin ( /admin ). MAS sees his list. Everyone else sees only a login box.
+import Admin from '../../layouts/Admin.astro';
+import { isRef } from '../../data/listing';
+import { statusNames } from '../../data/review';
+import { countByStatus, listBusinesses } from '../../server/businesses';
+import { isMas, keepPrivate } from '../../server/login';
+import { daysAgo } from '../../data/days';
+
+export const prerender = false;
+
+keepPrivate(Astro.response.headers);
+const asked = Astro.url.searchParams;
+const open = isRef(asked.get('open') ?? '') ? asked.get('open')! : '';
+const mas = await isMas(Astro.request);
+if (!mas) Astro.response.status = 401; // 401 = "I do not know you"
+else if (open) return Astro.redirect(`/admin/${open}`); // the button in the email
+
+const wrong = {
+  wrong: 'This key is not right. Please try again.',
+  wait: 'Too many tries. Please wait one minute.',
+  off: 'Admin is closed. The setting ADMIN_KEY is missing or shorter than 32 letters.',
+}[asked.get('no') ?? ''];
+
+// Nothing is read from the database before we know that it is MAS
+const tab = asked.get('show') ?? 'new';
+const status = tab in statusNames ? tab : '';
+const search = (asked.get('q') ?? '').trim().slice(0, 60);
+const page = Math.min(Math.max(Number.parseInt(asked.get('page') ?? '0') || 0, 0), 1000);
+const counts = mas ? await countByStatus() : {};
+const { rows, more } = mas ? await listBusinesses(search ? '' : status, search, page) : { rows: [], more: false };
+const all = Object.values(counts).reduce((sum, n) => sum + n, 0);
+const tabs = [...Object.entries(statusNames).map(([key, name]) => ({ key, name, n: counts[key] ?? 0 })), { key: 'all', name: 'All', n: all }];
+const here = search ? '' : status || 'all';
+const pageLink = (n: number) => '/admin?' + new URLSearchParams({ ...(search ? { q: search } : { show: here }), page: String(n) });
+const newOnes = counts.new ?? 0;
+---
+
+{!mas ? (
+  <Admin title="Log in">
+    <form class="sheet login" method="post" action="/admin/login">
+      <div class="in step">
+        <h1>Log in</h1>
+        {open && <input type="hidden" name="open" value={open} />}
+        <!-- Hidden name, so the password manager of the phone knows where to save the key -->
+        <input class="vh" type="text" name="user" value="admin" autocomplete="username" tabindex="-1" aria-hidden="true" readonly />
+        <div class:list={['q', wrong && 'wrong']}>
+          <label for="key">Admin key</label>
+          <input type="password" id="key" name="key" autocomplete="current-password" required aria-describedby="key-error" />
+          <p class="error" id="key-error" role="alert">{wrong}</p>
+        </div>
+        <button class="btn ink">Log in</button>
+      </div>
+    </form>
+  </Admin>
+) : (
+  <Admin title={newOnes ? `(${newOnes}) Admin` : 'Admin'} mas>
+    <h1>{newOnes === 0 ? 'No new business' : newOnes === 1 ? '1 new business' : `${newOnes} new businesses`}</h1>
+    {asked.get('done') === 'deleted' && <p class="done" role="status">Deleted for ever.</p>}
+
+    <nav class="tabs" aria-label="Which businesses">
+      {tabs.map((t) => <a class="chip" href={`/admin?show=${encodeURIComponent(t.key)}`} aria-current={t.key === here ? 'page' : undefined}>{t.name} {t.n}</a>)}
+    </nav>
+    <form class="find" action="/admin" role="search">
+      <label class="vh" for="q">Name, founder, city or number</label>
+      <input type="search" id="q" name="q" value={search} placeholder="Name, founder, city or number" />
+      <button class="btn">Search</button>
+    </form>
+
+    {rows.length ? (
+      <ul class="inbox">
+        {rows.map((b) => (
+          <li>
+            <a href={`/admin/${b.ref}`}>
+              {b.photo ? <img src={`/admin/photo/${b.photo}-small`} alt="" loading="lazy" /> : <span class="no-photo" aria-hidden="true">{b.name.slice(0, 1)}</span>}
+              <span class="who-is">
+                <b>{b.name}</b>
+                <span>{b.founder}, {b.city}</span>
+                <span>{b.category}</span>
+              </span>
+              <span class="when">
+                {(search || !status) && <b>{statusNames[b.status]}</b>}
+                {b.featured === 1 && <b>Featured</b>}
+                <span>{daysAgo(b.created_at)}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="lead empty">{search ? `I found nothing for “${search}”.` : here === 'new' ? 'Alhamdulillah, all done. New forms come here by themselves.' : 'Nothing here.'}</p>
+    )}
+    {(page > 0 || more) && (
+      <p class="row">
+        {page > 0 && <a class="btn line" href={pageLink(page - 1)}>Back</a>}
+        {more && <a class="btn line" href={pageLink(page + 1)}>More</a>}
+      </p>
+    )}
+
+    <section class="download">
+      <h2>Download all</h2>
+      <p>One table with all businesses, for Excel or Google Sheets. It holds private numbers, so keep the file for yourself.</p>
+      <a class="btn line" href="/admin/businesses.csv" download>Download the CSV file</a>
+    </section>
+  </Admin>
+)}
