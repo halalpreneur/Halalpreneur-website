@@ -24,7 +24,7 @@ const usePreviewAddress = (code) =>
 
 async function joinScript(path) {
   const bundle = await rolldown({ input: resolve(built, path.slice(1)) });
-  const { output } = await bundle.generate({ format: 'esm' });
+  const { output } = await bundle.generate({ format: 'iife' });
   await bundle.close();
   return output[0].code;
 }
@@ -105,8 +105,7 @@ const result = `<!DOCTYPE html>
     holder.innerHTML = body;
     for (const code of page.scripts) {
       const script = document.createElement('script');
-      script.type = 'module';
-      script.textContent = code;
+      script.textContent = `(() => {${code}\\n})()`; // runs at once, before a fast tap on Back
       holder.append(script);
     }
     scrollTo(0, 0);
