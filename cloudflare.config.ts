@@ -1,11 +1,27 @@
 // Settings for Cloudflare Workers, the place where the website will live.
-// Later the database (D1) and the photo storage (KV) are added here.
-import { defineConfig } from 'cf/config';
+import { existsSync } from 'node:fs';
+import { bindings, defineConfig } from 'cf/config';
+
+// The secret settings. In test mode they come from the file .dev.vars.
+// Live, MAS adds them in the Cloudflare dashboard. We do not name them here then, because
+// Cloudflare refuses to publish when a named secret is still empty. The website must work
+// without them, and start using each one as soon as it is there.
+const names = ['SITE_URL', 'NOTIFY_EMAIL', 'RESEND_API_KEY', 'ADMIN_KEY', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'];
+const testMode = existsSync('.dev.vars') && !process.env.WORKERS_CI; // WORKERS_CI = Cloudflare is building
+const secrets = testMode ? Object.fromEntries(names.map((name) => [name, bindings.secret()])) : {};
 
 export default defineConfig({
   worker: {
     name: 'halalpreneur-website',
     compatibilityDate: '2026-12-01',
     assets: { notFoundHandling: '404-page' },
+    env: {
+      ...secrets,
+      // The database. In test mode it needs an id, any id. Live, Cloudflare makes the real one.
+      DB: bindings.d1({ name: 'halalpreneur', ...(testMode && { id: '00000000-0000-4000-8000-000000000001' }) }),
+      PHOTOS: bindings.kv(), // the photos of founders
+      // Stops one connection from sending the form more than 10 times in a minute
+      FORM_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),
+    },
   },
 });

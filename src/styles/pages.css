@@ -34,6 +34,8 @@
 .me .pop img{height:100%;clip-path:inset(0 0 2px)}
 
 /* ---------- One business ---------- */
+.panel h1,.lab h3{overflow-wrap:anywhere} /* a very long name must not push the page wider */
+.lines{white-space:pre-line;overflow-wrap:anywhere} /* keeps the empty lines a founder typed */
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;margin:0}
 .facts dt{font-weight:500}
 .facts dd{margin:0;font-weight:750}

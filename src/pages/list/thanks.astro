@@ -1,0 +1,67 @@
+---
+// The thank-you page after the founder form ( /list/thanks?ref=HP-7K3F2M ).
+import Layout from '../../layouts/Layout.astro';
+import Art from '../../components/Art.astro';
+import Contact from '../../components/Contact.astro';
+import Reminder from '../../components/Reminder.astro';
+import { myLinks } from '../../data/my-links';
+import '../../styles/pages.css';
+import '../../styles/form.css';
+
+declare const __SAMPLES__: string;
+const test = __SAMPLES__ !== '0'; // the live website never shows the test parts
+---
+
+<Layout title="Thank you | Halalpreneur" description="Your listing arrived." hideFromGoogle>
+  <section class="wrap top-page alone">
+    <div class="biz">
+      <div class="lab mus">
+        <div class="in">
+          <div class="win arch obj"><Art name="matchbox" /></div>
+          <p class="what">Your number</p>
+          <p class="ref" id="ref">HP-…</p>
+          <p class="what" id="ref-help">Take a screenshot, or write it down.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <h1>JazakAllahu khairan</h1>
+        <p class="lead"><span id="who">Your listing</span> is with me now. I check every listing by hand, usually within 3 days. Then I message you on WhatsApp.</p>
+        <p class="offer" id="missing" hidden></p>
+        <ul class="rules">
+          <li><b>If all is good</b><span>Your page goes live, and I send you the link to share.</span></li>
+          <li><b>If something is missing</b><span>I tell you what to fix. Nothing is lost.</span></li>
+          <li><b>If you want a change</b><span>Please <Contact />, and tell me your number. I change it for you.</span></li>
+        </ul>
+        <div class="row">
+          <a class="btn ink" href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Follow on Instagram</a>
+          <a class="btn line" href="/explore">See other founders</a>
+        </div>
+        {test && <p class="note">This is the test website. <a href="/test/email">See the email MAS gets</a></p>}
+      </div>
+    </div>
+  </section>
+  <section class="on-crm sec"><div class="wrap"><Reminder name="ownHands" /></div></section>
+</Layout>
+
+<script>
+  const asked = new URLSearchParams(location.search);
+  const ref = asked.get('ref') ?? '';
+  const show = (id: string, text: string) => (document.getElementById(id)!.textContent = text);
+  // Show only something that looks like our number, because anyone can write a link
+  if (/^HP-[2-9A-Z]{6}$/.test(ref)) show('ref', ref);
+  else {
+    show('ref', 'HP');
+    show('ref-help', 'You see your number here after you send the form.');
+  }
+  const missing = Number(asked.get('missing'));
+  if (missing > 0 && missing < 10) {
+    show('missing', `${missing === 1 ? 'One photo' : `${missing} photos`} did not arrive. Your answers are safe. I will ask you for the photos on WhatsApp.`);
+    document.getElementById('missing')!.hidden = false;
+  }
+  try {
+    const sent = JSON.parse(sessionStorage.getItem('hp-sent') ?? 'null');
+    if (sent?.ref === ref && sent.name) show('who', sent.name);
+  } catch {
+    // Some browsers block this memory. Then the page simply says "Your listing".
+  }
+</script>

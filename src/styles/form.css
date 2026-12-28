@@ -1,0 +1,139 @@
+/* The founder form, the thank-you page and the email test page. */
+
+.form-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:clamp(28px,4vw,64px);align-items:start;padding-block:10px clamp(48px,6vw,90px)}
+.form-side{max-width:760px;width:100%}
+.form-title{font-size:clamp(32px,3.6vw,52px)}
+[hidden]{display:none!important}
+
+/* ---------- Progress: every finished step lights a match ---------- */
+.progress{margin:14px 0 16px}
+.matches{display:grid;grid-template-columns:repeat(9,1fr);max-width:460px}
+.matches svg{width:24px;height:34px;overflow:visible;opacity:.45;transform:rotate(8deg)}
+.matches .stick{fill:var(--crm)}
+.matches .head{fill:var(--pnk)}
+.matches .flame{fill:var(--mus);transform:scale(0);transform-origin:12px 20px}
+.matches .done,.matches .now{opacity:1}
+.matches .now{transform:rotate(8deg) scale(1.2)}
+.matches .done .flame{transform:none;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.where{display:flex;justify-content:space-between;gap:16px;margin-top:8px;max-width:none;font-size:16px}
+.again{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 20px;margin-bottom:14px;border-block:2px solid var(--crm)}
+
+/* ---------- The paper of the form, with the double line of a matchbox ---------- */
+.sheet{background:var(--crm);color:var(--ink);border-radius:10px;padding:8px;--foc:var(--blu)}
+.sheet>.in{border:2px solid var(--ink);border-radius:5px;outline:1px solid var(--ink);outline-offset:-6px;padding:clamp(24px,3.4vw,44px) clamp(17px,3.4vw,44px)}
+.step{display:grid;gap:26px}
+.step h2{font-size:clamp(32px,3.4vw,46px);outline:0}
+.step h2+p{margin-top:-14px}
+.star,.error{color:#A83412}
+
+/* ---------- One question ---------- */
+.q{border:0;margin:0;padding:0;scroll-margin:100px}
+.q>label,.q>legend,.q>.title{display:block;padding:0;font-weight:750;font-size:19px;line-height:1.3}
+.hint,.private,.counter,.echo{font-size:16px;line-height:1.4;margin-top:3px}
+.private{font-weight:700;color:var(--teal)}
+.echo{font-weight:650;margin-top:6px}
+.q input[type=text],.q input[type=tel],.q input[type=email],.q textarea,.q select{display:block;width:100%;min-height:56px;margin-top:9px;padding:12px 14px;border:2px solid var(--ink);border-radius:6px;background-color:#fff;color:var(--ink);font:500 18px/1.45 Anek,system-ui,sans-serif}
+.q textarea{resize:vertical}
+.q select{appearance:none;padding-right:44px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 9l7 7 7-7' fill='none' stroke='%234A0D1A' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 14px center/20px}
+.counter{text-align:right;font-variant-numeric:tabular-nums}
+.counter.over{color:#A83412;font-weight:700}
+.error{font-weight:700;line-height:1.35;margin-top:8px}
+.wrong input:not([type=radio],[type=checkbox]),.wrong textarea,.wrong select{border-color:#A83412!important;box-shadow:0 0 0 2px #A83412}
+.error.big{margin-top:24px;padding:14px 16px;border:2px solid currentColor;border-radius:6px;max-width:none}
+
+/* Answers to tap */
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:9px;margin-top:10px}
+.choice{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 14px;border:2px solid var(--ink);border-radius:6px;background:#fff;font-weight:650;line-height:1.25;cursor:pointer}
+.choice small{display:block;font-size:15px;font-weight:500}
+.choice input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
+.choice:has(:checked){background:var(--mus)}
+.choice:has(:focus-visible){outline:3px solid var(--foc);outline-offset:3px}
+.choice input:focus-visible{outline:0}
+.wrong .choice{border-color:#A83412}
+
+.product{border-top:2px solid var(--ink);padding-top:14px}
+.product legend{float:left;width:100%}
+.product legend+*{clear:both}
+.product-row{display:grid;grid-template-columns:2fr 1fr;gap:10px;padding-top:6px}
+.product-row label{font-weight:600}
+.product-row input{margin-top:4px!important}
+#order-to{display:grid;gap:4px;justify-items:start}
+#order-to .q{width:100%}
+.sheet .text{font-size:17px;text-align:left}
+
+/* ---------- Photos ---------- */
+.shots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:12px}
+.shots:not(:empty){margin-top:12px}
+.shots li{display:grid;justify-items:center;align-content:start}
+.shots img{aspect-ratio:1;object-fit:cover;border:2px solid var(--ink);border-radius:6px;background:#fff}
+.q>.pick{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;min-height:84px;margin-top:12px;padding:12px;border:2px dashed var(--ink);border-radius:6px;background:var(--mus);font-weight:750;font-size:18px;cursor:pointer}
+.pick svg{width:26px;height:26px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pick:has(:focus-visible){outline:3px solid var(--foc);outline-offset:3px}
+.pick:has(:disabled){opacity:.6}
+
+/* ---------- Check and send ---------- */
+.who dd{overflow-wrap:anywhere}
+.review{list-style:none;margin:0;padding:0;border-bottom:2px solid var(--ink)}
+.review li{display:flex;justify-content:space-between;align-items:center;gap:16px;border-top:2px solid var(--ink);padding:6px 0}
+.review b,.review .error{display:block;margin:0}
+.review .error:empty{display:none}
+.q>.tick{display:grid;align-items:start;padding:10px 0;font-weight:500;font-size:17px;line-height:1.45}
+.trap{position:absolute;left:-9999px}
+
+/* The buttons stay at the bottom of the screen, near the thumb */
+.buttons{position:sticky;bottom:0;z-index:10;display:flex;gap:10px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--teal)}
+.buttons .btn{padding-inline:20px}
+.buttons #next{flex:1}
+.buttons #next:disabled{opacity:.7;cursor:progress}
+.look{display:none}
+.help{margin-top:10px}
+.help .text{font-weight:500}
+
+/* ---------- The live page ---------- */
+.live-side{position:sticky;top:96px;max-height:calc(100vh - 120px);overflow:auto;border-radius:10px;scrollbar-width:thin}
+.live-side .live-title{font-weight:700;margin-bottom:10px}
+.live{display:grid;gap:12px;overflow-wrap:anywhere}
+.live .lab{min-height:380px}
+.live .win>[data-art]{position:absolute;inset:9%}
+.live .win>[data-art] svg{width:100%;height:100%}
+.live .panel{padding:26px 22px;gap:16px}
+.live .name{font:400 38px/1.05 Rozha,serif;text-wrap:balance}
+.live .with-logo{display:flex;align-items:center;gap:14px}
+.live [data-logo]{width:64px;height:64px;flex:none;object-fit:contain;border-radius:6px;background:#fff}
+.live .part{display:grid;gap:14px;padding:24px 22px;border-radius:10px}
+.live .part:not(.on-crm){border:2px solid var(--crm)}
+.live .heading{font:400 28px/1.1 Rozha,serif}
+.live .price li{font-size:18px;padding:12px 0}
+.live .price span:last-child{white-space:normal;text-align:right}
+.live .photos:empty,.live .price:empty,.live .links:empty{display:none}
+.live [data-founder-photo]{aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+.live .btn{width:auto}
+.live .btn.full{width:100%}
+
+dialog.full{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--teal);color:var(--crm);padding:16px 16px 0}
+dialog.full form{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--teal)}
+dialog.full .btn{width:100%}
+dialog.full .live .links .btn{width:auto}
+
+/* ---------- Thank-you page and the email test page ---------- */
+.ref{font:400 clamp(44px,5vw,64px)/1 Rozha,serif;user-select:all}
+.panel>.lead{overflow-wrap:anywhere}
+.email{margin-top:32px;max-width:640px;background:var(--crm);color:var(--ink);border-radius:10px;overflow:hidden}
+.email .facts{padding:20px 20px 18px}
+.email dd{overflow-wrap:anywhere}
+
+@media(max-width:1080px){
+.form-page{grid-template-columns:minmax(0,1fr)}
+.form-side{justify-self:center}
+.live-side{display:none}
+.look{display:inline-flex}
+/* On the last step "See my page" is already inside the form */
+.last .buttons .look{display:none}
+}
+@media(max-width:560px){
+.product-row{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){
+.buttons .btn{padding-inline:14px;font-size:17px}
+}

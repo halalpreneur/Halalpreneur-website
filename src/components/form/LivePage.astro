@@ -1,0 +1,47 @@
+---
+// "This is how your page will look." The same parts as the real page ( src/pages/b/[slug].astro ),
+// filled by src/scripts/live-page.ts while the founder types.
+import Art from '../Art.astro';
+import { categories } from '../../data/categories';
+---
+
+<div class="live" id="live" inert>
+  <div class="lab crm" data-label>
+    <div class="in">
+      <div class="edge"><span data-show="city"></span><span data-show="since"></span></div>
+      <div class="win arch obj" data-window>
+        {categories.map((c) => <Fragment><span data-art={c.name} data-colour={c.colour} data-shape={c.window} hidden><Art name={c.art} /></span></Fragment>)}
+        <img alt="" data-main-photo hidden />
+      </div>
+      <p class="what strong" data-show="proof"></p>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="with-logo"><img alt="" data-logo hidden /><p class="name" data-show="name"></p></div>
+    <p class="lead" data-show="line"></p>
+    <dl class="facts">
+      <dt>Owner</dt><dd>Muslim, as told by the founder</dd>
+      <dt>Sells</dt><dd data-show="sells"></dd>
+      <dt>Stage</dt><dd data-show="stage"></dd>
+    </dl>
+    <p class="offer" data-show="offer"></p>
+    <div class="order">
+      <span class="btn full wa" data-show="order"></span>
+      <p class="note">You pay the business directly.</p>
+    </div>
+  </div>
+  <div class="part">
+    <p class="heading" data-show="sellsTitle"></p>
+    <p class="lines" data-show="about"></p>
+    <ul class="price" data-products></ul>
+    <p class="lines" data-show="howToOrder"></p>
+    <div class="photos pairs" data-photos></div>
+  </div>
+  <div class="part on-crm" data-story>
+    <img alt="" data-founder-photo hidden />
+    <p class="heading" data-show="whyTitle"></p>
+    <p class="lines" data-show="why"></p>
+    <p data-show="lookingFor"></p>
+    <ul class="links" data-links></ul>
+  </div>
+</div>
