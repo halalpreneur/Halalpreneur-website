@@ -1,84 +1,104 @@
 ---
-// The first screen: search on the left, 4 businesses on the right.
+// The first screen: our main line and the search on the left, the newest businesses on the right.
+// With fewer than 4 businesses, a blank label invites the next founder.
 import BusinessLabel from '../BusinessLabel.astro';
+import OpenLabel from '../OpenLabel.astro';
 import type { Business } from '../../data/businesses';
+import { myLinks } from '../../data/my-links';
 
 interface Props {
   businesses: Business[]; // the first 4 are shown, the others wait for a search
 }
 const { businesses } = Astro.props;
 const cities = [...new Set(businesses.map((b) => b.city))].sort();
+const shown = businesses.slice(0, 4);
 ---
 
 <section class="wrap" aria-label="Find a business">
-  <div class="hero">
+  <div class="hero" data-labels={shown.length}>
     <div class="lab red big deal">
       <div class="in">
-        <h1>Buy it from the person who makes it</h1>
+        <div class="say">
+          <h1><span>Buy from</span> <span>the ummah.</span> <span>Build</span> <span>the ummah.</span></h1>
+          <p class="lead">
+            <b>Assalamu alaikum.</b> Find Muslim founders in your city and order from them directly.
+          </p>
+        </div>
         <div class="win arch pop">
           <i></i><img src="/photos/hero-cake.webp" alt="Pink layered cake with purple flowers" fetchpriority="high" />
         </div>
-        <!-- "Find" opens /explore?q=cake&city=Hyderabad -->
-        <form class="find" id="find" role="search" action="/explore">
-          <label>What do you need?<input id="find-text" name="q" type="search" placeholder="Cake, kurta, tutor" autocomplete="off" /></label>
-          <label>
-            City<select id="find-city" name="city">
-              <option value="">All of India</option>
-              {cities.map((city) => <option>{city}</option>)}
-            </select>
-          </label>
-          <button class="btn">Find</button>
-        </form>
+        {shown.length > 0 ? (
+          // "Find" opens /explore?q=cake&city=Hyderabad
+          <form class="find" id="find" role="search" action="/explore">
+            <label>What do you need?<input id="find-text" name="q" type="search" placeholder="Cake, kurta, tutor" autocomplete="off" /></label>
+            <label>
+              City<select id="find-city" name="city">
+                <option value="">All of India</option>
+                {cities.map((city) => <option>{city}</option>)}
+              </select>
+            </label>
+            <button class="btn">Find</button>
+          </form>
+        ) : (
+          <div class="opening">
+            <p>We are opening now. The first founders are on their way.</p>
+            <a class="btn" href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Follow on Instagram</a>
+          </div>
+        )}
       </div>
     </div>
-    <h2 class="vh">Businesses to try</h2>
-    <div class="scroller" id="hero-labels" aria-live="polite">
-      {businesses.slice(0, 4).map((b, i) => (
+    <h2 class="vh">Newest businesses</h2>
+    <div class="scroller" id="hero-labels">
+      {shown.map((b, i) => (
         <BusinessLabel business={b} class="deal" style={`animation-delay:${120 + i * 90}ms`} />
       ))}
+      {shown.length < 4 && <OpenLabel class="deal" title={shown.length ? undefined : 'Be the first founder here'} />}
     </div>
   </div>
 </section>
 <!-- A template is not shown. The search below takes labels from here. -->
 <template id="all-labels">{businesses.map((b) => <BusinessLabel business={b} />)}</template>
 <div class="wrap under">
-  <p class="note">
-    Order straight from small businesses across India. The businesses shown here are samples for the design.
+  <p>
+    {shown.length > 0
+      ? 'Every founder here tells us their business is Muslim-owned. I check each one by hand before you see it.'
+      : 'Only Muslim-owned businesses, and I check each one by hand before you see it.'}
   </p>
+  {businesses.some((b) => b.sample) && <p class="note">The businesses you see now are made up, to test the website.</p>}
 </div>
 
 <script>
-  // While you type, the 4 labels change: matching businesses come first.
-  const text = document.getElementById('find-text') as HTMLInputElement;
-  const city = document.getElementById('find-city') as HTMLSelectElement;
+  // While you type, the labels change: matching businesses come first.
+  import { fitsWords } from '../../scripts/search';
+
+  const form = document.getElementById('find');
   const row = document.getElementById('hero-labels')!;
   const all = [
     ...(document.getElementById('all-labels') as HTMLTemplateElement).content.querySelectorAll<HTMLAnchorElement>('a.lab'),
   ];
 
-  function matches(label: HTMLElement) {
-    const words = text.value.toLowerCase().split(/\s+/).filter(Boolean);
-    // "cakes" should also find "cake", so we drop the last s of longer words
-    const found = words.every((w) => label.dataset.search!.includes(w.length > 4 ? w.replace(/s$/, '') : w));
-    return found && (!city.value || label.dataset.city === city.value);
-  }
+  // With 4 labels or fewer they are all on the screen already, so nothing has to change.
+  if (form && all.length > 4) {
+    const text = document.getElementById('find-text') as HTMLInputElement;
+    const city = document.getElementById('find-city') as HTMLSelectElement;
 
-  function update() {
-    const hits = all.filter(matches);
-    const next = [...hits, ...all.filter((label) => !hits.includes(label))].slice(0, 4);
-    next.forEach((label, i) => {
-      const old = row.children[i] as HTMLAnchorElement;
-      if (old.getAttribute('href') === label.getAttribute('href')) return; // already there
-      const copy = label.cloneNode(true) as HTMLElement;
-      copy.classList.add('flip');
-      old.replaceWith(copy);
+    const update = () => {
+      const hits = all.filter((label) => fitsWords(label, text.value) && (!city.value || label.dataset.city === city.value));
+      const next = [...hits, ...all.filter((label) => !hits.includes(label))].slice(0, 4);
+      next.forEach((label, i) => {
+        const old = row.children[i] as HTMLAnchorElement;
+        if (old.getAttribute('href') === label.getAttribute('href')) return; // already there
+        const copy = label.cloneNode(true) as HTMLElement;
+        copy.classList.add('flip');
+        old.replaceWith(copy);
+      });
+    };
+
+    text.addEventListener('input', update);
+    city.addEventListener('change', update);
+    // The browser may bring back old search words when you press Back.
+    addEventListener('pageshow', () => {
+      if (text.value || city.value) update();
     });
   }
-
-  text.addEventListener('input', update);
-  city.addEventListener('change', update);
-  // The browser may bring back old search words when you press Back.
-  addEventListener('pageshow', () => {
-    if (text.value || city.value) update();
-  });
 </script>

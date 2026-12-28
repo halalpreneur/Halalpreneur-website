@@ -1,0 +1,166 @@
+---
+// Explore ( /explore ): search and filters. The address keeps the filters,
+// like /explore?q=cake&city=Hyderabad, so a visitor can share or save it.
+import Layout from '../layouts/Layout.astro';
+import BusinessLabel from '../components/BusinessLabel.astro';
+import OpenLabel from '../components/OpenLabel.astro';
+import ShareButton from '../components/ShareButton.astro';
+import Art from '../components/Art.astro';
+import { getBusinesses } from '../data/businesses';
+import { categories } from '../data/categories';
+import '../styles/pages.css';
+
+const businesses = getBusinesses();
+const total = businesses.length;
+const cities = [...new Set(businesses.map((b) => b.city))].sort();
+const few = total < 5; // with only a few businesses, filters would be silly
+---
+
+<Layout title="Explore Muslim businesses | Halalpreneur" description="Search Muslim businesses by city, category and stage, and order directly from the founder.">
+  <section class="wrap page" id="explore" data-samples={businesses.some((b) => b.sample) ? 'yes' : 'no'}>
+    {total === 0 ? (
+      <>
+        <h1>The first labels are on their way</h1>
+        <p class="lead intro">
+          We are opening now, so there is nothing to buy yet. Every founder is checked by hand, and the first ones appear
+          here soon.
+        </p>
+        <div class="grid first"><OpenLabel title="Be the first founder here" /></div>
+      </>
+    ) : (
+      <>
+        <h1>Who makes what you need?</h1>
+        {few && (
+          <p class="lead intro">We have just opened, so the list is still short. Every founder here was checked by hand.</p>
+        )}
+        <form class="bar" role="search" hidden={few}>
+          <label class="field">Search<input name="q" type="search" placeholder="Cake, kurta, tutor" autocomplete="off" /></label>
+          <label class="field">
+            City<select name="city"><option value="">All of India</option>{cities.map((city) => <option>{city}</option>)}</select>
+          </label>
+          <label class="field">
+            Stage<select name="stage"
+              ><option value="">Any stage</option><option>Idea</option><option>Building</option><option>Launched</option></select
+            >
+          </label>
+          <button type="button" class="chip" id="investors" aria-pressed="false">Open to investors</button>
+        </form>
+        <div class="chips" role="group" aria-label="Category" hidden={few}>
+          <button class="chip" data-chip="" aria-pressed="true">All</button>
+          {categories.map((c) => (
+            // A category without businesses is hidden, until someone comes in through its link
+            <button class="chip" data-chip={c.name} aria-pressed="false" hidden={!businesses.some((b) => b.category === c.name)}>{c.name}</button>
+          ))}
+        </div>
+        <div class="count">
+          <span id="count" aria-live="polite">{total} {total === 1 ? 'business' : 'businesses'}</span>
+          <button class="text" id="clear" hidden>Clear filters</button>
+        </div>
+        <h2 class="vh">Results</h2>
+        <div class="grid" id="results">
+          {businesses.map((b) => <BusinessLabel business={b} />)}
+          <OpenLabel />
+        </div>
+        <div class="lab crm" id="nothing" hidden>
+          <div class="in nothing">
+            <div class="nothing-art"><Art name="matchbox" /></div>
+            <h2>No one here yet</h2>
+            <p>We have not found a Muslim business for <b id="wanted"></b>. Do you know one? Send them our page for founders.</p>
+            <div class="row">
+              <ShareButton path="/list" text="Assalamu alaikum, you can list your business free on Halalpreneur:">Tell a founder</ShareButton>
+              <button class="btn line" id="show-all">Show all businesses</button>
+            </div>
+          </div>
+        </div>
+      </>
+    )}
+  </section>
+</Layout>
+
+<script>
+  import { fitsWords } from '../scripts/search';
+
+  const page = document.getElementById('explore')!;
+  const form = page.querySelector('form');
+  if (form) {
+    const text = form.elements.namedItem('q') as HTMLInputElement;
+    const city = form.elements.namedItem('city') as HTMLSelectElement;
+    const stage = form.elements.namedItem('stage') as HTMLSelectElement;
+    const investors = document.getElementById('investors')!;
+    const chips = [...page.querySelectorAll<HTMLElement>('[data-chip]')];
+    const labels = [...page.querySelectorAll<HTMLElement>('#results [data-search]')];
+    const byId = (id: string) => document.getElementById(id)!;
+    let category = '';
+
+    // 1. Read the filters from the address
+    const address = new URLSearchParams(location.search);
+    const choose = (select: HTMLSelectElement, value: string) => {
+      // A city without businesses is not in our list, so we add it
+      if (value && ![...select.options].some((o) => o.value === value)) select.add(new Option(value));
+      select.value = value;
+    };
+    text.value = address.get('q') ?? '';
+    choose(city, address.get('city') ?? '');
+    choose(stage, address.get('stage') ?? '');
+    category = address.get('category') ?? '';
+    investors.setAttribute('aria-pressed', String(address.get('investors') === 'yes'));
+
+    // 2. Show the labels that fit
+    function show() {
+      const onlyInvestors = investors.getAttribute('aria-pressed') === 'true';
+      let found = 0;
+      for (const label of labels) {
+        const { city: c, category: k, stage: s, investors: i } = label.dataset;
+        const fits =
+          fitsWords(label, text.value) &&
+          (!city.value || c === city.value) &&
+          (!category || k === category) &&
+          (!stage.value || s === stage.value) &&
+          (!onlyInvestors || i === 'yes');
+        label.hidden = !fits;
+        if (fits) found++;
+      }
+      for (const chip of chips) {
+        const on = chip.dataset.chip === category;
+        chip.setAttribute('aria-pressed', String(on));
+        if (on) chip.hidden = false;
+      }
+      const what = [text.value.trim() && `“${text.value.trim()}”`, category, stage.value && `stage ${stage.value}`, onlyInvestors && 'open to investors']
+        .filter(Boolean)
+        .join(', ');
+      const filtered = Boolean(what || city.value);
+      byId('count').textContent =
+        `${found} ${found === 1 ? 'business' : 'businesses'}` + (page.dataset.samples === 'yes' ? ' (made up, for testing)' : '');
+      byId('clear').hidden = !filtered;
+      byId('results').hidden = found === 0;
+      byId('nothing').hidden = found > 0;
+      byId('wanted').textContent = (what || 'your search') + (city.value ? ` in ${city.value}` : '');
+
+      // 3. Keep the filters in the address
+      const next = new URLSearchParams();
+      const filters = { q: text.value.trim(), city: city.value, category, stage: stage.value, investors: onlyInvestors ? 'yes' : '' };
+      for (const [name, value] of Object.entries(filters)) if (value) next.set(name, value);
+      history.replaceState(null, '', next.size ? `/explore?${next}` : '/explore');
+    }
+
+    form.addEventListener('input', show);
+    form.addEventListener('submit', (event) => event.preventDefault());
+    investors.addEventListener('click', () => {
+      investors.setAttribute('aria-pressed', String(investors.getAttribute('aria-pressed') !== 'true'));
+      show();
+    });
+    for (const chip of chips)
+      chip.addEventListener('click', () => {
+        category = chip.dataset.chip!;
+        show();
+      });
+    const clearAll = () => {
+      text.value = city.value = stage.value = category = '';
+      investors.setAttribute('aria-pressed', 'false');
+      show();
+    };
+    byId('clear').addEventListener('click', clearAll);
+    byId('show-all').addEventListener('click', clearAll);
+    show();
+  }
+</script>

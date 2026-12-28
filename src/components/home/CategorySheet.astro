@@ -1,16 +1,32 @@
 ---
-// The 8 category labels. A tap opens Explore with that category.
+// The category labels. A tap opens Explore with that category.
+// The small line shows the real number of businesses, also when there is none yet.
 import Art from '../Art.astro';
 import { categories } from '../../data/categories';
+import { count, type Business } from '../../data/businesses';
+
+interface Props {
+  businesses: Business[];
+}
+const { businesses } = Astro.props;
+const howMany = (name: string) => businesses.filter((b) => b.category === name).length;
 ---
 
 <section aria-label="Shop by category">
   <div class="sheet">
-    {categories.map((c) => (
+    {categories.slice(0, 7).map((c) => (
       <a class={c.colour} href={`/explore?category=${encodeURIComponent(c.name)}`}>
         <Art name={c.art} />
-        <b>{c.name}</b>
+        <b>{c.short}</b>
+        {businesses.length > 0 && (
+          <span>{howMany(c.name) ? count(howMany(c.name), 'business', 'businesses') : 'None yet'}</span>
+        )}
       </a>
     ))}
+    <a class="pnk" href="/explore">
+      <Art name="matchbox" />
+      <b>Everything</b>
+      {businesses.length > 0 && <span>All categories</span>}
+    </a>
   </div>
 </section>

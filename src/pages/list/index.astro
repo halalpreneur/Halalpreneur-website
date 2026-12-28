@@ -1,0 +1,105 @@
+---
+// For founders ( /list )
+import Layout from '../../layouts/Layout.astro';
+import Reminder from '../../components/Reminder.astro';
+import Contact from '../../components/Contact.astro';
+import { getBusinesses } from '../../data/businesses';
+import '../../styles/pages.css';
+
+const example = getBusinesses()[0]; // the newest business, as an example page
+---
+
+<Layout title="For Muslim founders: list your business free | Halalpreneur" description="Get a free page with your photos, prices and one order button. For Muslim founders at any stage.">
+  <section class="wrap top-page">
+    <div class="biz">
+      <div class="lab mus">
+        <div class="in">
+          <div class="win plate"><img src="/photos/sample-wood.jpg" alt="A maker holding a wooden box" style="object-position:50% 30%" /></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h1>A free page that brings you orders</h1>
+        <p class="lead">
+          Muslims want to buy from you. Help them find you: your photos, your prices and one big order button, on one link
+          you can share anywhere.
+        </p>
+        <div class="row">
+          <a class="btn ink" href="/list/form">Start your listing</a>
+          {example && <a class="btn line" href={`/b/${example.slug}`}>See an example page</a>}
+        </div>
+        <p class="note">About 10 minutes, on your phone. For Muslim-owned businesses. You must be 18 or older.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap duo top-aligned">
+      <div class="stack">
+        <h2>What you get</h2>
+        <Reminder name="bounty" />
+      </div>
+      <ul class="rules">
+        <li><b>Your own page</b><span>Works like a small website, with your story, photos and prices.</span></li>
+        <li><b>One order button</b><span>WhatsApp, phone, Instagram, your website or your app. You choose.</span></li>
+        <li><b>All your links together</b><span>Instagram, YouTube, website, marketplace, maps and more.</span></li>
+        <li><b>People who want you to grow</b><span>Visitors come here to support Muslim businesses. They can say so with one tap.</span></li>
+        <li><b>A chance to be featured</b><span>On the Home page and on @halal_preneur1 on Instagram.</span></li>
+        <li><b>Investor introductions</b><span>Only if you say yes. Your numbers stay private.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="on-crm sec">
+    <div class="wrap">
+      <h2 class="gap">How it works</h2>
+      <ol class="steps">
+        <li><b>Fill one form</b>Your business, products, prices and links.</li>
+        <li><b>I check it</b>By hand, usually within 3 days.</li>
+        <li><b>Your page goes live</b>You get one link to share everywhere.</li>
+        <li><b>Orders come to you</b>Customers message and pay you directly.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="on-pnk story">
+    <div class="txt stack">
+      <h2>Keep these ready</h2>
+      <ul class="rules">
+        <li><b>3 to 5 clear photos</b><span>Daylight is best. Your own products only.</span></li>
+        <li><b>Up to 4 products</b><span>With the price of each one.</span></li>
+        <li><b>An order number or link</b><span>This is the only number we show.</span></li>
+        <li><b>Your links</b><span>Instagram, website, maps, anything you use.</span></li>
+      </ul>
+    </div>
+    <div class="pic"><img src="/photos/sample-soap.jpg" alt="Handmade soap bars" loading="lazy" /></div>
+  </section>
+
+  <section class="on-red sec">
+    <div class="wrap duo top-aligned">
+      <div class="stack">
+        <h2>Questions founders ask</h2>
+        <a class="btn" href="/list/form">Start your listing</a>
+      </div>
+      <div>
+        <details open><summary>Is it really free?</summary><p>Yes. The page is free, and we take nothing from your orders.</p></details>
+        <details><summary>My business is only an idea. Can I apply?</summary><p>Yes. Choose “Idea” as your stage. You can still find a co-founder, advice and your first customers.</p></details>
+        <details><summary>Who can see my phone number?</summary><p>Only the order number you choose is shown. Your personal number, email and income stay private.</p></details>
+        <details><summary>Can I change or remove my page?</summary><p>Yes, any time. Please <Contact />, and I will update it or take it down.</p></details>
+        <details><summary>Can I ask for investment on my page?</summary><p>No. You can say you are open to investor introductions, and those talks happen privately.</p></details>
+        <details><summary>Do you certify that my business is halal?</summary><p>No. You tell us your business is Muslim-owned and follows the rules below. We do not give a halal certificate.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="on-crm sec" id="rules">
+    <div class="wrap duo top-aligned">
+      <h2>What we do not list</h2>
+      <ul class="rules">
+        <li><b>Haram goods</b><span>Alcohol, pork, gambling and adult content.</span></li>
+        <li><b>Riba</b><span>Loans or services based on interest.</span></li>
+        <li><b>“Fixed return” schemes</b><span>Or any business that asks the public for money.</span></li>
+        <li><b>Photos that are not yours</b><span>Show your own products, made or sold by you.</span></li>
+      </ul>
+    </div>
+  </section>
+</Layout>

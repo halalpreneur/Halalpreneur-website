@@ -4,37 +4,32 @@ import Layout from '../layouts/Layout.astro';
 import Hero from '../components/home/Hero.astro';
 import CategorySheet from '../components/home/CategorySheet.astro';
 import People from '../components/home/People.astro';
+import UmmahNumbers from '../components/home/UmmahNumbers.astro';
 import HowICheck from '../components/home/HowICheck.astro';
 import FounderStory from '../components/home/FounderStory.astro';
 import LabelMaker from '../components/home/LabelMaker.astro';
 import PhoneAlerts from '../components/home/PhoneAlerts.astro';
-import { getBusinesses, type Colour } from '../data/businesses';
+import { getBusinesses } from '../data/businesses';
 import '../styles/home.css';
 
-const businesses = getBusinesses();
-const find = (slug: string) => businesses.find((b) => b.slug === slug)!;
+const businesses = getBusinesses(); // newest first
 
-// The first labels, in the order of the design. The rest come after them.
-const first = ['lakdi-studio', 'noor-threads', 'glow-ritual', 'zaytoon-kitchen', 'safar-trails', 'crumbs-by-sana', 'tohfa-box'].map(find);
-const heroOrder = [...first, ...businesses.filter((b) => !first.includes(b))];
-
-const people: { slug: string; colour: Colour }[] = [
-  { slug: 'crumbs-by-sana', colour: 'mus' },
-  { slug: 'lakdi-studio', colour: 'red' },
-  { slug: 'glow-ritual', colour: 'pnk' },
-  { slug: 'hisaabbox', colour: 'blu' },
-];
+// Chosen founders come first, then the newest ones. With fewer than 4 founders we skip this part.
+const chosen = businesses.filter((b) => b.showOnHome === 'people');
+const people = [...chosen, ...businesses.filter((b) => !b.showOnHome)].slice(0, 4);
+const story = businesses.find((b) => b.showOnHome === 'story') ?? businesses[0];
 ---
 
 <Layout
-  title="Halalpreneur"
+  title="Halalpreneur: Buy from the ummah. Build the ummah."
   description="Find Muslim founders in your city and order from them directly."
 >
-  <Hero businesses={heroOrder} />
-  <CategorySheet />
-  <People people={people.map((p) => ({ business: find(p.slug), colour: p.colour }))} />
+  <Hero businesses={businesses} />
+  <CategorySheet businesses={businesses} />
+  {people.length === 4 && <People people={people} />}
+  <UmmahNumbers businesses={businesses} />
   <HowICheck />
-  <FounderStory />
+  {story && <FounderStory business={story} />}
   <LabelMaker />
   <PhoneAlerts />
 </Layout>

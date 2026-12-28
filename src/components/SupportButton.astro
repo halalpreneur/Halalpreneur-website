@@ -1,0 +1,60 @@
+---
+// "I support this": a tap lights the match and adds one to the count.
+import { count, firstName, type Business } from '../data/businesses';
+
+interface Props {
+  business: Business;
+}
+const { business: b } = Astro.props;
+const name = firstName(b);
+---
+
+<div class="support" data-support={b.slug} data-count={b.supports} data-name={name}>
+  <button class="btn line" aria-pressed="false">
+    <svg viewBox="0 0 24 34" aria-hidden="true">
+      <path class="flame" d="M12 0C19 7 21 12 19 17C17 22 7 22 5 17C3 12 9 8 12 0Z"></path>
+      <rect class="stick" x="10" y="15" width="4" height="19"></rect>
+      <rect class="head" x="7.5" y="10" width="9" height="11" rx="4.5"></rect>
+    </svg>
+    <span>I support this</span>
+  </button>
+  <p class="note" aria-live="polite">
+    {b.supports ? `${count(b.supports, 'person supports', 'people support')} ${name}` : `Be the first to support ${name}`}
+  </p>
+</div>
+
+<script>
+  // This phone remembers which businesses it supported, so each one counts once.
+  // For now nothing is sent. Later the server keeps the real count.
+  const key = 'supported';
+  const load = (): string[] => {
+    try {
+      return JSON.parse(localStorage.getItem(key) || '[]');
+    } catch {
+      return []; // some browsers block this memory
+    }
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-support]').forEach((box) => {
+    const slug = box.dataset.support!;
+    const button = box.querySelector('button')!;
+    const note = box.querySelector('p')!;
+
+    function showSupported(thanks: string) {
+      const n = Number(box.dataset.count) + 1;
+      const people = n === 1 ? 'You are the first to support' : `${n.toLocaleString('en-IN')} people support`;
+      button.setAttribute('aria-pressed', 'true');
+      button.querySelector('span')!.textContent = 'You support this';
+      note.textContent = `${thanks}${people} ${box.dataset.name}`;
+    }
+
+    if (load().includes(slug)) showSupported('');
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      try {
+        localStorage.setItem(key, JSON.stringify([...load(), slug]));
+      } catch {}
+      showSupported('JazakAllahu khairan. ');
+    });
+  });
+</script>

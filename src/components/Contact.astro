@@ -1,0 +1,10 @@
+---
+// "message me on Instagram or write to ...", used inside a sentence.
+import { myLinks } from '../data/my-links';
+---
+
+<Fragment
+  >message me on <a href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>{
+    myLinks.email && <> or write to <a href={`mailto:${myLinks.email}`}>{myLinks.email}</a></>
+  }</Fragment
+>

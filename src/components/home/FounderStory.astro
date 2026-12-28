@@ -1,16 +1,35 @@
 ---
-// One founder story with a big plate. (Made-up founder for now.)
+// One founder story, big. A photo without background runs off the edge, a normal photo gets a label.
+import Art from '../Art.astro';
+import SupportButton from '../SupportButton.astro';
+import { firstName, type Business } from '../../data/businesses';
+
+interface Props {
+  business: Business;
+}
+const { business: b } = Astro.props;
 ---
 
-<section class="on-red feast" aria-label="Founder story of the week">
-  <div class="wrap">
-    <img src="/photos/biryani-plate.webp" alt="Plate of chicken biryani with lemon and coriander" width="900" height="679" loading="lazy" />
+<section class:list={['on-red', b.cutOut ? 'feast' : 'sec']} aria-label="A founder story">
+  <div class:list={['wrap', !b.cutOut && 'duo']}>
+    {b.cutOut ? (
+      <img src={b.cutOut} alt={b.line} width="900" height="679" loading="lazy" />
+    ) : (
+      <div class:list={['lab', b.colour === 'red' ? 'mus' : b.colour, 'story-label']}>
+        <div class="in">
+          <div class:list={['win', b.window, !b.photo && 'obj']}>
+            {b.photo ? <img src={b.photo} alt={b.line} loading="lazy" /> : <Art name={b.art} />}
+          </div>
+        </div>
+      </div>
+    )}
     <div class="stack">
-      <blockquote>
-        “I cooked for friends who worked late. Then their friends started ordering. Now it is my whole job.”
-      </blockquote>
-      <p><strong>Arif Siddiqui</strong>, Zaytoon Kitchen, Hyderabad. This week’s founder story (sample).</p>
-      <a class="btn" href="/b/zaytoon-kitchen">See what Arif cooks</a>
+      <blockquote>“{b.story}”</blockquote>
+      <p><strong>{b.founder}</strong>, {b.name}, {b.city}{b.sample && ' (made up)'}</p>
+      <div class="row">
+        <a class="btn" href={`/b/${b.slug}`}>See what {firstName(b)} sells</a>
+        <SupportButton business={b} />
+      </div>
     </div>
   </div>
 </section>

@@ -1,0 +1,26 @@
+---
+// The founder form ( /list/form ). The real form is step 3. Until then this page says so honestly.
+import Layout from '../../layouts/Layout.astro';
+import Art from '../../components/Art.astro';
+import { myLinks } from '../../data/my-links';
+import '../../styles/pages.css';
+---
+
+<Layout title="Start your listing | Halalpreneur" description="The form to list your business on Halalpreneur." hideFromGoogle>
+  <section class="wrap top-page alone">
+    <div class="biz">
+      <div class="lab mus"><div class="in"><div class="win arch obj"><Art name="matchbox" /></div></div></div>
+      <div class="panel">
+        <h1>The form opens soon</h1>
+        <p class="lead">
+          I am still building it. Follow Halalpreneur on Instagram and you will see it as soon as you can add your
+          business.
+        </p>
+        <div class="row">
+          <a class="btn ink" href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Follow on Instagram</a>
+          <a class="btn line" href="/list">What to keep ready</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

@@ -4,13 +4,15 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Message from '../components/Message.astro';
+import Contact from '../components/Contact.astro';
 import '../styles/global.css';
 
 interface Props {
   title: string;
   description: string;
+  hideFromGoogle?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, hideFromGoogle } = Astro.props;
 ---
 
 <!doctype html>
@@ -21,6 +23,7 @@ const { title, description } = Astro.props;
     <meta name="description" content={description} />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#117A50" />
+    {hideFromGoogle && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" />
     <link rel="preload" href="/fonts/rozha.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin />
@@ -44,7 +47,10 @@ const { title, description } = Astro.props;
     <main><slot /></main>
     <Footer />
     <Message id="report-message" title="Report a listing">
-      <p>Reporting is not ready yet. It will open from here once businesses are live.</p>
+      <p>
+        Is something wrong with a business here? Please <Contact />. Tell me the name of the business and what is wrong.
+        I read every message.
+      </p>
     </Message>
   </body>
 </html>

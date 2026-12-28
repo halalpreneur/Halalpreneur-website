@@ -1,4 +1,6 @@
 /* Styles that every page shares. Copied from design/Halalpreneur_Website.html. */
+/* "@layer" makes these the weaker styles: home.css and pages.css always win over them. */
+@layer shared{
 
 /* ---------- Fonts ---------- */
 @font-face{font-family:Rozha;src:url(/fonts/rozha.woff2) format("woff2");font-display:swap}
@@ -81,6 +83,8 @@ a.lab{transition:transform .35s cubic-bezier(.2,.9,.2,1)}
 .btn:hover{background:#fff}
 .btn.ink{background:var(--ink);color:var(--crm)}
 .btn.ink:hover{background:#6d1527}
+.btn.wa{background:#0B6B3A;color:#fff}
+.btn.wa:hover{background:#08552e}
 .btn.line{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}
 .btn.line:hover{background:var(--ink);color:var(--crm)}
 /* A button that looks like a link */
@@ -88,7 +92,9 @@ a.lab{transition:transform .35s cubic-bezier(.2,.9,.2,1)}
 
 /* ---------- Form fields ---------- */
 .field{display:block;font-weight:700}
-.field input,.field select{display:block;width:100%;height:56px;margin-top:6px;padding:0 16px;border:0;border-radius:6px;background:#fff;color:var(--ink);font-size:18px;font-weight:500}
+.field input,.field select,.field textarea{display:block;width:100%;height:56px;margin-top:6px;padding:0 16px;border:0;border-radius:6px;background:#fff;color:var(--ink);font-size:18px;font-weight:500}
+.field textarea{height:auto;padding:14px 16px;resize:vertical}
+.field ::placeholder{color:#7d5a5f;opacity:1}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 
 /* ---------- Coloured sections and two-column rows ---------- */
@@ -97,8 +103,10 @@ a.lab{transition:transform .35s cubic-bezier(.2,.9,.2,1)}
 .on-mus{background:var(--mus);color:var(--ink);--foc:var(--ink)}
 .on-red{background:var(--red)}
 .on-blu{background:var(--blu)}
+.on-deep{background:var(--deep)}
 .duo{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(32px,6vw,96px);align-items:center}
 .duo.flipd{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+.duo.top-aligned{align-items:start}
 .stack>*+*{margin-top:22px!important}
 .stack>h2+.rules{margin-top:30px!important}
 .headrow{display:flex;justify-content:space-between;align-items:end;gap:20px 40px;flex-wrap:wrap;margin-bottom:clamp(28px,3.4vw,48px)}
@@ -106,6 +114,27 @@ a.lab{transition:transform .35s cubic-bezier(.2,.9,.2,1)}
 .rules{list-style:none;margin-block:0;padding:0;border-bottom:2px solid currentColor}
 .rules li{border-top:2px solid currentColor;padding:15px 0;display:grid;grid-template-columns:minmax(0,13em) 1fr;gap:4px 24px}
 .rules b{font-weight:750;font-size:19px;line-height:1.3}
+
+/* ---------- A blank label that waits for the next founder ---------- */
+.lab.open{--b:var(--teal);--f:var(--crm);box-shadow:inset 0 0 0 2px var(--crm)}
+.lab.open>.in{border-style:dashed;outline:0}
+.lab.open .win{border-style:dashed;background:var(--deep)}
+
+/* ---------- A reminder with its reference ---------- */
+.reminder{margin:0;border-block:2px solid currentColor;padding:24px 0}
+.reminder blockquote{margin:0;font:400 clamp(26px,2.5vw,38px)/1.18 Rozha,serif;text-wrap:balance}
+.reminder figcaption{margin-top:14px;font-weight:650}
+
+/* ---------- "I support this": the match lights up ---------- */
+.support{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.support svg{width:22px;height:31px;margin-block:-4px;overflow:visible;transform:rotate(14deg)}
+.support .stick{fill:currentColor}
+.support .head{fill:var(--red)}
+.on-red .support [aria-pressed=false] .head{fill:var(--mus)}
+.support .flame{fill:var(--mus);stroke:currentColor;stroke-width:1.5;transform:scale(0);transform-origin:12px 20px}
+.support [aria-pressed=true] .flame{transform:none;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.support [aria-pressed=true]{cursor:default}
+.support .btn.line[aria-pressed=true],.support .btn.line[aria-pressed=true]:hover{background:var(--ink);color:var(--crm)}
 
 /* ---------- Header ---------- */
 .top{position:sticky;top:0;z-index:20;background:var(--teal)}
@@ -127,6 +156,8 @@ footer{background:#0B2D1E;color:var(--crm);padding:clamp(48px,6vw,84px) 0 34px}
 .tri{font-size:26px;display:flex;gap:26px;flex-wrap:wrap;align-items:center;margin:16px 0 0;max-width:none}
 .tri [lang=hi]{font-family:AnekD}
 .tri [lang=ur]{font-family:Nast;line-height:2}
+.motto span{display:inline-block}
+.motto{margin-top:14px;font:400 21px/1.3 Rozha,serif}
 .small{border-top:1px solid #4c7a66;margin-top:36px;padding-top:20px;font-size:15px;max-width:none}
 
 /* ---------- Message box ---------- */
@@ -153,3 +184,4 @@ dialog .in{border:2px solid var(--ink);border-radius:5px;padding:26px 24px;displ
 
 /* ---------- No movement for people who turn motion off ---------- */
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+}

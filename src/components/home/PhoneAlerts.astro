@@ -1,19 +1,23 @@
 ---
-// "Add to my phone" and alerts. The two buttons only explain for now.
+// "Hear when something new opens". A link that MAS has not added yet stays hidden.
 import Message from '../Message.astro';
+import { myLinks } from '../../data/my-links';
 ---
 
 <section class="on-mus sec">
   <div class="wrap duo flipd">
     <div class="stack">
-      <h2>Hear when something new opens near you</h2>
+      <h2>Hear when something new opens</h2>
       <p class="lead">
-        Add Halalpreneur to your phone like an app. No app store needed. Choose your city, and get one or two alerts a
-        week, never more.
+        New Muslim businesses are shared on Instagram first. You can also add Halalpreneur to your phone like an app. No
+        app store needed.
       </p>
       <div class="row">
-        <button class="btn ink" data-opens="install-message">Add to my phone</button>
-        <button class="btn line" data-opens="alerts-message">Turn on alerts</button>
+        {myLinks.whatsappChannel && (
+          <a class="btn ink" href={myLinks.whatsappChannel} target="_blank" rel="noopener noreferrer">Join the WhatsApp Channel</a>
+        )}
+        <a class="btn ink" href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Follow @halal_preneur1</a>
+        <button class="btn line" data-opens="install-message">Add to my phone</button>
       </div>
     </div>
     <div class="lab crm">
@@ -21,17 +25,14 @@ import Message from '../Message.astro';
         <div class="win plate phone-photo">
           <img src="/photos/phone-in-hand.jpg" alt="Halalpreneur opening on a phone" loading="lazy" />
         </div>
-        <p class="what strong">3 new home bakers in Hyderabad this week</p>
+        <p class="what strong">Halalpreneur, one tap away</p>
       </div>
     </div>
   </div>
 </section>
 
 <Message id="install-message" title="Add Halalpreneur to your phone">
-  <p><b>Android:</b> tap Install when Chrome asks.</p>
+  <p><b>Android:</b> open the menu of Chrome, then tap “Add to Home screen”.</p>
   <p><b>iPhone:</b> tap Share, then “Add to Home Screen”.</p>
-  <p>This works once the site is on its own web address.</p>
-</Message>
-<Message id="alerts-message" title="Alerts for your city">
-  <p>When the site is live, this button asks for your city and what you like to buy, then turns alerts on.</p>
+  <p>This works once the website is on its own web address.</p>
 </Message>
