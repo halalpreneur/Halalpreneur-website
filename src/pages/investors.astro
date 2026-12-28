@@ -1,0 +1,127 @@
+---
+// For investors ( /investors )
+import Layout from '../layouts/Layout.astro';
+import Art from '../components/Art.astro';
+import Message from '../components/Message.astro';
+import { getBusinesses } from '../data/businesses';
+import { categories } from '../data/categories';
+import '../styles/pages.css';
+
+const open = getBusinesses().filter((b) => b.openToInvestors);
+---
+
+<Layout title="For investors: meet Muslim founders early | Halalpreneur" description="Browse early Muslim businesses and ask for a private introduction to the founder.">
+  <section class="wrap top-page">
+    <div class="biz panel-first">
+      <div class="panel">
+        <h1>Meet founders before everyone else does</h1>
+        <p class="lead">
+          Browse early Muslim businesses by category and stage. When you like one, I ask the founder first, then introduce
+          you both privately.
+        </p>
+        <div class="row">
+          <a class="btn ink" href="#request">Ask for an introduction</a>
+          {open.length > 0 && <a class="btn line" href="/explore?investors=yes">Browse open founders</a>}
+        </div>
+      </div>
+      <div class="lab blu">
+        <div class="in">
+          <div class="win plate"><img src="/photos/sample-app-founder.jpg" alt="A founder at his desk with headphones" style="object-position:50% 20%" /></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      {open.length > 0 ? (
+        <>
+          <h2 class="gap">Open to introductions</h2>
+          <div class="list">
+            {open.map((b) => (
+              <a href={`/b/${b.slug}`}>
+                <div class:list={['win', !b.photo && `obj ${b.colour}`]}>
+                  {b.photo ? <img src={b.photo} alt="" loading="lazy" style={b.photoPosition && `object-position:${b.photoPosition}`} /> : <Art name={b.art} />}
+                </div>
+                <h3>{b.name}</h3>
+                <span class="wide">{b.line}</span>
+                <span class="wide">{b.category}, {b.city}</span>
+                <strong>{b.stage}</strong>
+              </a>
+            ))}
+          </div>
+          {open.some((b) => b.sample) && <p class="note under-list">These businesses are made up, to test the website.</p>}
+        </>
+      ) : (
+        <div class="stack">
+          <h2>No founder is open to introductions yet</h2>
+          <p class="lead">We have just started. Leave a request below and I will write to you when the right founder joins.</p>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="on-mus sec">
+    <div class="wrap">
+      <h2 class="gap">How an introduction works</h2>
+      <ol class="steps">
+        <li><b>Send a short request</b>Tell me who you are and what you look for.</li>
+        <li><b>I check you too</b>I look at your LinkedIn before any introduction.</li>
+        <li><b>The founder decides</b>I share your name first. They can say no.</li>
+        <li><b>One private message to both</b>After that, it is between the two of you.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="on-crm sec">
+    <div class="wrap duo top-aligned">
+      <h2>What we never do</h2>
+      <ul class="rules">
+        <li><b>Show money talks</b><span>No amounts, offers or valuations appear on the site.</span></li>
+        <li><b>Handle your money</b><span>Nothing is paid or invested through Halalpreneur.</span></li>
+        <li><b>Give investment advice</b><span>We do not check accounts. Please do your own checks.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="on-blu sec" id="request">
+    <div class="wrap duo top-aligned">
+      <div class="stack">
+        <h2>Ask for an introduction</h2>
+        <p class="lead">Only I read this. A founder sees your name only when I ask them about you.</p>
+      </div>
+      <form class="request" id="request-form">
+        <label class="field">Your name<input name="name" required maxlength="80" autocomplete="name" /></label>
+        <label class="field">Email<input name="email" type="email" required maxlength="120" autocomplete="email" /></label>
+        <label class="field">Your LinkedIn page<input name="linkedin" type="url" required maxlength="200" pattern="https://.*" placeholder="https://www.linkedin.com/in/…" title="A link that starts with https://" /></label>
+        <label class="field">
+          Who would you like to meet?<select name="business">
+            <option value="">Any founder that fits me</option>
+            {open.map((b) => <option value={b.slug}>{b.name}</option>)}
+          </select>
+        </label>
+        <label class="field">
+          What interests you most?<select name="category">
+            <option value="">All categories</option>
+            {categories.map((c) => <option>{c.name}</option>)}
+          </select>
+        </label>
+        <label class="field">Anything else I should know?<textarea name="note" rows="4" maxlength="400"></textarea></label>
+        <label class="tick"><input type="checkbox" required /><span>I am 18 or older and I agree to the <a href="/privacy">Privacy page</a>.</span></label>
+        <button class="btn">Send my request</button>
+      </form>
+    </div>
+  </section>
+
+  <Message id="request-message" title="This is a test">
+    <p>The form works, but it is not connected yet. Nothing was sent or saved.</p>
+  </Message>
+</Layout>
+
+<script>
+  // Step 5 will send this to the server. Until then we say clearly that nothing is sent.
+  document.getElementById('request-form')!.addEventListener('submit', (event) => {
+    event.preventDefault();
+    (document.getElementById('request-message') as HTMLDialogElement).showModal();
+  });
+</script>

@@ -1,13 +1,26 @@
-// The 8 category labels on Home, in the order of the design.
+// All categories a business can choose. Each has a drawing, for businesses without a photo.
 import type { Colour, WindowShape } from './businesses';
 
-export const categories: { name: string; art: string; colour: Colour; window: WindowShape }[] = [
-  { name: 'Cakes', art: 'cake', colour: 'crm', window: 'arch' },
-  { name: 'Home food', art: 'food', colour: 'mus', window: 'arch' },
-  { name: 'Clothes', art: 'cloth', colour: 'pnk', window: 'plate' },
-  { name: 'Skincare', art: 'soap', colour: 'crm', window: 'plate' },
-  { name: 'Classes', art: 'book', colour: 'pnk', window: 'plate' },
-  { name: 'Apps', art: 'phone', colour: 'crm', window: 'plate' },
-  { name: 'Trips', art: 'hill', colour: 'mus', window: 'arch' },
-  { name: 'Gifts', art: 'gift', colour: 'pnk', window: 'plate' },
+export interface Category {
+  name: string;
+  short: string; // the short name on the label sheet of Home
+  art: string;
+  colour: Colour;
+  window: WindowShape;
+}
+
+export const categories: Category[] = [
+  { name: 'Food and drinks', short: 'Food', art: 'food', colour: 'crm', window: 'arch' },
+  { name: 'Fashion and clothing', short: 'Clothes', art: 'cloth', colour: 'mus', window: 'plate' },
+  { name: 'Beauty and personal care', short: 'Beauty', art: 'soap', colour: 'pnk', window: 'plate' },
+  { name: 'Education', short: 'Education', art: 'book', colour: 'crm', window: 'plate' },
+  { name: 'Tech and apps', short: 'Tech', art: 'phone', colour: 'pnk', window: 'plate' },
+  { name: 'Travel', short: 'Travel', art: 'hill', colour: 'crm', window: 'arch' },
+  { name: 'Gifts and home', short: 'Gifts and home', art: 'gift', colour: 'mus', window: 'plate' },
+  { name: 'Health and fitness', short: 'Health', art: 'health', colour: 'mus', window: 'plate' },
+  { name: 'Services', short: 'Services', art: 'tools', colour: 'crm', window: 'plate' },
+  { name: 'Retail and e-commerce', short: 'Retail', art: 'bag', colour: 'pnk', window: 'plate' },
+  { name: 'Media and content', short: 'Media', art: 'camera', colour: 'mus', window: 'plate' },
+  { name: 'Social impact', short: 'Social impact', art: 'plant', colour: 'crm', window: 'arch' },
+  { name: 'Other', short: 'Other', art: 'matchbox', colour: 'pnk', window: 'plate' },
 ];

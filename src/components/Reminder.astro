@@ -1,0 +1,14 @@
+---
+// One short reminder, always with its reference. The texts are in src/data/reminders.ts
+import { reminders } from '../data/reminders';
+
+interface Props {
+  name: keyof typeof reminders;
+}
+const { text, from } = reminders[Astro.props.name];
+---
+
+<figure class="reminder">
+  <blockquote>{text}</blockquote>
+  <figcaption>The meaning of {from}</figcaption>
+</figure>

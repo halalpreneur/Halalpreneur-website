@@ -1,0 +1,48 @@
+---
+// "Ummah in numbers": real counts only, and only from 5 businesses.
+// Each matchstick at the bottom stands for one business (or more, when we have many).
+import Reminder from '../Reminder.astro';
+import { count, type Business } from '../../data/businesses';
+
+interface Props {
+  businesses: Business[];
+}
+const { businesses } = Astro.props;
+const total = businesses.length;
+const cities = new Set(businesses.map((b) => b.city)).size;
+const supports = businesses.reduce((sum, b) => sum + b.supports, 0);
+
+const perStick = Math.ceil(total / 48); // never more than 48 sticks
+const sticks = Math.ceil(total / perStick);
+---
+
+<section class="on-deep sec ummah">
+  <div class="wrap duo top-aligned">
+    {total >= 5 ? (
+      <div class="stack">
+        <h2>Ummah in numbers</h2>
+        <p class="tally">
+          <b>{total}</b> Muslim businesses in <b>{cities}</b> {cities === 1 ? 'city' : 'cities'}, supported <b
+            >{supports.toLocaleString('en-IN')}</b
+          > {supports === 1 ? 'time' : 'times'}
+        </p>
+      </div>
+    ) : (
+      <div class="stack">
+        <h2>{total ? 'The first founders are here' : 'This is where it starts'}</h2>
+        <p class="lead">
+          Halalpreneur is new. We are building a home for Muslim businesses, one founder at a time. If you run one, or
+          know someone who does, this is the moment to join.
+        </p>
+        <a class="btn" href="/list">List your business, free</a>
+      </div>
+    )}
+    <Reminder name="help" />
+  </div>
+  {total >= 5 && (
+    <div class="wrap sticks">
+      <p>Every match is {perStick === 1 ? 'one Muslim business' : count(perStick, '', 'Muslim businesses')}.</p>
+      <div aria-hidden="true">{Array.from({ length: sticks }, () => <i />)}</div>
+    </div>
+  )}
+</section>

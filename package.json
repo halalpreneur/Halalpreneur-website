@@ -10,8 +10,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "preview:file": "node scripts/make-preview.mjs",
-    "setup": "npm ci && npm run build && npm run preview:file",
-    "deploy": "cf deploy"
+    "check": "node scripts/check-links.mjs",
+    "setup": "npm ci && npm run preview:file",
+    "deploy": "SAMPLES=0 cf deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",

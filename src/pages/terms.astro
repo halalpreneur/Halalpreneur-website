@@ -1,0 +1,40 @@
+---
+// Terms ( /terms ): the rules of the website.
+import Layout from '../layouts/Layout.astro';
+import Contact from '../components/Contact.astro';
+import '../styles/pages.css';
+---
+
+<Layout title="Terms | Halalpreneur" description="The rules for using Halalpreneur, for customers, founders and investors.">
+  <section class="on-crm">
+    <div class="wrap page">
+      <h1>The rules, in plain words</h1>
+      <p class="lead intro">Halalpreneur helps people find Muslim businesses. We are not the seller, and we take nothing from your orders.</p>
+      <h2 class="small-title">When you buy</h2>
+      <ul class="rules">
+        <li><b>You deal with the business</b><span>You order from the founder and pay the founder. Prices, delivery, quality and refunds are between you and them.</span></li>
+        <li><b>What our check means</b><span>We look at photos, links and the order number by hand before a page goes live. We do not verify every claim.</span></li>
+        <li><b>Halal status</b><span>We do not certify that a product is halal. Ask the founder if you are not sure.</span></li>
+        <li><b>If something is wrong</b><span>Talk to the business first. Then use “Report this page”, so we can look at it.</span></li>
+      </ul>
+      <h2 class="small-title">When you list a business</h2>
+      <ul class="rules">
+        <li><b>Who can list</b><span>Muslim-owned businesses, run by someone who is 18 or older.</span></li>
+        <li><b>Be truthful</b><span>Your answers and photos must be true and your own.</span></li>
+        <li><b>What we may show</b><span>Your public answers and photos, on our website, Instagram and YouTube. You can ask us to remove them at any time.</span></li>
+        <li><b>What we do not list</b><span>Alcohol, pork, gambling, interest-based loans, adult content and “fixed return” schemes.</span></li>
+        <li><b>No investment offers</b><span>You may not ask the public for investment on your page.</span></li>
+        <li><b>We may say no</b><span>We can refuse, correct or remove a page that breaks these rules.</span></li>
+      </ul>
+      <h2 class="small-title">When you invest</h2>
+      <ul class="rules">
+        <li><b>Only an introduction</b><span>We introduce two people. We do not give investment advice, check accounts or handle money. Please do your own checks.</span></li>
+      </ul>
+      <h2 class="small-title">Questions</h2>
+      <ul class="rules">
+        <li><b>Talk to me</b><span>Please <Contact />.</span></li>
+      </ul>
+      <p class="note">Last changed on 28 December 2026.</p>
+    </div>
+  </section>
+</Layout>

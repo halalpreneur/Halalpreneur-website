@@ -1,0 +1,19 @@
+---
+// A label that is still blank. It invites the next Muslim founder.
+import Art from './Art.astro';
+
+interface Props {
+  title?: string;
+  class?: string;
+}
+const { title = 'Your business here', class: extra = '' } = Astro.props;
+---
+
+<a class:list={['lab open', extra]} href="/list">
+  <div class="in">
+    <div class="edge"><span>Your city</span><span>free</span></div>
+    <div class="win arch obj"><Art name="matchbox" /></div>
+    <h3>{title}</h3>
+    <p class="what">A free page for Muslim founders</p>
+  </div>
+</a>

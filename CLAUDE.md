@@ -14,6 +14,7 @@ _Version 11, 28 December 2026. Muslim-focused. **No login for visitors in versio
 - Spend no money. If something needs a card or a paid plan, stop and tell me.
 - Never ask me to paste a password or a secret key in this chat.
 - Keep a short `PROGRESS.md`: what is done, what is next, what is broken. Read it when a new session starts.
+- Keep a file `REMAINING.md`: everything that is still left for me to do or decide, like empty details, missing photos or accounts. **Whenever you notice something that remains, add it there in the same task**, in simple English, with where I fill it in. Do not stop your work for it. Tick it when it is done. I will do them at the end.
 - Commit and push after every finished part, so nothing is lost if my limit ends.
 
 ## 📱 I have no laptop (very important)

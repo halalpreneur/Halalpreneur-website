@@ -1,5 +1,5 @@
 ---
-// One matchbox label for one business. Used on Home now, and on Explore later.
+// One matchbox label for one business. Used on Home, Explore and the business page.
 import Art from './Art.astro';
 import { priceText, type Business } from '../data/businesses';
 
@@ -10,15 +10,24 @@ interface Props {
 }
 const { business: b, class: extra = '', style } = Astro.props;
 // The words a visitor can find this business with
-const searchText = [b.name, b.line, b.category, b.searchWords, b.city].join(' ').toLowerCase();
+const searchText = [b.name, b.founder, b.line, b.category, b.searchWords, b.city].join(' ').toLowerCase();
 ---
 
-<a class:list={['lab', b.colour, extra]} style={style} href={`/b/${b.slug}`} data-search={searchText} data-city={b.city}>
+<a
+  class:list={['lab', b.colour, extra]}
+  style={style}
+  href={`/b/${b.slug}`}
+  data-search={searchText}
+  data-city={b.city}
+  data-category={b.category}
+  data-stage={b.stage}
+  data-investors={b.openToInvestors ? 'yes' : 'no'}
+>
   <div class="in">
     <div class="edge"><span>{b.city}</span><span>{priceText(b)}</span></div>
     <div class:list={['win', b.window, !b.photo && 'obj']}>
       {b.photo ? (
-        <img src={b.photo} alt={b.line} style={b.photoPosition && `object-position:${b.photoPosition}`} />
+        <img src={b.photo} alt="" style={b.photoPosition && `object-position:${b.photoPosition}`} />
       ) : (
         <Art name={b.art} />
       )}

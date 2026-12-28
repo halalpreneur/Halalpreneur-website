@@ -1,0 +1,76 @@
+---
+// About ( /about ). MAS's own words come from my-content/my-details.txt. Without them that part is hidden.
+import Layout from '../layouts/Layout.astro';
+import Reminder from '../components/Reminder.astro';
+import Contact from '../components/Contact.astro';
+import { aboutMe, myLinks } from '../data/my-links';
+import '../styles/pages.css';
+---
+
+<Layout title="About | Halalpreneur" description="Halalpreneur is a home for Muslim businesses, built and checked by hand by MAS.">
+  <section class="wrap top-page alone">
+    <div class="biz panel-first">
+      <div class="panel">
+        <h1>The ummah’s home for Muslim businesses</h1>
+        <p class="lead">
+          Every time you buy from a Muslim founder, you help a family earn and a business grow. Halalpreneur makes that easy:
+          one place to find them, and one button to order.
+        </p>
+        <div class="row">
+          <a class="btn ink" href="/explore">Find a business</a>
+          <a class="btn line" href="/list">List your business</a>
+        </div>
+      </div>
+      <div class="lab mus me">
+        <div class="in">
+          <div class="edge"><span>@halal_preneur1</span><span>Hyderabad</span></div>
+          <div class="win arch pop"><i></i><img src="/photos/mas.webp" alt="MAS, founder of Halalpreneur, speaking on stage" /></div>
+          <h3>MAS</h3>
+          <p class="what">Founder of Halalpreneur</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {aboutMe.length > 0 && (
+    <section class="on-crm sec">
+      <div class="wrap duo top-aligned">
+        <h2>About me</h2>
+        <div class="stack">
+          {aboutMe.map((text) => <p class="lead">{text}</p>)}
+          {(myLinks.youtube || myLinks.purevesting) && (
+            <div class="row">
+              {myLinks.youtube && <a class="btn ink" href={myLinks.youtube} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>}
+              {myLinks.purevesting && <a class="btn line" href={myLinks.purevesting} target="_blank" rel="noopener noreferrer">Purevesting</a>}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="on-pnk sec">
+    <div class="wrap duo top-aligned">
+      <h2>What this place is for</h2>
+      <ul class="rules">
+        <li><b>If you want to buy</b><span>Find a Muslim business near you and order from the founder directly.</span></li>
+        <li><b>If you run a business</b><span>Get a free page that works like a small website.</span></li>
+        <li><b>If you want to help</b><span>Tap “I support this”, or send a page to one friend.</span></li>
+        <li><b>If you invest</b><span>Meet good founders early, through a private introduction.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="on-deep sec">
+    <div class="wrap duo flipd">
+      <div class="stack">
+        <h2>Everyone is welcome</h2>
+        <p class="lead">
+          The founders here are Muslim. Anyone may browse, buy and support, and we never ask visitors about their religion.
+        </p>
+        <p class="lead">Do you have a question or an idea? Please <Contact />.</p>
+      </div>
+      <Reminder name="ownHands" />
+    </div>
+  </section>
+</Layout>

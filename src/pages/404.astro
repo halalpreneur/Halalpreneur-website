@@ -1,0 +1,22 @@
+---
+// The page people see when an address does not exist.
+import Layout from '../layouts/Layout.astro';
+import Art from '../components/Art.astro';
+import '../styles/pages.css';
+---
+
+<Layout title="Page not found | Halalpreneur" description="This page does not exist." hideFromGoogle>
+  <section class="wrap top-page alone">
+    <div class="biz">
+      <div class="lab pnk"><div class="in"><div class="win oval obj"><Art name="matchbox" /></div></div></div>
+      <div class="panel">
+        <h1>This box is empty</h1>
+        <p class="lead">The page you opened does not exist, or the business is no longer listed. There are other founders to meet.</p>
+        <div class="row">
+          <a class="btn ink" href="/explore">Explore businesses</a>
+          <a class="btn line" href="/">Go to Home</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

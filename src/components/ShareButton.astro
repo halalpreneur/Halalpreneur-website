@@ -1,0 +1,30 @@
+---
+// Opens the share menu of the phone. If there is none, it copies the link.
+interface Props {
+  text: string; // the message that goes with the link
+  path?: string; // the page to share. Empty = this page
+  class?: string;
+}
+const { text, path = '', class: extra = 'btn ink' } = Astro.props;
+---
+
+<button class={extra} data-share={text} data-path={path}><slot /></button>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-share]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const url = new URL(button.dataset.path || location.href, location.href).href;
+      try {
+        if (navigator.share) return await navigator.share({ text: button.dataset.share, url });
+      } catch (error) {
+        if ((error as Error).name === 'AbortError') return; // the visitor closed the menu
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        button.textContent = 'Link copied';
+      } catch {
+        button.textContent = 'Copy the link from the address bar';
+      }
+    });
+  });
+</script>
