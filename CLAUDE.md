@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 10, 28 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 11, 28 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -20,9 +20,21 @@ _Version 10, 28 December 2026. Muslim-focused. **No login for visitors in versio
 
 - I work only from my phone. Claude Code runs in the cloud and the code lives in this GitHub repo.
 - I **cannot** open `localhost`, use a terminal or edit files on a computer. Never give me steps that need those.
-- To show me your work, send me **screenshots** at phone size (390 px) and laptop size (1280 px).
-- Every cloud session starts fresh from the `main` branch. So at the end of every task: commit, push, and give me a pull request with a simple title. I will merge it before the next task.
+- Screenshots may not open in my phone app. So show me your work with the **preview link** (below). Still take screenshots at 390 px and 1280 px for your own checking.
+- Every cloud session starts fresh from the `main` branch. So at the end of every task: commit, push, and give me a pull request with a simple title. It must be merged before the next task. When I say "merge it", merge it for me. If you are not allowed to, give me the link and tell me what to tap.
 - Files that are not in git disappear after a session. So everything needed to start again (install, make the test database, load the made-up businesses) must work with **one command**, written in `PROGRESS.md`.
+
+### 👀 The preview link (do this at the end of every task)
+
+- Publish the website as **one private artifact** (a page on claude.ai that only I can open). I must be able to tap through all finished pages in it, like the real website.
+- Make it with a small script that packs the built pages, fonts and photos into one HTML file. Do not write a second website by hand, because that wastes my limit and will not match.
+- Always use the **same link**. Write it in `PROGRESS.md`, and update that artifact in the next session.
+- Use only made-up businesses and made-up people in it. Forms and buttons can pretend to send. Tell me what is pretend.
+- If you cannot publish an artifact, tell me and suggest another way to see it on my phone.
+
+### 🔓 The GitHub repo is public for now
+
+I will make it private later. Until then be extra careful: no keys, no private numbers and no real founder answers in the code, commits or pull requests.
 
 ## 💻 Two modes
 
