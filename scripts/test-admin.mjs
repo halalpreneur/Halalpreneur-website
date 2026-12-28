@@ -87,7 +87,7 @@ for (const [who, value] of Object.entries(falseLogins)) {
     const next = answer.headers.get('location');
     if (next && hops > 4) problems.push([method, path, 'goes round and round']);
     else if (next) {
-      const to = new URL(next, site + path.replace(/^\/+/, '/'));
+      const to = new URL(next, site);
       if (to.origin !== site) problems.push([method, path, 'leads to another website', next]);
       else await look(method, to.pathname + to.search, await visit(method, to.pathname + to.search, value), hops + 1);
     }
