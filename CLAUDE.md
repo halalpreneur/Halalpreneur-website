@@ -1,0 +1,180 @@
+# 🕌 Halalpreneur website: project brief for Claude Code
+
+Read this file before every task. It holds the decisions already made and how to work with me.
+
+_Version 10, 28 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+
+## 🤝 How to work with me
+
+- I am MAS, creator of Halalpreneur (Instagram @halal_preneur1, about 60k followers). I am not a web developer, and English is not my first language.
+- Explain in simple English. Explain a hard word the first time you use it.
+- I want to understand the code, not just copy it. Keep it simple, with short comments where something is not obvious.
+- After each task tell me shortly: what you did, how I check it, and one thing to learn from it.
+- My Claude usage is limited. Do not read big files again and again, and do not write long reports.
+- Spend no money. If something needs a card or a paid plan, stop and tell me.
+- Never ask me to paste a password or a secret key in this chat.
+- Keep a short `PROGRESS.md`: what is done, what is next, what is broken. Read it when a new session starts.
+- Commit and push after every finished part, so nothing is lost if my limit ends.
+
+## 📱 I have no laptop (very important)
+
+- I work only from my phone. Claude Code runs in the cloud and the code lives in this GitHub repo.
+- I **cannot** open `localhost`, use a terminal or edit files on a computer. Never give me steps that need those.
+- To show me your work, send me **screenshots** at phone size (390 px) and laptop size (1280 px).
+- Every cloud session starts fresh from the `main` branch. So at the end of every task: commit, push, and give me a pull request with a simple title. I will merge it before the next task.
+- Files that are not in git disappear after a session. So everything needed to start again (install, make the test database, load the made-up businesses) must work with **one command**, written in `PROGRESS.md`.
+
+## 💻 Two modes
+
+- **Test mode (now):** the full website must work inside your cloud session with **no account, no key and no outside service**. Use Cloudflare's local database and local storage, with made-up businesses. Make test keys by yourself.
+- **Live mode (later):** Cloudflare builds and publishes from this GitHub repo when `main` changes. I only add settings in the Cloudflare dashboard on my phone. Nothing in the code should need rewriting.
+- When a setting is missing in test mode, do not break. For example, save the notification email as a preview instead of sending it.
+- In live mode, made-up businesses must never appear.
+
+## 🎯 What we are building
+
+**The ummah's home for Muslim businesses.** People come because it feels like their own: when they buy from a Muslim founder, or list their own business, they lift the ummah.
+
+| Person | Their one job | What the site gives |
+| --- | --- | --- |
+| Customer | Find a Muslim business near me and order | Search, photos, prices, one order button |
+| Founder | Get customers and trust | Fills one form, gets a free page that works like a small website |
+| Supporter | Be part of it | Supports businesses, picks what they like, can leave a contact and get a member card |
+| Investor | Meet good founders early | A private introduction through me |
+| Me (admin) | Check listings and see what the ummah wants | One private admin page |
+
+Most visitors come from **Instagram on phones**. Every page must also look good on a laptop. Website language: simple, professional English.
+
+## 💚 The Muslim focus
+
+- **Main line:** "Buy from the ummah. Build the ummah."
+- **Line under it:** "Find Muslim founders in your city and order from them directly."
+- **Tone:** proud, warm, hopeful. Never guilt, never against any other community, no politics.
+- **What motivates people:** an "I support this" button with a real count, a numbered member card they can share on their Story, "Ummah in numbers" with real counts, and one short reminder.
+- Show "Ummah in numbers" only when there are at least 5 businesses. Never invent a number.
+- **Look:** still the matchbox design. No mosque shapes, domes, crescents or green-and-gold patterns. An early version looked like a mosque website and I rejected it. The Muslim feeling comes from the words, the people and the numbers.
+
+### Reminders (use only these, never write new Quran or hadith text yourself)
+
+These give the meaning in simple words. Show the reference with each one.
+
+1. After the prayer, go out and look for Allah's bounty. (Quran 62:10)
+2. Help one another in goodness and taqwa. (Quran 5:2)
+3. No food is better than what a person earns with their own hands. (Sahih al-Bukhari 2072)
+4. Allah helps a person for as long as that person helps his brother. (Sahih Muslim 2699)
+
+## 🗂️ Pages
+
+| Page | Address | What it holds |
+| --- | --- | --- |
+| Home | / | Search first, newest businesses, categories, "What are you looking for?", Ummah in numbers, a reminder, founder story, how we check, list your business, About me. Must look good and honest with 0, 1 or 5 businesses |
+| Explore | /explore | Search, city, category, stage. The address keeps the filters, like `/explore?q=cake&city=Hyderabad` |
+| Business page | /b/[slug] | Photos, name, founder, order button, products with prices, how ordering works, story, links, support button, share, report, similar businesses |
+| For founders | /list | What you get, what to keep ready, how it works, questions, rules, "Start your listing" |
+| Founder form | /list/form | The form below |
+| For investors | /investors | What you can see, how an introduction works, what we never do, a short request form |
+| Admin | /admin | Only for me |
+| About, Privacy, Terms, 404 | /about, /privacy, /terms | My story, what we collect, the rules, a friendly not-found page |
+
+## 📝 The founder form (inside the website, works like a Google Form)
+
+Many founders are beginners filling this on a phone. Use short steps, easy words, examples and a progress bar. Save it by itself on their own phone while they type. * means they must answer.
+
+- **You:** founder name*, WhatsApp number to reach you* (private), email (private), founder photo
+- **Business:** name*, one line* (90 letters), category*, city*, state or country*, where you sell* (my city, across India, online, outside India), stage* (idea, building, launched), year started, about* (600 letters), why I started (400 letters)
+- **Selling:** up to 4 products with prices, how customers order* (WhatsApp, website, app, Instagram, phone call), public order number or link*, how ordering works (200 letters), an offer for our visitors
+- **Photos:** logo, up to 5 photos
+- **Links:** Instagram, YouTube, website, LinkedIn, Facebook, app, marketplace, Google Maps, one other link
+- **Growth:** what I am looking for, one thing I am proud of, open to investor introductions* (yes or no), monthly revenue range (private)
+- **Ticks*:** "This is a Muslim-owned business." · "Halalpreneur may show my public answers and photos on its website, Instagram and YouTube. I can ask to remove them at any time." · "My answers and photos are true and my own, and I will not ask the public for investment." · "I am 18 or older."
+
+**Categories:** Food and drinks; Fashion and clothing; Beauty and personal care; Health and fitness; Education; Tech and apps; Services; Travel; Gifts and home; Retail and e-commerce; Media and content; Social impact; Other.
+
+**We do not list:** alcohol, pork, gambling, interest-based loans, adult content, or "fixed return" schemes.
+
+**After sending:** a thank-you page with a reference number, "I check every listing by hand", and how to ask for a change (they message me, and I edit it in admin).
+
+## 🔔 Notification to me
+
+- When a founder sends the form, I get **one email**: business name, category, city, and a button to open it in admin. Do not put private numbers or answers in the email.
+- Send it with **Resend**, free plan, from `onboarding@resend.dev` to my own email. Without my own domain it can send only to me, and that is enough.
+- Save the form first, then send the email. If the email fails, the form must still be safe and marked "new" in admin.
+
+## 📊 Learning about people without login
+
+1. **"What are you looking for?"** on Home and on empty search results. People tap categories and their city. No name, no contact. One tap must be enough.
+2. **The invite**, after they tap, support a business or search: "Want to know when we add this in your city?" They can leave a **WhatsApp number or an email, whichever they like**, with name and city. It is optional and easy to close. Show it at most once per visit.
+3. **Reward:** they get a member card with a real number ("Ummah member no. 27"). The first 500 are "Founding members". They can save it as a 1080 x 1920 Story picture.
+4. **Ticks for the invite:** "Send me updates" and "I am 18 or older and I agree to the Privacy page."
+
+**Count these steps, so I know if people are ready for login:** visitors → invite seen → invite opened → contact given → gave WhatsApp / gave email. Show them in admin as numbers and percentages.
+
+Also count page opens, order taps, shares, and what people searched for, above all **searches that found nothing**.
+
+To count people, use a random visit number in the browser. Never connect it to a person's contact. No IP address, no tracking cookies, no advertising tools.
+
+## ⚙️ How it works
+
+- **Astro** website on **Cloudflare Workers**, free plan. Use the current versions and check the official docs, because these tools change.
+- **Database:** Cloudflare **D1**. Free plan: 500 MB for one database.
+- **Photos:** Cloudflare **Workers KV**. Free plan: 1 GB, 1,000 saves and 100,000 reads a day. Do not use R2, because it asks for a card.
+- Shrink every photo in the browser before upload: one big version (1200 px, about 200 KB) and one small version (480 px, about 40 KB). This also removes hidden location data. Accept only JPG, PNG and WebP, and check again on the server. Let the browser keep photos for a long time.
+- Keep it light: plain CSS, very little JavaScript, no big libraries. The free plan allows only 10 ms of computing time per page and 100,000 requests a day.
+- Everything goes through our own server code. The browser never talks to the database directly.
+- **Settings:** `SITE_URL`, `NOTIFY_EMAIL`, `RESEND_API_KEY`, `ADMIN_KEY`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`. In test mode they live in `.dev.vars`. Make a `.dev.vars.example` that shows only the names.
+
+### Tables
+
+| Table | Holds |
+| --- | --- |
+| `businesses` | Everything a founder sent, with status: new, approved, needs a fix, rejected, removed |
+| `live_businesses` | A copy of **only the public answers**, written when I approve |
+| `interests` | Categories and city people tapped, no name |
+| `contacts` | Name, city, WhatsApp or email, ticks, member number |
+| `supports` | Which browser supported which business, once each |
+| `events` | The counts above |
+| `intro_requests`, `reports`, `admin_notes` | Investor requests, reports, my private notes |
+
+**The guard:** public pages read only `live_businesses`. Only the approve action writes there, and it copies public answers one by one. A private answer can never appear by mistake.
+
+### Admin
+
+- One login, only for me: a long secret admin key kept in settings, at least 32 letters. After login use a safe cookie that lasts 7 days. Stop repeated wrong tries.
+- Anyone else who opens /admin sees only a plain login box. Every admin action checks the login again on the server.
+
+### Spam
+
+- A hidden trap field, a minimum time before sending, limits on length and photo size, and **Cloudflare Turnstile** (a free "are you human" check) in live mode.
+
+## 🛒 Order button
+
+- WhatsApp: `https://wa.me/<digits with country code>?text=` + "Assalamu alaikum, I found [business] on Halalpreneur. I would like to order…". Label "Order on WhatsApp", colour `#0B6B3A`, white text.
+- Phone: `tel:` link, "Call to order". Others open the founder's link: "Order on their website", "Get the app", "Message on Instagram".
+- Under it: "You pay the business directly."
+- Show only links that start with `https://`. Open them in a new tab with `rel="noopener noreferrer"`.
+
+## 🎨 Design
+
+**The finished design is `design/Halalpreneur_Website.html`. Copy it closely:** layout, colours, shapes, logo and behaviour. New parts (the form, the invite, the member card, admin) must look like the same family. Where its words differ from this file, this file wins.
+
+The fonts are in `design/fonts/` and the photos in `design/photos/`, already taken out of the page.
+
+- **Idea:** every business gets its own printed label, like old Indian matchboxes: flat colour, a double line inside, a picture in a shaped window, the name in fat letters.
+- **Colours:** green `#117A50` (page), clay `#C2431C`, coin yellow `#FFC72E`, violet `#4A3A9C`, pink `#F6A5B4`, cream `#FFF3DC`, deep green `#0B4A32`, footer `#0B2D1E`, maroon ink `#4A0D1A` (text).
+- **Fonts:** Rozha One for headings and names, Anek Latin for the rest. Keep them inside the project.
+- **Logo:** two matchsticks joined into an H.
+- **Never:** cartoon people, gradients, shadows, emoji on the site, small labels above headings.
+- Touch areas at least 44px, readable contrast, visible keyboard focus, and no movement for people who turn motion off.
+
+## 🛡️ Safety rules (never break these)
+
+- The only phone number on the public site is the order number the founder chose to share.
+- Never put private numbers, emails, revenue, notes or contacts in public pages, the code, logs or git.
+- `.dev.vars` and the local database stay out of git.
+- No payments, no investment offers and no amounts to raise on the site.
+- Never ask a visitor or customer for their religion. Anyone may browse, buy and support.
+- Every business page says: "This page is written by the founder. Halalpreneur checked it on [date], but does not verify claims, certify halal status, handle payments or give investment advice."
+
+## ✍️ My words (in `my-content/my-details.txt`)
+
+About me text, YouTube link, Purevesting link, WhatsApp Channel link and contact email. My photo is in `my-content/`. If one is missing, hide that part and continue. Never invent it.
