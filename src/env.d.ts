@@ -5,6 +5,7 @@ declare namespace Cloudflare {
     DB: D1Database;
     PHOTOS: KVNamespace;
     FORM_LIMIT: RateLimit;
+    LOGIN_LIMIT: RateLimit;
     // These can be missing. The website must work without them.
     SITE_URL?: string;
     NOTIFY_EMAIL?: string;

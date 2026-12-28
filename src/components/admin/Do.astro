@@ -1,0 +1,17 @@
+---
+// A small form with one job: it sends one action for one business to /admin/do.
+interface Props {
+  ref_: string;
+  action: string;
+  class?: string;
+  [more: string]: unknown; // more hidden answers, like photo="HP-…"
+}
+const { ref_, action, class: look, ...more } = Astro.props;
+---
+
+<form method="post" action="/admin/do" class={look}>
+  <input type="hidden" name="ref" value={ref_} />
+  <input type="hidden" name="action" value={action} />
+  {Object.entries(more).map(([name, value]) => <input type="hidden" name={name} value={String(value)} />)}
+  <slot />
+</form>

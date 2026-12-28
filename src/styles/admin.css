@@ -1,0 +1,99 @@
+/* The admin pages. Same paper and inks as the founder form (form.css). Made for one thumb. */
+
+.admin{padding-block:6px 40px}
+.admin h1{font-size:clamp(38px,4.4vw,60px);overflow-wrap:anywhere}
+.admin .sheet h2{font-size:clamp(28px,2.4vw,34px);margin-bottom:12px}
+.admin .sheet .btn{width:100%}
+.admin .btn.wa{border:2px solid transparent}
+.admin .btn.danger{background:#A83412;color:#fff}
+.admin-top{display:flex;align-items:center;gap:6px 24px;min-height:64px}
+.admin-top a{display:flex;align-items:center;min-height:44px;font-weight:700}
+.admin-top .admin-home{font:400 27px/1 Rozha,serif;text-decoration:none;margin-right:auto}
+.login{max-width:480px;margin:clamp(24px,12vh,140px) auto}
+
+/* ---------- The list ---------- */
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:20px calc(50% - 50vw) 0;padding:4px max(16px,50vw - 50%);scrollbar-width:none}
+.tabs .chip{flex:none;display:flex;align-items:center;text-decoration:none}
+.tabs [aria-current]{background:var(--crm);border-color:var(--crm);color:var(--ink)}
+.find{display:flex;gap:8px;margin-top:12px;max-width:640px}
+.find input{flex:1;height:54px;padding:0 14px;border:0;border-radius:6px;background:#fff;color:var(--ink)}
+.find input::placeholder{color:#7d5a5f;opacity:1}
+.find .btn{padding-inline:18px}
+.inbox{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
+.inbox a{display:grid;grid-template-columns:76px 1fr auto;gap:14px;align-items:center;padding:10px;border-radius:10px;background:var(--crm);color:var(--ink);text-decoration:none;line-height:1.35;--foc:var(--mus)}
+.inbox a:hover b:first-child{text-decoration:underline}
+.inbox img,.no-photo{width:76px;height:76px;object-fit:cover;border:2px solid var(--ink);border-radius:6px}
+.no-photo{display:grid;place-items:center;background:var(--mus);font:400 40px/1 Rozha,serif}
+.who-is span,.who-is b{display:block;overflow-wrap:anywhere}
+.who-is b{font-size:20px;line-height:1.2}
+.when{text-align:right;font-size:15px}
+.when b,.when span{display:block}
+.empty{margin:36px 0}
+.admin>.row{margin-top:18px}
+.download{margin-top:56px;border-top:2px solid var(--crm);padding-top:22px;display:grid;gap:12px;justify-items:start}
+.download h2{font-size:28px}
+
+/* ---------- One business ---------- */
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+.admin h1+.lead{margin-top:10px;overflow-wrap:anywhere}
+.state{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:14px;font-weight:600}
+.status{padding:3px 12px;border-radius:6px;background:var(--mus);color:var(--ink)}
+.status.approved{background:var(--crm)}
+.status.rejected,.status.removed{background:var(--ink);color:var(--crm)}
+.status.needs-a-fix{background:var(--pnk)}
+.done{display:grid;gap:12px;justify-items:start;margin-top:18px;padding:16px 18px;border-radius:10px;background:var(--mus);color:var(--ink);font-weight:700;font-size:19px;max-width:none;--foc:var(--ink)}
+.done.bad{background:var(--pnk)}
+.two-sides{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:22px}
+.answers,.side,.edit{display:grid;gap:14px;min-width:0}
+.sheet,#decide{scroll-margin-top:14px}
+.private-part{background:var(--pnk);--foc:var(--ink)}
+.admin .shots{margin-block:0 16px}
+.admin .shots li{font-size:15px;gap:4px}
+.admin .shots a{display:block;width:100%}
+.admin .shots img{width:100%}
+.all{margin:0 0 20px;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);border-bottom:2px solid var(--ink)}
+.private-part .all{margin-bottom:0}
+.all dt,.all dd{border-top:2px solid var(--ink);padding:11px 0;margin:0;overflow-wrap:anywhere;line-height:1.45}
+.all dt{padding-right:12px}
+.all dd{font-weight:650}
+.all .lines{font-weight:500}
+.all ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.all small{display:block;font-size:15px;font-weight:500}
+.all a{display:inline-flex;align-items:center;min-height:44px;margin-block:-10px;font-weight:750}
+.ticks{margin-bottom:16px}
+.admin .tick{border-bottom:1px solid var(--ink);padding:9px 0;font-weight:600;line-height:1.35;cursor:pointer}
+.admin .tick input{accent-color:var(--ink)}
+.side details form{display:grid;gap:14px;padding-bottom:20px}
+.side .btn.line{margin-bottom:16px}
+.tell .in{display:grid;gap:12px}
+.tell h2{margin-bottom:0!important}
+.decide details:first-of-type{margin-top:18px}
+.side textarea{display:block;width:100%;padding:12px 14px;border:2px solid var(--ink);border-radius:6px;background:#fff;font:500 17px/1.45 Anek,system-ui,sans-serif;resize:vertical}
+#notes form{display:grid;gap:12px}
+.notes{list-style:none;margin:20px 0 0;padding:0}
+.notes li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;border-top:2px solid var(--ink);padding:12px 0 4px}
+.notes p{flex-basis:100%}
+.photo-list{list-style:none;margin:0;padding:0}
+.photo-list li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:8px 0}
+.photo-list img{width:56px;height:56px;object-fit:cover;border-radius:6px}
+.add-photo{padding:14px 0 20px}
+.thumb{display:none}
+.edit{max-width:760px;margin-top:22px}
+.edit .buttons .btn{flex:1}
+
+@media(min-width:1081px){
+/* On a laptop the checklist and the buttons stay next to the answers */
+.side{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow-y:auto}
+}
+@media(max-width:1080px){
+.two-sides{grid-template-columns:minmax(0,1fr)}
+.thumb{position:sticky;bottom:0;z-index:10;display:flex;gap:10px;margin-top:14px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--teal)}
+.thumb .btn:first-child{flex:1}
+}
+@media(max-width:560px){
+.inbox a{grid-template-columns:76px 1fr}
+.when{grid-column:2;text-align:left;display:flex;gap:12px;margin-top:-8px}
+.all{grid-template-columns:minmax(0,1fr)}
+.all dd{border-top:0;padding-top:0}
+.all dt{padding-bottom:2px}
+}

@@ -1,0 +1,35 @@
+---
+// The frame around the admin pages. Without "mas" it shows only the logo and the page: that is the login box.
+import '../styles/global.css';
+import '../styles/pages.css';
+import '../styles/form.css';
+import '../styles/admin.css';
+
+interface Props {
+  title: string;
+  mas?: boolean; // MAS is logged in
+}
+const { title, mas } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title}</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#117A50" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    {mas && (
+      <header class="admin-top wrap">
+        <a class="admin-home" href="/admin">Admin</a>
+        <a href="/" target="_blank" rel="noopener noreferrer">Website</a>
+        <form method="post" action="/admin/login"><button class="text" name="out" value="yes">Log out</button></form>
+      </header>
+    )}
+    <main class="wrap admin"><slot /></main>
+  </body>
+</html>

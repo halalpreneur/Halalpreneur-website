@@ -12,7 +12,8 @@
     "preview:file": "node scripts/make-preview.mjs",
     "check": "node scripts/check-links.mjs",
     "test:form": "node --no-warnings scripts/test-form.mjs",
-    "db": "test -f .dev.vars || cp .dev.vars.example .dev.vars; cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
+    "test:admin": "node --no-warnings scripts/test-admin.mjs",
+    "db": "node scripts/test-settings.mjs && cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
     "setup": "npm ci && npm run db && npm run preview:file",
     "deploy": "SAMPLES=0 cf deploy"
   },
