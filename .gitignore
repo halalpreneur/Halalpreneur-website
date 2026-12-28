@@ -2,6 +2,8 @@ node_modules/
 dist/
 .astro/
 .wrangler/
+.cloudflare/
+preview/
 .env
 .env.*
 .dev.vars

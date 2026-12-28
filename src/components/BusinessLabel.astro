@@ -1,0 +1,29 @@
+---
+// One matchbox label for one business. Used on Home now, and on Explore later.
+import Art from './Art.astro';
+import { priceText, type Business } from '../data/businesses';
+
+interface Props {
+  business: Business;
+  class?: string;
+  style?: string;
+}
+const { business: b, class: extra = '', style } = Astro.props;
+// The words a visitor can find this business with
+const searchText = [b.name, b.line, b.category, b.searchWords, b.city].join(' ').toLowerCase();
+---
+
+<a class:list={['lab', b.colour, extra]} style={style} href={`/b/${b.slug}`} data-search={searchText} data-city={b.city}>
+  <div class="in">
+    <div class="edge"><span>{b.city}</span><span>{priceText(b)}</span></div>
+    <div class:list={['win', b.window, !b.photo && 'obj']}>
+      {b.photo ? (
+        <img src={b.photo} alt={b.line} style={b.photoPosition && `object-position:${b.photoPosition}`} />
+      ) : (
+        <Art name={b.art} />
+      )}
+    </div>
+    <h3>{b.name}</h3>
+    <p class="what">{b.line}</p>
+  </div>
+</a>

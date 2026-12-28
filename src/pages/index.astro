@@ -1,0 +1,40 @@
+---
+// The Home page ( / ). It only puts the sections in order. Each section is its own file.
+import Layout from '../layouts/Layout.astro';
+import Hero from '../components/home/Hero.astro';
+import CategorySheet from '../components/home/CategorySheet.astro';
+import People from '../components/home/People.astro';
+import HowICheck from '../components/home/HowICheck.astro';
+import FounderStory from '../components/home/FounderStory.astro';
+import LabelMaker from '../components/home/LabelMaker.astro';
+import PhoneAlerts from '../components/home/PhoneAlerts.astro';
+import { getBusinesses, type Colour } from '../data/businesses';
+import '../styles/home.css';
+
+const businesses = getBusinesses();
+const find = (slug: string) => businesses.find((b) => b.slug === slug)!;
+
+// The first labels, in the order of the design. The rest come after them.
+const first = ['lakdi-studio', 'noor-threads', 'glow-ritual', 'zaytoon-kitchen', 'safar-trails', 'crumbs-by-sana', 'tohfa-box'].map(find);
+const heroOrder = [...first, ...businesses.filter((b) => !first.includes(b))];
+
+const people: { slug: string; colour: Colour }[] = [
+  { slug: 'crumbs-by-sana', colour: 'mus' },
+  { slug: 'lakdi-studio', colour: 'red' },
+  { slug: 'glow-ritual', colour: 'pnk' },
+  { slug: 'hisaabbox', colour: 'blu' },
+];
+---
+
+<Layout
+  title="Halalpreneur"
+  description="Find Muslim founders in your city and order from them directly."
+>
+  <Hero businesses={heroOrder} />
+  <CategorySheet />
+  <People people={people.map((p) => ({ business: find(p.slug), colour: p.colour }))} />
+  <HowICheck />
+  <FounderStory />
+  <LabelMaker />
+  <PhoneAlerts />
+</Layout>

@@ -1,0 +1,10 @@
+---
+// Shows one drawing from the folder src/art, for example <Art name="cake" />
+interface Props {
+  name: string;
+}
+const drawings = import.meta.glob<string>('../art/*.svg', { query: '?raw', import: 'default', eager: true });
+const drawing = drawings[`../art/${Astro.props.name}.svg`];
+---
+
+<Fragment set:html={drawing} />

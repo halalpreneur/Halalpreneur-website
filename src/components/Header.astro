@@ -1,0 +1,45 @@
+---
+// The top bar on every page. On a phone the links hide behind the menu button.
+import Logo from './Logo.astro';
+
+const links = [
+  { text: 'Explore', href: '/explore' },
+  { text: 'For founders', href: '/list' },
+  { text: 'For investors', href: '/investors' },
+];
+const here = Astro.url.pathname.replace(/\/$/, '');
+---
+
+<header class="top" id="top">
+  <div class="wrap">
+    <Logo />
+    <nav aria-label="Main" id="nav">
+      {links.map((link) => (
+        <a href={link.href} aria-current={here === link.href ? 'page' : undefined}>{link.text}</a>
+      ))}
+      <a class="btn" href="/list">List your business</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav">
+      <svg viewBox="0 0 24 24" aria-hidden="true"
+        ><path d="M3 7h18M3 12h18M3 17h18" stroke="currentColor" stroke-width="2.4"></path></svg
+      >
+    </button>
+  </div>
+</header>
+
+<script>
+  // Open and close the menu on a phone.
+  const top = document.getElementById('top')!;
+  const burger = document.getElementById('burger')!;
+  const setMenu = (open: boolean) => {
+    top.classList.toggle('open', open);
+    burger.setAttribute('aria-expanded', String(open));
+  };
+  burger.addEventListener('click', () => setMenu(!top.classList.contains('open')));
+  top.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && top.classList.contains('open')) {
+      setMenu(false);
+      burger.focus();
+    }
+  });
+</script>

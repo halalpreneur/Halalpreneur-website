@@ -1,0 +1,27 @@
+---
+// A small message box. Any button with data-opens="the id" opens it.
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+---
+
+<dialog id={id} aria-labelledby={`${id}-title`}>
+  <div class="in">
+    <h3 id={`${id}-title`}>{title}</h3>
+    <div><slot /></div>
+    <form method="dialog" class="row"><button class="btn ink">Close</button></form>
+  </div>
+</dialog>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-opens]').forEach((button) => {
+    const box = document.getElementById(button.dataset.opens!) as HTMLDialogElement;
+    button.addEventListener('click', () => box.showModal());
+    // A tap on the dark area around the box closes it.
+    box.addEventListener('click', (event) => {
+      if (event.target === box) box.close();
+    });
+  });
+</script>

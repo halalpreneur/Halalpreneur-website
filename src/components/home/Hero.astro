@@ -1,0 +1,84 @@
+---
+// The first screen: search on the left, 4 businesses on the right.
+import BusinessLabel from '../BusinessLabel.astro';
+import type { Business } from '../../data/businesses';
+
+interface Props {
+  businesses: Business[]; // the first 4 are shown, the others wait for a search
+}
+const { businesses } = Astro.props;
+const cities = [...new Set(businesses.map((b) => b.city))].sort();
+---
+
+<section class="wrap" aria-label="Find a business">
+  <div class="hero">
+    <div class="lab red big deal">
+      <div class="in">
+        <h1>Buy it from the person who makes it</h1>
+        <div class="win arch pop">
+          <i></i><img src="/photos/hero-cake.webp" alt="Pink layered cake with purple flowers" fetchpriority="high" />
+        </div>
+        <!-- "Find" opens /explore?q=cake&city=Hyderabad -->
+        <form class="find" id="find" role="search" action="/explore">
+          <label>What do you need?<input id="find-text" name="q" type="search" placeholder="Cake, kurta, tutor" autocomplete="off" /></label>
+          <label>
+            City<select id="find-city" name="city">
+              <option value="">All of India</option>
+              {cities.map((city) => <option>{city}</option>)}
+            </select>
+          </label>
+          <button class="btn">Find</button>
+        </form>
+      </div>
+    </div>
+    <h2 class="vh">Businesses to try</h2>
+    <div class="scroller" id="hero-labels" aria-live="polite">
+      {businesses.slice(0, 4).map((b, i) => (
+        <BusinessLabel business={b} class="deal" style={`animation-delay:${120 + i * 90}ms`} />
+      ))}
+    </div>
+  </div>
+</section>
+<!-- A template is not shown. The search below takes labels from here. -->
+<template id="all-labels">{businesses.map((b) => <BusinessLabel business={b} />)}</template>
+<div class="wrap under">
+  <p class="note">
+    Order straight from small businesses across India. The businesses shown here are samples for the design.
+  </p>
+</div>
+
+<script>
+  // While you type, the 4 labels change: matching businesses come first.
+  const text = document.getElementById('find-text') as HTMLInputElement;
+  const city = document.getElementById('find-city') as HTMLSelectElement;
+  const row = document.getElementById('hero-labels')!;
+  const all = [
+    ...(document.getElementById('all-labels') as HTMLTemplateElement).content.querySelectorAll<HTMLAnchorElement>('a.lab'),
+  ];
+
+  function matches(label: HTMLElement) {
+    const words = text.value.toLowerCase().split(/\s+/).filter(Boolean);
+    // "cakes" should also find "cake", so we drop the last s of longer words
+    const found = words.every((w) => label.dataset.search!.includes(w.length > 4 ? w.replace(/s$/, '') : w));
+    return found && (!city.value || label.dataset.city === city.value);
+  }
+
+  function update() {
+    const hits = all.filter(matches);
+    const next = [...hits, ...all.filter((label) => !hits.includes(label))].slice(0, 4);
+    next.forEach((label, i) => {
+      const old = row.children[i] as HTMLAnchorElement;
+      if (old.getAttribute('href') === label.getAttribute('href')) return; // already there
+      const copy = label.cloneNode(true) as HTMLElement;
+      copy.classList.add('flip');
+      old.replaceWith(copy);
+    });
+  }
+
+  text.addEventListener('input', update);
+  city.addEventListener('change', update);
+  // The browser may bring back old search words when you press Back.
+  addEventListener('pageshow', () => {
+    if (text.value || city.value) update();
+  });
+</script>
