@@ -1,0 +1,46 @@
+---
+// Only for testing ( /test/email ): shows how the email to MAS looks.
+// The live website is built with SAMPLES=0, and then this page does not exist.
+import Layout from '../../layouts/Layout.astro';
+import { newListingEmail } from '../../data/email';
+import '../../styles/pages.css';
+import '../../styles/form.css';
+
+declare const __SAMPLES__: string;
+export const getStaticPaths = () => (__SAMPLES__ === '0' ? [] : [{ params: { page: 'email' } }]);
+
+const example = { ref: 'HP-7K3F2M', name: 'Crumbs by Sana', category: 'Food and drinks', city: 'Hyderabad' };
+const email = newListingEmail(example, 'https://example.com');
+---
+
+<Layout title="The email to MAS | Halalpreneur" description="Only for testing." hideFromGoogle>
+  <section class="wrap page">
+    <h1>The email you get</h1>
+    <p class="lead intro">MAS, this is a test page. When a founder sends the form, this email comes to you. Fill the form first, and you see it with your own answers.</p>
+    <div class="email">
+      <dl class="facts">
+        <dt>From</dt><dd>Halalpreneur (onboarding@resend.dev)</dd>
+        <dt>To</dt><dd>your own email</dd>
+        <dt>Subject</dt><dd id="subject">{email.subject}</dd>
+      </dl>
+      <div id="email" set:html={email.html} />
+    </div>
+    <p class="note">The button opens your admin page. That page comes in step 4.</p>
+  </section>
+</Layout>
+
+<script>
+  import { newListingEmail } from '../../data/email';
+  try {
+    const sent = JSON.parse(sessionStorage.getItem('hp-sent') ?? 'null');
+    if (sent) {
+      const email = newListingEmail(sent, 'https://example.com');
+      document.getElementById('subject')!.textContent = email.subject;
+      document.getElementById('email')!.innerHTML = email.html; // newListingEmail makes the answers safe
+    }
+  } catch {
+    // No memory in this browser: the example stays.
+  }
+  // The button leads to admin, and that does not exist yet.
+  document.getElementById('email')!.addEventListener('click', (event) => event.preventDefault());
+</script>

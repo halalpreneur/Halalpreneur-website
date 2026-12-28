@@ -1,0 +1,29 @@
+---
+// One question with a box to write in: title, short help, the box, a letter counter and the error.
+import { texts } from '../../data/listing';
+
+interface Props {
+  name: keyof typeof texts | `link-${string}`;
+  title: string;
+  hint?: string;
+  must?: boolean;
+  onlyMas?: boolean; // a private answer
+  rows?: number; // more than one line
+  counter?: boolean;
+  [attribute: string]: unknown; // anything else goes to the box, like inputmode
+}
+const { name, title, hint, must, onlyMas, rows, counter, ...box } = Astro.props;
+const max = name in texts ? texts[name as keyof typeof texts].max : undefined;
+const help = [hint && `${name}-hint`, `${name}-error`].filter(Boolean).join(' ');
+const shared = { id: name, name, 'aria-describedby': help, 'aria-required': must ? 'true' : undefined, ...box };
+---
+
+<div class="q" data-q={name}>
+  <label for={name}><span data-title>{title}</span>{must && <span class="star" aria-hidden="true"> *</span>}</label>
+  {onlyMas && <p class="private">Private. Only I see this.</p>}
+  {hint && <p class="hint" id={`${name}-hint`}>{hint}</p>}
+  {rows ? <textarea rows={rows} {...shared}></textarea> : <input type="text" {...shared} />}
+  <p class="echo" data-echo={name} aria-live="polite" hidden></p>
+  {counter && <p class="counter" data-counter={max}>0 of {max} letters</p>}
+  <p class="error" id={`${name}-error`} hidden></p>
+</div>

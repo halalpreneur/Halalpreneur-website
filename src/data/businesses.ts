@@ -32,7 +32,9 @@ export interface Business {
   proof: string; // one thing the founder is proud of
   offer: string;
   howToOrder: string;
-  story: string;
+  about?: string; // a few words about the business
+  story: string; // why the founder started
+  lookingFor?: string[]; // like Customers, Advice
   products: { name: string; price: string }[];
   orderBy: OrderWay;
   orderTo: string; // the public order number or link

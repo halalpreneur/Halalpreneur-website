@@ -20,7 +20,7 @@ const keepOnce = (css) => (styles.includes(css) ? styles.indexOf(css) : styles.p
 
 // In the preview an address like /explore?q=cake can't be in the address bar, so the page asks the preview instead.
 const usePreviewAddress = (code) =>
-  code.replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState');
+  code.replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState').replaceAll('location.assign', 'preview.go');
 
 async function joinScript(path) {
   const bundle = await rolldown({ input: resolve(built, path.slice(1)) });
@@ -75,7 +75,7 @@ const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
 const result = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Halalpreneur preview</title>
-<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can search, open every business page, tap I support this, and switch between 0, 1, 5 and 10 businesses at the top. All businesses are made up and the forms do not send.">
+<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can search, open every business page, tap I support this, and switch between 0, 1, 5 and 10 businesses at the top. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. All businesses are made up and the forms only pretend to send.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${[...fonts].join('\n')}</style><style id="page-css"></style>
 <style>#switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 16px;background:#4A0D1A;color:#FFF3DC;font:600 14px/1.3 Anek,sans-serif}
@@ -93,6 +93,16 @@ const result = `<!DOCTYPE html>
   let current = '/';
   // The pages ask this for the part of the address after "?"
   window.preview = { search: '', replaceState: (a, b, url) => (preview.search = url.match(/[?].*/)?.[0] ?? '') };
+
+  // There is no server in the preview. This pretends to be /api/list, so nothing is sent or saved.
+  const realFetch = window.fetch;
+  window.fetch = async (url, options) => {
+    if (url !== '/api/list') return realFetch(url, options);
+    if (options?.method !== 'POST') return Response.json({ turnstile: '' });
+    await new Promise((done) => setTimeout(done, 900));
+    const letters = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+    return Response.json({ ref: 'HP-' + Array.from({ length: 6 }, () => letters[Math.floor(Math.random() * letters.length)]).join(''), photosMissing: 0 });
+  };
 
   function show(address) {
     const page = sets[set][address] ?? sets[set]['/404'];
@@ -116,6 +126,7 @@ const result = `<!DOCTYPE html>
     if (location.hash.slice(1) === nameOf(address)) show(address);
     else { goingTo = address; location.hash = nameOf(address); } // this calls showFromLink below
   }
+  window.preview.go = go;
   let goingTo = '';
   function showFromLink(event) {
     const name = location.hash.slice(1);

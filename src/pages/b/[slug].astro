@@ -64,7 +64,8 @@ const similar = getBusinesses().filter((x) => x.slug !== b.slug).sort((x, y) => 
     <div class="wrap duo top-aligned">
       <div class="stack">
         <h2>What {first} sells</h2>
-        <p class="lead">{b.howToOrder}</p>
+        {b.about && <p class="lead lines">{b.about}</p>}
+        <p class="lead lines">{b.howToOrder}</p>
         {b.morePhotos && (
           <div class:list={['photos', b.morePhotos.length > 1 && 'pairs']}>
             {b.morePhotos.map((photo, i) => <img src={photo} alt={`${b.name}, photo ${i + 2}`} loading="lazy" />)}
@@ -85,7 +86,8 @@ const similar = getBusinesses().filter((x) => x.slug !== b.slug).sort((x, y) => 
     </div>
     <div class="txt stack">
       <h2>Why {first} started</h2>
-      <p class="lead">{b.story}</p>
+      <p class="lead lines">{b.story}</p>
+      {b.lookingFor?.length && <p><b>Looking for:</b> {b.lookingFor.join(', ')}</p>}
       {links.length > 0 && (
         <ul class="links" aria-label={`Links of ${b.name}`}>
           {links.map((l) => (

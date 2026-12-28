@@ -1,0 +1,26 @@
+---
+// One question with answers to tap. "many" = more than one answer is allowed.
+interface Props {
+  name: string;
+  title: string;
+  hint?: string;
+  must?: boolean;
+  many?: boolean;
+  options: { value: string; text: string; note?: string }[];
+}
+const { name, title, hint, must, many, options } = Astro.props;
+---
+
+<fieldset class="q" data-q={name} aria-describedby={`${name}-error`}>
+  <legend>{title}{must && <span class="star" aria-hidden="true"> *</span>}</legend>
+  {hint && <p class="hint">{hint}</p>}
+  <div class="choices">
+    {options.map((o) => (
+      <label class="choice">
+        <input type={many ? 'checkbox' : 'radio'} name={name} value={o.value} />
+        <span>{o.text}{o.note && <small>{o.note}</small>}</span>
+      </label>
+    ))}
+  </div>
+  <p class="error" id={`${name}-error`} hidden></p>
+</fieldset>

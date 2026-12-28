@@ -1,0 +1,8 @@
+# The names of all settings. "npm run setup" copies this file to .dev.vars for test mode.
+# Never write a real key in this file, because everyone can see it. .dev.vars stays out of git.
+SITE_URL=
+NOTIFY_EMAIL=
+RESEND_API_KEY=
+ADMIN_KEY=
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=

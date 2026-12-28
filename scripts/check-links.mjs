@@ -13,7 +13,8 @@ const outside = new Set();
 let checked = 0;
 
 for (const page of pages) {
-  const html = readFileSync(join(built, page), 'utf8');
+  // Without the scripts, because code can hold things that only look like links
+  const html = readFileSync(join(built, page), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
   const wrong = (text) => problems.push(`${page}: ${text}`);
   const hasId = (code, id) => code.includes(`id="${id}"`);
 

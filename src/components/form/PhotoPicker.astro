@@ -1,0 +1,25 @@
+---
+// A place to add photos. The script in src/scripts/founder-form.ts shows the chosen ones.
+interface Props {
+  name: 'founderPhoto' | 'logo' | 'photos';
+  title: string;
+  hint: string;
+  button: string;
+  max?: number;
+}
+const { name, title, hint, button, max = 1 } = Astro.props;
+---
+
+<div class="q" data-q={name} data-picker={name} data-max={max}>
+  <p class="title" id={`${name}-title`}>{title}</p>
+  <p class="hint" id={`${name}-hint`}>{hint}</p>
+  <ul class="shots" aria-labelledby={`${name}-title`}></ul>
+  <!-- No "name" on this box: the big original photo is never sent, only the small copies. -->
+  <label class="pick">
+    <input type="file" accept="image/jpeg,image/png,image/webp" multiple={max > 1} aria-describedby={`${name}-title ${name}-hint ${name}-error`} />
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3"></path></svg>
+    <span>{button}</span>
+  </label>
+  <p class="echo" data-busy aria-live="polite" hidden></p>
+  <p class="error" id={`${name}-error`} hidden></p>
+</div>

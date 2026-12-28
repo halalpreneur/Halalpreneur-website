@@ -23,6 +23,9 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **Privacy and Terms:** I wrote them in simple words from your brief. I am not a lawyer. Ask someone who knows Indian law to read them before you go online
 - [ ] **The 4 reminders:** they are exactly the texts from your brief. If you can, let a scholar look at them once
 
+- [ ] **"Then I message you on WhatsApp":** the thank-you page promises this to every founder. Is that right?
+- [ ] **The founder form:** read all 9 steps once in the preview. Is a question missing or not clear? The list "What are you looking for?" (Customers, Advice, A co-founder...) and the income steps are my choice
+
 ## 📸 Photos
 
 - [ ] For founders and For investors use photos from the design. Later, photos of real founders (with their permission) will feel more like yours
@@ -30,11 +33,12 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 ## 🚀 Before the website goes online
 
 - [ ] Make the GitHub repo private (GitHub → Settings → General → Change visibility)
-- [ ] Open a free Cloudflare account and a free Resend account (no card)
+- [ ] Open a free Cloudflare account and a free Resend account (no card). Open Resend with the email where you want the messages: without your own domain it can send only to that one
+- [ ] Add these in the Cloudflare dashboard, each as type **Secret** (I will show you where when we go online): `RESEND_API_KEY` and `NOTIFY_EMAIL` (your email). Then the email starts by itself
+- [ ] Make a free Turnstile widget in Cloudflare ("are you human" check) and add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`, also as **Secret**. Then it starts by itself
 
 ## 🔨 Not for you: Claude does these in the next steps
 
-- Founder form and email to you: step 3. "Start your listing" shows "The form opens soon" until then
 - Admin page: step 4
 - Real businesses, real support count, investor request and report form: step 5. Now they only pretend
 - "What are you looking for?", the invite and the member card: step 6
@@ -42,4 +46,4 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 
 ## ✅ Done
 
-Nothing yet.
+- [x] Founder form and email to you (step 3, by Claude)

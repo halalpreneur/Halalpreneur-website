@@ -11,7 +11,9 @@
     "preview": "astro preview",
     "preview:file": "node scripts/make-preview.mjs",
     "check": "node scripts/check-links.mjs",
-    "setup": "npm ci && npm run preview:file",
+    "test:form": "node --no-warnings scripts/test-form.mjs",
+    "db": "test -f .dev.vars || cp .dev.vars.example .dev.vars; cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
+    "setup": "npm ci && npm run db && npm run preview:file",
     "deploy": "SAMPLES=0 cf deploy"
   },
   "dependencies": {
