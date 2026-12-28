@@ -1,0 +1,37 @@
+---
+// "Add to my phone" and alerts. The two buttons only explain for now.
+import Message from '../Message.astro';
+---
+
+<section class="on-mus sec">
+  <div class="wrap duo flipd">
+    <div class="stack">
+      <h2>Hear when something new opens near you</h2>
+      <p class="lead">
+        Add Halalpreneur to your phone like an app. No app store needed. Choose your city, and get one or two alerts a
+        week, never more.
+      </p>
+      <div class="row">
+        <button class="btn ink" data-opens="install-message">Add to my phone</button>
+        <button class="btn line" data-opens="alerts-message">Turn on alerts</button>
+      </div>
+    </div>
+    <div class="lab crm">
+      <div class="in">
+        <div class="win plate phone-photo">
+          <img src="/photos/phone-in-hand.jpg" alt="Halalpreneur opening on a phone" loading="lazy" />
+        </div>
+        <p class="what strong">3 new home bakers in Hyderabad this week</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<Message id="install-message" title="Add Halalpreneur to your phone">
+  <p><b>Android:</b> tap Install when Chrome asks.</p>
+  <p><b>iPhone:</b> tap Share, then “Add to Home Screen”.</p>
+  <p>This works once the site is on its own web address.</p>
+</Message>
+<Message id="alerts-message" title="Alerts for your city">
+  <p>When the site is live, this button asks for your city and what you like to buy, then turns alerts on.</p>
+</Message>

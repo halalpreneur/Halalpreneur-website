@@ -1,0 +1,50 @@
+---
+// The frame around every page: the hidden settings (head), the header and the footer.
+// The page itself goes where <slot /> is.
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Message from '../components/Message.astro';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#117A50" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/rozha.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <!-- The striped shading used by all drawings -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <pattern id="h1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+          <rect width="2" height="6" fill="#4A0D1A"></rect>
+        </pattern>
+        <pattern id="h2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+          <rect width="1.8" height="8" fill="#4A0D1A"></rect>
+        </pattern>
+        <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+          <circle cx="13" cy="13" r="3.4" fill="#FFF3DC"></circle>
+        </pattern>
+      </defs>
+    </svg>
+    <Header />
+    <main><slot /></main>
+    <Footer />
+    <Message id="report-message" title="Report a listing">
+      <p>Reporting is not ready yet. It will open from here once businesses are live.</p>
+    </Message>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+---
+// "Print your own label": a founder types a name and sees the label change.
+import Art from '../Art.astro';
+import { categories } from '../../data/categories';
+
+const colours = [
+  { code: 'red', name: 'Clay' },
+  { code: 'mus', name: 'Yellow' },
+  { code: 'pnk', name: 'Pink' },
+  { code: 'crm', name: 'Cream' },
+  { code: 'blu', name: 'Violet' },
+  { code: 'dee', name: 'Green' },
+];
+---
+
+<section class="on-blu sec">
+  <div class="wrap maker">
+    <form class="stack" id="maker">
+      <h2>Print your own label</h2>
+      <p class="lead">
+        Run a business? Type its name and see how it would look here. A page on Halalpreneur is free.
+      </p>
+      <label class="field">Business name<input id="maker-name" maxlength="28" value="Your Business" autocomplete="off" /></label>
+      <div class="two">
+        <label class="field">
+          What you sell<select id="maker-category">{categories.map((c) => <option>{c.name}</option>)}</select>
+        </label>
+        <label class="field">City<input id="maker-city" maxlength="18" value="Indore" autocomplete="off" /></label>
+      </div>
+      <fieldset class="sw">
+        <legend>Label colour</legend>
+        {colours.map((c) => (
+          <input type="radio" name="colour" value={c.code} class={c.code} aria-label={c.name} checked={c.code === 'mus'} />
+        ))}
+      </fieldset>
+      <div class="row"><a class="btn" href="/list">List your business, free</a></div>
+    </form>
+    <div aria-live="polite">
+      <div class="lab mus" id="maker-label">
+        <div class="in">
+          <div class="edge"><span id="show-city">Indore</span><span>new</span></div>
+          <!-- One window for each category. Only the chosen one is visible. -->
+          {categories.map((c, i) => (
+            <div class:list={['win obj', c.window]} data-window={c.name} hidden={i > 0}><Art name={c.art} /></div>
+          ))}
+          <h3 id="show-name">Your Business</h3>
+          <p class="what">On Halalpreneur</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const form = document.getElementById('maker') as HTMLFormElement;
+  const label = document.getElementById('maker-label')!;
+  const valueOf = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
+
+  function paint() {
+    // textContent shows exactly what was typed, so nobody can put code into the page
+    document.getElementById('show-name')!.textContent = valueOf('maker-name') || 'Your Business';
+    document.getElementById('show-city')!.textContent = valueOf('maker-city') || 'Your city';
+    label.querySelectorAll<HTMLElement>('[data-window]').forEach((win) => {
+      win.hidden = win.dataset.window !== valueOf('maker-category');
+    });
+    label.className = 'lab ' + new FormData(form).get('colour');
+  }
+
+  form.addEventListener('input', paint);
+  form.addEventListener('submit', (event) => event.preventDefault());
+  addEventListener('pageshow', paint);
+</script>

@@ -1,0 +1,30 @@
+---
+// The dark green part at the bottom of every page.
+import Logo from './Logo.astro';
+import { myLinks } from '../data/my-links';
+---
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <Logo />
+        <p class="tri"><span lang="hi">हलालप्रेन्योर</span><span lang="ur" dir="rtl">حلال پرینیور</span></p>
+      </div>
+      <div>
+        <a href="/explore">Explore businesses</a>
+        <a href="/list">List your business</a>
+        <a href="/investors">For investors</a>
+      </div>
+      <div>
+        {myLinks.instagram && <a href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>}
+        {myLinks.youtube && <a href={myLinks.youtube} target="_blank" rel="noopener noreferrer">YouTube</a>}
+        <button class="text" data-opens="report-message">Report a listing</button>
+      </div>
+    </div>
+    <p class="small">
+      Founders describe their own businesses. Halalpreneur checks each listing by hand, but does not handle
+      payments, guarantee orders, certify halal status or give investment advice.
+    </p>
+  </div>
+</footer>

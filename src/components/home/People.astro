@@ -1,0 +1,38 @@
+---
+// "Meet the people behind the labels": 4 founders with their own label colour.
+import Art from '../Art.astro';
+import type { Business, Colour } from '../../data/businesses';
+
+interface Props {
+  people: { business: Business; colour: Colour }[];
+}
+---
+
+<section class="on-crm sec">
+  <div class="wrap">
+    <div class="headrow">
+      <h2>Meet the people behind the labels</h2>
+      <a class="btn line" href="/explore">See all businesses</a>
+    </div>
+    <div class="faces">
+      {Astro.props.people.map(({ business: b, colour }) => (
+        <a class:list={['lab', colour]} href={`/b/${b.slug}`}>
+          <div class="in">
+            {b.photoToAdd ? (
+              <div class:list={['win plate space obj', colour]}>
+                <Art name={b.art} />
+                <span>{b.photoToAdd}</span>
+              </div>
+            ) : (
+              <div class="win plate">
+                <img src={b.photo} alt={b.line} style={b.photoPosition && `object-position:${b.photoPosition}`} loading="lazy" />
+              </div>
+            )}
+            <h3>{b.founder.split(' ')[0]}</h3>
+            <p class="what">{b.name}, {b.city}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>

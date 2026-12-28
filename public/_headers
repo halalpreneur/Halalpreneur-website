@@ -1,0 +1,13 @@
+# Rules Cloudflare adds when it sends our files to a visitor.
+
+# The phone keeps fonts for 1 year and photos for 30 days, so the site opens faster next time.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/photos/*
+  Cache-Control: public, max-age=2592000
+
+# Basic safety for every page.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
