@@ -105,7 +105,7 @@ const result = `<!DOCTYPE html>
     holder.innerHTML = body;
     for (const code of page.scripts) {
       const script = document.createElement('script');
-      script.textContent = `(() => {${code}\\n})()`; // runs at once, before a fast tap on Back
+      script.textContent = '{(() => {' + code + '\\n})()}'; // runs at once, before a fast tap on Back
       holder.append(script);
     }
     scrollTo(0, 0);
