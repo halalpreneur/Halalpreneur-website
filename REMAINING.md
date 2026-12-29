@@ -43,6 +43,12 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **"We look for a founder who makes it":** the box "Tell us what you need" promises this. Is that right for you?
 - [ ] **Founders who are listed already** have no search words. Add them in admin with "Edit answers", or ask the founder
 
+- [ ] **Check new ratings** (Admin → Ratings) every few days. They wait there until you tap "Show it", and you get no email. Do you want an email? Tell me
+- [ ] **The message with the rating link:** read it in Admin → a live business → "Rating link". Are these your words? It asks founders not to send it to family or friends
+- [ ] **Founders who are live already:** send each one the rating link once, with the green button in "Rating link"
+- [ ] **The question comes 12 hours after the order tap.** Good for food, maybe early for parcels ("Not now" asks again after 3 days). Want another time? Tell me
+- [ ] **The new rules for ratings** in Terms and Privacy: please read them once
+
 ## 📸 Photos
 
 - [ ] For founders and For investors use photos from the design. Later, photos of real founders (with their permission) will feel more like yours

@@ -23,7 +23,7 @@ export default defineConfig({
     assets: {
       notFoundHandling: '404-page',
       runWorkerFirst: [
-        '/', '/b/*', '/photo/*', '/api/*', '/admin', '/admin/*', '/sitemap.xml', '/robots.txt',
+        '/', '/b/*', '/rate/*', '/photo/*', '/api/*', '/admin', '/admin/*', '/sitemap.xml', '/robots.txt',
         ...['/explore', '/investors', '/list', '/list/form', '/member', '/about', '/privacy', '/terms'].flatMap((page) => [page, `${page}/`]),
       ],
     },

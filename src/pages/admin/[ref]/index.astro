@@ -6,8 +6,9 @@ import { env } from 'cloudflare:workers';
 import { daysAgo } from '../../../data/days';
 import { isRef, maxPhotos } from '../../../data/listing';
 import { orderButton, safeLink } from '../../../data/order';
-import { checks, founderMessage, statusNames, whatsapp, type MessageKind } from '../../../data/review';
+import { checks, founderMessage, rateMessage, statusNames, whatsapp, type MessageKind } from '../../../data/review';
 import { nextNew, readBusiness, readNotes } from '../../../server/businesses';
+import { rateCode } from '../../../server/ratings-admin';
 import { goTo, isMas, keepPrivate } from '../../../server/login';
 
 export const prerender = false;
@@ -18,11 +19,13 @@ keepPrivate(Astro.response.headers);
 
 const b = isRef(ref) ? await readBusiness(ref) : null;
 if (!b) return goTo('/admin');
-const [notes, next] = await Promise.all([readNotes(b.id), nextNew(ref)]);
+const [notes, next, code] = await Promise.all([readNotes(b.id), nextNew(ref), rateCode(b.id)]);
 
 const first = b.founder.split(' ')[0];
 const live = b.status === 'approved';
-const page = `${(env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '')}/b/${b.slug}`;
+const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
+const page = `${site}/b/${b.slug}`;
+const rateLink = code && b.stage !== 'Idea' ? `${site}/rate/${code}` : ''; // an idea has no customers yet
 const order = orderButton({ orderBy: b.order_by, orderTo: b.order_to, name: b.name, stage: b.stage });
 const small = (name: string) => `/admin/photo/${name}-small`;
 const big = (name: string) => `/admin/photo/${name}-big`;
@@ -33,13 +36,13 @@ const fits: { kind: MessageKind; title: string } | undefined = {
   'needs a fix': { kind: 'fix' as const, title: 'something needs a fix' },
   rejected: { kind: 'no' as const, title: 'sorry, not this time' },
 }[b.status];
-const message = fits ? founderMessage(fits.kind, b, page) : '';
+const message = fits ? founderMessage(fits.kind, b, page, rateLink) : '';
 
 const asked = Astro.url.searchParams.get('done') ?? '';
 const good: Record<string, string> = {
   approved: 'Approved.', fix: 'Saved as “Needs a fix”.', rejected: 'Rejected.', removed: 'Taken off the website.',
   feature: 'Featured.', unfeature: 'Not featured any more.', saved: live ? 'Saved. The public page has the new answers too.' : 'Saved.',
-  note: 'Notes updated.', photo: 'Photos updated.',
+  note: 'Notes updated.', 'rate-link': 'The old rating link is dead. Now send the founder the new one.', photo: 'Photos updated.',
 };
 const bad: Record<string, string> = {
   ticks: 'Please tick all 6 points before you approve.', empty: 'Please tick or write what needs a fix.',
@@ -212,6 +215,19 @@ const allPhotos = [
           </details>
         )}
       </div></section>
+
+      {live && b.stage !== 'Idea' && (
+        <section class="sheet private-part" id="rate-link"><div class="in">
+          <h2>Rating link</h2>
+          <p>Only for {first} and real customers. It is already in the message “your page is live”.</p>
+          {rateLink && <p><a href={`/rate/${code}`} target="_blank">Open the link</a></p>}
+          {rateLink && <a class="btn wa" href={whatsapp(b.private_whatsapp, rateMessage(b, rateLink))} target="_blank" rel="noopener noreferrer">Send it to {first} on WhatsApp</a>}
+          <details open={!rateLink}>
+            <summary>Make a new link</summary>
+            <Do ref_={ref} action="rate-link"><p>When you think the link is misused. The old one stops at once. Ratings you have stay.</p><button class="btn ink">Make a new link</button></Do>
+          </details>
+        </div></section>
+      )}
 
       <section class="sheet private-part" id="notes"><div class="in">
         <h2>Your notes</h2>

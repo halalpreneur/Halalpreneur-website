@@ -1,11 +1,14 @@
 ---
 // One matchbox label for one business. Used on Home, Explore and the business page.
 import Art from './Art.astro';
+import Stars from './Stars.astro';
 import { categoryOf, labelColour } from '../data/categories';
 import { priceText, type Business } from '../data/businesses';
+import { average } from '../data/rating';
 import { cityName } from '../data/india';
 import { asFindable, placeOf } from '../data/search';
 import '../styles/search.css';
+import '../styles/rating.css';
 
 interface Props {
   business: Business;
@@ -32,6 +35,7 @@ const { why } = placeOf(find, cityName(b.city), '');
       {b.photo ? <img src={`${b.photo}-small`} alt="" loading={now ? undefined : 'lazy'} /> : <Art name={category.art} />}
     </div>
     <h3>{b.name}</h3>
+    <p class="rated">{b.rated.count ? <><Stars rated={b.rated} />{average(b.rated)} ({b.rated.count.toLocaleString('en-IN')}<span class="vh"> ratings</span>)</> : 'New'}</p>
     <p class="what">{b.line}</p>
     <p class="why">{why}</p>
   </div>

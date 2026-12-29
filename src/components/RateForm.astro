@@ -1,0 +1,32 @@
+---
+// The rating itself: tap a star, write one short line if you like, send.
+// The script of the page around it fills in the ticket (and the slug).
+import FormExtras from './FormExtras.astro';
+import { maxWords } from '../data/rating';
+import '../styles/rating.css';
+
+interface Props {
+  slug?: string;
+  code?: string; // the end of the founder's link
+}
+const { slug = '', code } = Astro.props;
+---
+
+<form class="request rate-form" data-send="/api/rate" data-thanks="JazakAllahu khairan. I read every rating by hand, then it shows on the page of the business.">
+  <input type="hidden" name="slug" value={slug} />
+  {code && <input type="hidden" name="code" value={code} />}
+  <input type="hidden" name="ticket" />
+  <fieldset class="pick-stars">
+    <legend class="vh">How many stars?</legend>
+    {[1, 2, 3, 4, 5].map((n) => (
+      <label><input type="radio" name="stars" value={n} required aria-label={n === 1 ? '1 star, bad' : n === 5 ? '5 stars, very good' : `${n} stars`} /><i></i></label>
+    ))}
+  </fieldset>
+  <label class="field">One short line about the service, if you like<input name="words" maxlength={maxWords} placeholder="Came on time, very fresh" autocomplete="off" /></label>
+  <FormExtras />
+  <div class="row"><button class="btn ink">Send my rating</button><slot /></div>
+</form>
+
+<script>
+  import '../scripts/small-form';
+</script>

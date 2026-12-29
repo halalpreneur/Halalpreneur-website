@@ -14,6 +14,7 @@
     "test:live": "node --no-warnings scripts/test-live.mjs",
     "check": "node --no-warnings scripts/check-links.mjs",
     "test:search": "node --no-warnings scripts/test-search.mjs",
+    "test:ratings": "node --no-warnings scripts/test-ratings.mjs",
     "test:form": "node --no-warnings scripts/test-form.mjs",
     "test:people": "node --no-warnings scripts/test-people.mjs",
     "test:admin": "node --no-warnings scripts/test-admin.mjs",

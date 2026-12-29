@@ -11,11 +11,15 @@ const { label, href } = orderButton(b);
 const newTab = href.startsWith('https://') && { target: '_blank', rel: 'noopener noreferrer' };
 ---
 
-{href && <a class:list={['btn full', b.orderBy === 'whatsapp' ? 'wa' : 'ink']} href={href} data-order={b.slug} {...newTab}>{label}</a>}
+{href && <a class:list={['btn full', b.orderBy === 'whatsapp' ? 'wa' : 'ink']} href={href} data-order={b.slug} data-name={b.name} data-idea={b.stage === 'Idea' || undefined} {...newTab}>{label}</a>}
 
 <script>
+  import { tappedOrder } from '../scripts/orders';
   import { count } from '../scripts/visit';
 
   for (const button of document.querySelectorAll<HTMLElement>('[data-order]'))
-    button.addEventListener('click', () => count('order', { slug: button.dataset.order }));
+    button.addEventListener('click', () => {
+      count('order', { slug: button.dataset.order });
+      if (!button.dataset.idea) tappedOrder(button.dataset.order!, button.dataset.name!); // an idea has nothing to rate yet
+    });
 </script>

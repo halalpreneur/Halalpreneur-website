@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import type { Listing } from '../data/listing';
 import { linkKinds, maxPhotos } from '../data/listing';
 import type { OrderWay } from '../data/businesses';
+import { makeRateLink, ratingsToLive } from './ratings-admin';
 import { deletePhotos, savePhoto, type Photo } from './photos';
 
 export interface Row {
@@ -99,6 +100,7 @@ const copyToLive = (id: number, products: { price: string }[]) => [
      FROM businesses WHERE id = ? AND status = 'approved'`,
     priceFrom(products), id,
   ),
+  ratingsToLive(id),
 ];
 
 /** Changes some columns, and updates the public copy in the same moment. Both work, or nothing changes. */
@@ -123,6 +125,7 @@ async function newSlug(b: Row): Promise<string> {
 export async function approve(b: Row) {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // like 2026-12-28
   await change(b, { status: 'approved', slug: b.slug || (await newSlug(b)), checked_on: today, to_founder: '' });
+  await makeRateLink(b.id);
 }
 export const setStatus = (b: Row, status: 'needs a fix' | 'rejected' | 'removed', toFounder = '') => change(b, { status, to_founder: toFounder, featured: 0 });
 export const setFeatured = (b: Row, on: boolean) => change(b, { featured: on ? 1 : 0 });
@@ -183,7 +186,7 @@ export const deleteNote = (b: Row, id: number) => db('DELETE FROM admin_notes WH
 /** Our Privacy page promises this: when a founder asks, everything about them goes. */
 export async function deleteForEver(b: Row) {
   await env.DB.batch([
-    ...['live_businesses', 'supports', 'reports', 'admin_notes', 'word_links'].map((table) => db(`DELETE FROM ${table} WHERE business_id = ?`, b.id)),
+    ...['live_businesses', 'supports', 'reports', 'admin_notes', 'word_links', 'ratings', 'rate_links'].map((table) => db(`DELETE FROM ${table} WHERE business_id = ?`, b.id)),
     ...['events', 'intro_requests'].map((table) => db(`UPDATE ${table} SET business_id = NULL WHERE business_id = ?`, b.id)),
     db('DELETE FROM businesses WHERE id = ?', b.id),
   ]);

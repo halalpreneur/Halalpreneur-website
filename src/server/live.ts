@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import type { Business, FullBusiness, OrderWay } from '../data/businesses';
 import type { Link } from '../data/search';
 
-const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo';
+const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo, checked_on, rating_count, rating_sum';
 const newestFirst = 'checked_on DESC, business_id DESC';
 type Row = Record<string, string | number | null>;
 
@@ -17,13 +17,13 @@ const asLabel = (r: Row): Business => ({
   slug: String(r.slug), name: String(r.name), founder: String(r.founder), line: String(r.line),
   category: String(r.category), city: String(r.city), region: String(r.region), sellsIn: String(r.sells_in), stage: String(r.stage), story: String(r.why),
   featured: r.featured === 1, openToInvestors: r.open_to_investors === 1,
-  supports: Number(r.supports), priceFrom: Number(r.price_from), products: JSON.parse(String(r.products)), searchWords: String(r.search_words),
+  supports: Number(r.supports), rated: { count: Number(r.rating_count), sum: Number(r.rating_sum) }, checkedOn: String(r.checked_on), priceFrom: Number(r.price_from), products: JSON.parse(String(r.products)), searchWords: String(r.search_words),
   photo: photoAddress(r.slug, JSON.parse(String(r.photos))[0]),
   founderPhoto: photoAddress(r.slug, r.founder_photo),
 });
 const asFull = (r: Row): FullBusiness => ({
   ...asLabel(r),
-  since: r.since as number | null, checkedOn: String(r.checked_on),
+  since: r.since as number | null, ratings: JSON.parse(String(r.ratings)),
   about: String(r.about), howToOrder: String(r.how_to_order), offer: String(r.offer), proof: String(r.proof),
   lookingFor: JSON.parse(String(r.looking_for)), orderBy: r.order_by as OrderWay, orderTo: String(r.order_to),
   links: JSON.parse(String(r.links)), logo: photoAddress(r.slug, r.logo),

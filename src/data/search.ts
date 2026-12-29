@@ -2,14 +2,15 @@
 // It turns "resin based gifts" + "Indore" into: which businesses, in which order, and why each one is shown.
 //   1. read()    cleans the words: forgets "need", "chahiye", "best", repairs spelling, finds a city inside the words
 //   2. search()  compares them with every business and makes 3 groups: near, reach, close
-import type { Business } from './businesses';
+import { sortPrice, type Business } from './businesses';
 import { categories, categoryOf } from './categories';
 import { bigCities, cityName, isAbroad, isTown, otherNames } from './india';
+import { score } from './rating';
 import { mistakes, sound } from './spelling';
 import { extras, fillers, forWhom, meanings } from './words';
 
 /** What the search knows about one business. All of it is public. */
-export interface Findable { slug: string; city: string; sellsIn: string; category: string; stage: string; text: string }
+export interface Findable { slug: string; city: string; sellsIn: string; category: string; stage: string; text: string; day: string; price: number | null; score: number }
 /** MAS connected these words with a business or a category, in admin. */
 export interface Link { words: string; slug: string; category: string }
 export type Group = 'near' | 'reach' | 'close' | 'rest';
@@ -18,7 +19,20 @@ export interface Found { item: Findable; group: Group; why: string }
 export const asFindable = (b: Business): Findable => ({
   slug: b.slug, city: b.city, sellsIn: b.sellsIn, category: b.category, stage: b.stage,
   text: [b.name, b.founder, b.line, ...b.products.map((p) => p.name), b.searchWords].join(' | '),
+  day: b.checkedOn, price: sortPrice(b), score: Math.round(score(b.rated) * 1000) / 1000,
 });
+
+/** "Sort by". Best match has no line here: it is the order that the search makes. */
+export const sorts = { rating: 'Highest rated', newest: 'Newest', price: 'Lowest price' };
+export type Sort = keyof typeof sorts;
+export const isSort = (text: string | null): text is Sort => !!text && Object.hasOwn(sorts, text);
+const before: Record<Sort, (a: Findable, b: Findable) => number> = {
+  rating: (a, b) => b.score - a.score,
+  newest: (a, b) => b.day.localeCompare(a.day),
+  price: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || 0, // no price in rupees: at the end
+};
+/** Two that are equal stay in the order they had, so the better match comes first. */
+export const sorted = (found: Found[], by: Sort | '') => (by ? [...found].sort((a, b) => before[by](a.item, b.item)) : found);
 
 // ---------- Words ----------
 

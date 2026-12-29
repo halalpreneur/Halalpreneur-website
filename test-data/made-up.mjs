@@ -45,6 +45,25 @@ export const waitingFounders = [
   { days: 5, then: 'fix', photos: ['sample-tutor.jpg'], founder: 'Ayesha Siddiqa', name: 'Easy Maths with Ayesha', line: 'Online maths classes for class 6 to 10', category: 'Education', city: 'Pune', region: 'Maharashtra', sellsIn: 'online', whatsapp: '+44 7700 900106', orderTo: '+44 7700 900116', about: 'Small classes with 5 students. We start from zero and go slow.', product1: 'Monthly class', price1: 'Ask me' },
 ].map((b) => ({ ...base, ...b }));
 
+// Ratings that MAS approved already. stars = how many people gave [5, 4, 3, 2, 1] stars. A business that is not here is "New".
+// Resin Rang has one single 5-star rating: it must not come before Crumbs by Sana in "Highest rated".
+export const ratings = {
+  'Crumbs by Sana': { stars: [31, 8, 2, 0, 0], words: [[5, 'The nikah cake looked exactly like the photo'], [5, 'Fresh, and she came on time'], [4, 'Very tasty, a little sweet for us'], [5, 'My kids ask for it every week'], [3, 'Good cake, but one hour late']] },
+  'Zaytoon Kitchen': { stars: [19, 11, 3, 1, 0], words: [[5, 'Tastes like home'], [4, 'Big portions, warm when it came'], [2, 'The rice was cold this time'], [5, 'Our office orders every Friday']] },
+  'Noor Threads': { stars: [7, 5, 1, 0, 0], words: [[5, 'Soft cloth, the colour stays after washing'], [4, 'Nice kurta, delivery took 9 days']] },
+  'Lakdi Studio': { stars: [12, 1, 0, 0, 0], words: [[5, 'You can feel that it is made by hand'], [5, 'Packed with a lot of care']] },
+  'Glow Ritual': { stars: [2, 1, 0, 0, 0], words: [[5, 'Gentle on my skin']] },
+  'Math Mantra': { stars: [6, 3, 2, 1, 1], words: [[5, 'My son is not afraid of maths any more'], [1, 'Two classes were cancelled without a message']] },
+  'Tohfa Box': { stars: [0, 1, 2, 1, 0], words: [[3, 'Pretty basket, but smaller than I thought']] },
+  'Resin Rang': { stars: [1, 0, 0, 0, 0], words: [[5, 'So beautiful, thank you']] },
+};
+// Ratings that wait for MAS in admin, all for Rahman Woodcraft. "order" = tapped order so many hours before.
+export const waitingRatings = [
+  { stars: 5, words: 'Strong and smooth, my father loves it', order: 118 },
+  { stars: 2, words: 'The shelf came with a scratch', order: 210 },
+  { stars: 5, words: 'Best best best shop' }, { stars: 5, words: 'Very good' }, { stars: 5, words: '' },
+];
+
 // Messages from visitors, for the page Messages in admin.
 export const reports = [
   { slug: 'rahman-woodcraft', message: 'The number did not answer for one week. Is this shop still open?' },

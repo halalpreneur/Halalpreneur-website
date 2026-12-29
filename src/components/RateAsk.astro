@@ -1,0 +1,55 @@
+---
+// "How was it?": asks people who ordered, when they come back at least 12 hours later.
+// Hidden for everyone else. It stands under the search bar on Home and Explore, and on top of the page of a business.
+import RateForm from './RateForm.astro';
+
+interface Props {
+  slug?: string; // on the page of a business: ask only about this one
+}
+---
+
+<section class="wrap" id="rate-ask" data-only={Astro.props.slug} aria-labelledby="rate-ask-title" hidden>
+  <div class="lab pnk rate-ask"><div class="in">
+    <h2 id="rate-ask-title">How was <span></span>?</h2>
+    <RateForm>
+      <button type="button" class="text" data-not="now">Not now</button>
+      <button type="button" class="text" data-not="ordered">I did not order</button>
+    </RateForm>
+  </div></div>
+</section>
+
+<script>
+  import { didNotOrder, isWaiting, notNow, nowRated, orderToRate, sendMissing } from '../scripts/orders';
+
+  const box = document.getElementById('rate-ask')!;
+  const field = (name: string) => box.querySelector<HTMLInputElement>(`[name=${name}]`)!;
+  const only = box.dataset.only;
+  let slug = '';
+
+  function look() {
+    if (slug) return; // it is asking already
+    sendMissing();
+    const order = orderToRate(only);
+    if (order) {
+      slug = order.slug;
+      box.querySelector('h2 span')!.textContent = order.name;
+      field('slug').value = slug;
+      field('ticket').value = order.ticket;
+      box.hidden = false;
+    }
+    // Just ordered? Then say when to come back.
+    const note = document.getElementById('after-order');
+    if (note && only) note.hidden = !isWaiting(only);
+  }
+  look();
+  // People often leave our page open in the phone and come back to it the next day
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && look());
+
+  box.addEventListener('sent', () => nowRated(slug));
+  for (const button of box.querySelectorAll<HTMLElement>('[data-not]'))
+    button.addEventListener('click', () => {
+      if (button.dataset.not === 'now') notNow(slug);
+      else didNotOrder(slug);
+      box.hidden = true;
+    });
+</script>

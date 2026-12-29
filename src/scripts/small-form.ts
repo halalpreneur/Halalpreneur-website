@@ -1,4 +1,4 @@
-// Sends a small form (report, investor request) to our server, and says thank you in its place.
+// Sends a small form (report, investor request, rating) to our server, and says thank you in its place.
 //   <form data-send="/api/report" data-thanks="…">  with a <p role="alert"> for problems and a <div data-human>
 import { humanCheck } from './human-check';
 
@@ -33,6 +33,7 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-send]')
     }
 
     if (result.ok) {
+      form.dispatchEvent(new Event('sent', { bubbles: true })); // the rating wants to know
       const thanks = document.createElement('p');
       thanks.className = 'lead sent';
       thanks.tabIndex = -1;

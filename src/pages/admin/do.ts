@@ -4,6 +4,7 @@ import { checks } from '../../data/review';
 import { clean, isRef } from '../../data/listing';
 import { addNote, addPhoto, approve, deleteForEver, deleteNote, firstPhoto, readBusiness, removePhoto, setFeatured, setStatus, type PhotoPlace } from '../../server/businesses';
 import { goTo, plain, stopStrangers } from '../../server/login';
+import { changeRateLink } from '../../server/ratings-admin';
 import { readPhoto } from '../../server/photos';
 
 export const prerender = false;
@@ -55,6 +56,9 @@ export const POST: APIRoute = async ({ request }) => {
     case 'note-delete':
       await deleteNote(b, Number(form.get('id')));
       return done('note', '#notes');
+    case 'rate-link':
+      await changeRateLink(b.id);
+      return done('rate-link');
     case 'photo-remove':
       await removePhoto(b, text('photo'));
       return done('photo', '#photos');

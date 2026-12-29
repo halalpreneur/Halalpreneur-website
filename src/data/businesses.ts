@@ -1,5 +1,7 @@
 // What a public page knows about one business. There is no private answer in this list.
 // The businesses themselves come from the database: see src/server/live.ts
+import type { Rated, Rating } from './rating';
+
 export type Colour = 'red' | 'mus' | 'pnk' | 'crm' | 'blu' | 'dee'; // clay, yellow, pink, cream, violet, green
 export type WindowShape = 'arch' | 'oval' | 'plate' | 'tomb'; // the shape of the picture window
 export type OrderWay = 'whatsapp' | 'website' | 'app' | 'instagram' | 'phone';
@@ -19,6 +21,8 @@ export interface Business {
   featured: boolean; // MAS tapped "Feature it" in admin
   openToInvestors: boolean;
   supports: number; // how many browsers tapped "I support this"
+  rated: Rated; // only ratings that MAS approved
+  checkedOn: string; // the day MAS approved it, like 2026-12-24
   priceFrom: number; // the lowest price in rupees. 0 = no price in rupees
   products: { name: string; price: string }[];
   searchWords: string; // the words customers use to find it. The founder wrote them
@@ -30,7 +34,7 @@ export interface Business {
 /** Everything else, only for the page of the business. */
 export interface FullBusiness extends Business {
   since: number | null;
-  checkedOn: string; // the day MAS approved it, like 2026-12-24
+  ratings: Rating[]; // the newest 10 that have words
   about: string;
   howToOrder: string;
   offer: string;
@@ -43,10 +47,14 @@ export interface FullBusiness extends Business {
   morePhotos: string[];
 }
 
+const isFree = (b: Pick<Business, 'products'>) => b.products.some((p) => /^free$/i.test(p.price));
+/** For "lowest price". null = we do not know a price in rupees. */
+export const sortPrice = (b: Pick<Business, 'priceFrom' | 'products'>): number | null => b.priceFrom || (isFree(b) ? 0 : null);
+
 export function priceText(b: Business): string {
   if (b.priceFrom) return 'from ₹' + b.priceFrom.toLocaleString('en-IN');
   if (b.stage === 'Idea') return 'coming soon';
-  if (b.products.some((p) => /^free$/i.test(p.price))) return 'free';
+  if (isFree(b)) return 'free';
   return b.products.find((p) => /\d/.test(p.price))?.price ?? 'ask for price'; // a price like "AED 40"
 }
 

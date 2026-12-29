@@ -1,0 +1,11 @@
+---
+// Five stars, filled as far as the average. Without any rating nobody uses this: then we write "New".
+import { average, type Rated } from '../data/rating';
+
+interface Props {
+  rated: Rated;
+}
+const { rated } = Astro.props;
+---
+
+<span class="stars" role="img" aria-label={`${average(rated).replace('.0', '')} of 5 stars`} style={`--full:${((rated.sum / rated.count) * 20).toFixed(0)}%`}></span>
