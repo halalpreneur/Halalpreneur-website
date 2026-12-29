@@ -18,5 +18,12 @@ declare namespace Cloudflare {
   }
 }
 
+// Made in src/middleware.ts for every page that our server makes
+declare namespace App {
+  interface Locals {
+    site?: string; // our full address, like https://halalpreneur.com
+  }
+}
+
 // True in our tests, false on the live website. Set in astro.config.mjs.
 declare const __TEST__: boolean;

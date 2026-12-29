@@ -10,6 +10,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "preview:file": "node --no-warnings scripts/make-preview.mjs",
+    "test": "node --no-warnings scripts/test-all.mjs",
+    "test:live": "node --no-warnings scripts/test-live.mjs",
     "check": "node --no-warnings scripts/check-links.mjs",
     "test:form": "node --no-warnings scripts/test-form.mjs",
     "test:people": "node --no-warnings scripts/test-people.mjs",

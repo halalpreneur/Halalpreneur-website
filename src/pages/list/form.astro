@@ -12,6 +12,8 @@ import { linkKinds, maxPhotos, maxProducts, promises, revenues, steps, wishes } 
 import '../../styles/pages.css';
 import '../../styles/form.css';
 
+export const prerender = false; // the link preview needs our full address, and only the server knows it
+
 const same = (list: string[]) => list.map((text) => ({ value: text, text }));
 ---
 
@@ -194,7 +196,7 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
       <p class="note help">Stuck? Please <Contact />. <button type="button" class="text" data-ask-clear>Delete my answers</button></p>
     </div>
 
-    <aside class="live-side" id="live-side" aria-label="How your page will look">
+    <aside class="live-side" id="live-side" aria-label="How your page will look" tabindex="0">
       <p class="live-title">Your page, while you type</p>
       <LivePage />
     </aside>

@@ -44,15 +44,22 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 
 ## 🚀 Before the website goes online
 
+Do them in this order. The exact names to write are in `PROGRESS.md` under "Settings to add when we go online".
+
 - [ ] Make the GitHub repo private (GitHub → Settings → General → Change visibility)
+- [ ] **Hide your email on GitHub** (GitHub → Settings → Emails → "Keep my email addresses private"). The email of your GitHub account is written in some old saves of this public repo. Anyone can read it until the repo is private
 - [ ] Open a free Cloudflare account and a free Resend account (no card). Open Resend with the email where you want the messages: without your own domain it can send only to that one
-- [ ] Add these in the Cloudflare dashboard, each as type **Secret** (I will show you where when we go online): `RESEND_API_KEY` and `NOTIFY_EMAIL` (your email). Then the email starts by itself
-- [ ] **Make your admin key:** let the password manager of your phone make a password with 40 letters and numbers, and save it there. Never send it in a chat. Add it in the Cloudflare dashboard as `ADMIN_KEY`, type **Secret**. Until then nobody can log in, also not you. Phone lost? Change this key, then every device is logged out
-- [ ] Make a free Turnstile widget in Cloudflare ("are you human" check) and add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`, also as **Secret**. Then it starts by itself
+- [ ] In Cloudflare, connect this GitHub repo and publish it
+- [ ] **Make your admin key:** let the password manager of your phone make a password with 40 letters and numbers, and save it there. Never send it in a chat. Phone lost? Change this key, then every device is logged out
+- [ ] Make a free Turnstile widget in Cloudflare ("are you human" check). Without it only simple robots are stopped
+- [ ] Add the 6 settings in Cloudflare, each as type **Secret**
 
-## 🔨 Not for you: Claude does these in the next steps
+## 📱 After it is online
 
-- Link previews for WhatsApp and Instagram, "Add to my phone": step 7
+- [ ] Send the website link to yourself on WhatsApp and on Instagram. Do you see the picture and the name?
+- [ ] Try "Add to my phone" on Home, once on an iPhone and once on an Android phone. I could only test it on a computer
+- [ ] Send one founder form yourself, approve it, and look at it. Then delete it
+- [ ] When you remove a business, WhatsApp can still show its old picture in old chats. We can't change that
 
 ## ✅ Done
 
@@ -60,3 +67,4 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [x] Admin page (step 4, by Claude)
 - [x] The website reads from the database, support, report and investor request work (step 5, by Claude)
 - [x] "What are you looking for?", the invite, the member card and the Data page (step 6, by Claude)
+- [x] Link previews, "Add to my phone", list of pages for Google, safety check and live build (step 7, by Claude)

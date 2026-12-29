@@ -32,7 +32,7 @@ const { open } = Astro.props;
   <!-- 2. The form -->
   <div class="lab mus" data-part="form" hidden={!open}>
     <form class="in invite-form" novalidate>
-      <h3 tabindex="-1">{open ? 'Get your member card' : 'Assalamu alaikum, who are you?'}</h3>
+      {open ? <h2 class="as-h3" tabindex="-1">Get your member card</h2> : <h3 tabindex="-1">Assalamu alaikum, who are you?</h3>}
       <label class="field" data-field="name">Your name<input name="name" maxlength="40" autocomplete="name" autocapitalize="words" /></label>
       <label class="field" data-field="city">Your city<input name="city" maxlength="40" list="invite-cities" autocomplete="address-level2" /></label>
       <fieldset data-field="by">
@@ -117,7 +117,7 @@ const { open } = Astro.props;
   $('[data-yes]').addEventListener('click', () => {
     countOpened();
     show('form');
-    $('form h3').focus({ preventScroll: true });
+    $('form [tabindex="-1"]').focus({ preventScroll: true });
     $('[data-part=form]').scrollIntoView({ block: 'nearest' });
   });
   for (const no of invite.querySelectorAll('[data-no]'))

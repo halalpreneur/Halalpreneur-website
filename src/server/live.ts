@@ -52,6 +52,10 @@ export const allLive = () =>
     return results.map(asLabel);
   });
 
+/** The address and the day of every live business, for the sitemap. */
+export const liveAddresses = () =>
+  read(async () => (await env.DB.prepare(`SELECT slug, checked_on FROM live_businesses ORDER BY ${newestFirst}`).all<{ slug: string; checked_on: string }>()).results);
+
 export const isSlug = (text: string) => /^[a-z0-9-]{1,120}$/.test(text);
 
 /** One business, and 3 others like it: same category first, then same city, then the newest. */
@@ -89,11 +93,8 @@ export async function support(slug: string, browser: string): Promise<number | n
   return count.results[0]?.supports ?? null; // null = this business is not on the website any more
 }
 
-/** Rules for the browser on every public page that our server makes. (public/_headers does this for finished files.) */
+/** Rules for a public page that shows businesses. (The safety rules for all pages are in src/data/safety.ts.) */
 export function pageRules(response: { status?: number; headers: Headers }, databaseWorks = true) {
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('X-Frame-Options', 'DENY');
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('Cache-Control', 'no-cache'); // always ask us again, so a removed business is gone at once
   if (databaseWorks) return;
   response.status = 503; // 503 = "try again later". Google then keeps our pages

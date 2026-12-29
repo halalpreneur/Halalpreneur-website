@@ -15,9 +15,29 @@
 
 - Step 6: learning about people without login. "What are you looking for?" on Home and on Explore when nothing is found, the invite, the member card (also at `/member`), all counts, and the page **Data** in admin with a CSV of the contacts. `npm run test:people` proves it.
 
+- Step 7: the whole website checked on phone and laptop, polished and tested like a stranger would attack it. Link previews for WhatsApp and Instagram, `/sitemap.xml`, "Add to my phone", and the live build works with an empty database and no made-up businesses. `npm run test:live` proves it.
+
 ## ➡️ Next
 
-- Step 7: link previews, "Add to my phone", and going online.
+- Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
+
+## 🌍 Settings to add when we go online
+
+1. **Cloudflare → Workers & Pages → Create → import this GitHub repo.** Name: `halalpreneur-website`. Build command: leave empty. Deploy command: `npm run deploy`. Turn off builds for other branches than `main`.
+2. **After the first publish: the Worker → Settings → Variables and Secrets.** Add each one as type **Secret**:
+
+| Name | What to write |
+| --- | --- |
+| `SITE_URL` | The address of the website, starting with `https://` |
+| `ADMIN_KEY` | A password of 40 letters and numbers, made by the phone |
+| `NOTIFY_EMAIL` | The email where MAS wants the messages (the one of the Resend account) |
+| `RESEND_API_KEY` | From resend.com, free plan |
+| `TURNSTILE_SITE_KEY` | From Cloudflare → Turnstile, free |
+| `TURNSTILE_SECRET_KEY` | From the same place |
+
+3. **Only if the first publish cannot make the database:** make a D1 database with the name `halalpreneur` in the dashboard, and add its ID as a **build** variable `D1_DATABASE_ID`. Then publish again.
+
+The database tables make themselves at the first visit.
 
 ## 🐞 Not ready yet (they say so on the website)
 
@@ -25,7 +45,7 @@
 - The email needs MAS's Resend key. Until then the email is kept as a preview.
 - MAS gets no email for a report or an investor request. He sees "new messages" at the top of admin.
 - Updates to members are not sent by the website. MAS downloads the contacts and writes to them himself.
-- "Add to my phone" only explains how (step 7).
+- Publishing on the real Cloudflare is not tried yet, because there is no account. The build and a "dry run" of the publish work.
 
 ## 🗂️ Folders
 
@@ -40,11 +60,12 @@
 | `src/pages/api` | Code that runs on the server. `list.ts` gets the founder form, `support.ts`, `report.ts` and `intro.ts` the other buttons |
 | `src/pages/admin` | The admin page. `do.ts` does what the buttons say, `login.ts` checks the key |
 | `src/pages/photo` | Gives the photos of live businesses to everyone |
-| `src/server` | Helpers for the server: `live.ts` reads businesses for the public pages, `businesses.ts` is only for admin. Also the email, photos, stopping robots, the login, reading and changing businesses |
+| `src/middleware.ts` | Runs before every page the server makes: checks the tables, adds the safety rules from `src/data/safety.ts` |
+| `src/server` | Helpers for the server: `tables.ts` makes the database tables, `live.ts` reads businesses for the public pages, `businesses.ts` is only for admin. Also the email, photos, stopping robots, the login, reading and changing businesses |
 | `migrations` | The database tables. Never change an old file, add a new one |
 | `src/art` | The drawings (cake, pot, scissors...) |
-| `public` | Photos and fonts, sent to the visitor as they are |
-| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` and `test-people.mjs` test everything. `samples.mjs` loads or removes the made-up businesses |
+| `public` | Photos, fonts and app icons, sent to the visitor as they are |
+| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` `test-people.mjs` and `test-live.mjs` test everything, `test-all.mjs` runs them all. `make-icons.mjs` draws the app icons and the link preview picture. `samples.mjs` loads or removes the made-up businesses |
 | `test-data` | The made-up businesses, their photos, and the made-up numbers for the Data page (`visitors` in `made-up.mjs`). The website itself never uses this folder |
 | `design`, `my-content` | The finished design and MAS's own words. Not part of the website |
 
@@ -52,7 +73,7 @@
 
 - Start again with one command: `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
 - **Made-up businesses:** `npm run samples` loads them, `npm run samples:remove` takes them out. They go in through the real form and the real Approve button. The tests and the preview remove them at the end, so load them again after.
-- Tests: `npm run check` (links), `npm run test:website` (30 seconds), `npm run test:form`, `npm run test:admin`, `npm run test:people` (10 to 20 seconds). Build first, and run them one after the other: they use the same database. Faster: copy the project (without `node_modules`, link that) once for each test, give each copy other ports, and run them together.
+- **Tests: `npm test`** runs all of them in under a minute, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:website`, `test:form`, `test:admin`, `test:people` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
 - Update the preview: publish `preview/halalpreneur.html` as `index.html` to artifact slug `11391460-da0a-464f-9a33-85ad0c3c0771`.
 - The preview may offer files (capability `downloads`), so the card and the contacts CSV can really be saved there. "New visitor" in the bar forgets the member card, so the invite comes again.
 - **Counting:** `count()` in `src/scripts/visit.ts` → `/api/count` → table `events`. The visit number is new after 30 quiet minutes. A contact is saved without a visit number and with the day only, so nobody can connect the two. Keep it like this.
@@ -77,7 +98,9 @@
 - Photos are in KV under `HP-XXXXXX/<random>-big` and `-small`. The database keeps the name without the ending. `/admin/photo/...` shows them only to MAS, `/photo/...` to everyone when the business is live.
 - `/test/email` shows the email. It exists only in test builds, never live.
 - Secret settings are named in `cloudflare.config.ts` only when `.dev.vars` exists. If we name a secret there and it is empty, Cloudflare refuses to publish. Live, MAS must add each one as type **Secret** in the dashboard. Type "Text" is deleted at the next publish.
-- Before going live (step 7): the live database needs its tables. `cf d1 migrations apply` needs the id of the real database, so plan how that runs from Cloudflare.
+- **Tables:** `src/server/tables.ts` runs the files in `migrations/` that the database does not have yet, at the first visit. It keeps the list in `d1_migrations`, like Cloudflare's own tool. One new file is enough, nobody has to run anything. Keep one publish under 40 commands (free plan: 50 for one visit).
+- **No scripts inside the HTML** on any page (Content-Security-Policy in `src/data/safety.ts`, the same rules in `public/_headers`). Astro puts them in files by itself (`assetsInlineLimit` in `astro.config.mjs`).
+- **Link previews** need the full address, so every public page is made by the server (`prerender = false`). It comes from `SITE_URL`, or from the address of the visit when that is empty. A new page must also be added in `src/pages/sitemap.xml.ts`.
 - **Pages made by the server must be in `runWorkerFirst` in `cloudflare.config.ts`.** If not, browsers get the 404 page (curl does not show this).
 - Every file in `src/pages/admin` must first ask `isMas()` or `stopStrangers()`. `test:admin` finds all files there by itself and tries to open them as a stranger.
 - Only `copyToLive()` in `src/server/businesses.ts` puts answers into `live_businesses`. Every change runs it, so the public copy exists only while the status is "approved". A new public column must be added in `publicColumns` there.

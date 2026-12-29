@@ -4,14 +4,26 @@ import { notTooMany } from './spam';
 export const answer = (status: number, data: object) =>
   Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 
+/** Reads what was sent, but stops as soon as it is too big. A robot can lie about the size, so we count ourselves. */
+export function atMost(request: Request, max: number): Response {
+  let size = 0;
+  const counter = new TransformStream<Uint8Array, Uint8Array>({
+    transform(part, next) {
+      size += part.byteLength;
+      if (size > max) next.error(new Error('Too big.'));
+      else next.enqueue(part);
+    },
+  });
+  return new Response(request.body?.pipeThrough(counter) ?? null, { headers: { 'Content-Type': request.headers.get('content-type') ?? '' } });
+}
+
 /** Reads what a page sent. Gives an answer instead when we must stop here. */
 export async function readSent(request: Request, limit: RateLimit): Promise<Record<string, unknown> | Response> {
   // It must come from our own page, not from another website
   if (request.headers.get('origin') !== new URL(request.url).origin) return answer(403, { message: 'Please use the page on Halalpreneur.' });
   if (!(await notTooMany(request, limit))) return answer(429, { message: 'Too many from here at once. Please wait one minute and try again.' });
-  const tooLong = Number(request.headers.get('content-length')) > 10_000;
-  const text = tooLong ? '' : await request.text();
-  if (tooLong || text.length > 10_000) return answer(413, { message: 'This is too long.' });
+  const text = await atMost(request, 10_000).text().catch(() => null);
+  if (text === null) return answer(413, { message: 'This is too long.' });
   try {
     const sent = JSON.parse(text);
     if (sent && typeof sent === 'object' && !Array.isArray(sent)) return sent;

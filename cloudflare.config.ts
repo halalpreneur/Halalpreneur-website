@@ -10,6 +10,10 @@ const names = ['SITE_URL', 'NOTIFY_EMAIL', 'RESEND_API_KEY', 'ADMIN_KEY', 'TURNS
 const testMode = existsSync('.dev.vars') && !process.env.WORKERS_CI; // WORKERS_CI = Cloudflare is building
 const secrets = testMode ? Object.fromEntries(names.map((name) => [name, bindings.secret()])) : {};
 
+// In test mode the database needs an id, any id. Live, Cloudflare makes the database and finds it by its name.
+// Only if that fails: MAS makes it in the dashboard and adds its id as the build variable D1_DATABASE_ID.
+const databaseId = testMode ? '00000000-0000-4000-8000-000000000001' : process.env.D1_DATABASE_ID;
+
 export default defineConfig({
   worker: {
     name: 'halalpreneur-website',
@@ -18,12 +22,15 @@ export default defineConfig({
     // makes fresh for every visit must be named here. If one is missing, people get the 404 page.
     assets: {
       notFoundHandling: '404-page',
-      runWorkerFirst: ['/', '/explore', '/explore/', '/investors', '/investors/', '/list', '/list/', '/b/*', '/photo/*', '/api/*', '/admin', '/admin/*'],
+      runWorkerFirst: [
+        '/', '/b/*', '/photo/*', '/api/*', '/admin', '/admin/*', '/sitemap.xml', '/robots.txt',
+        ...['/explore', '/investors', '/list', '/list/form', '/member', '/about', '/privacy', '/terms'].flatMap((page) => [page, `${page}/`]),
+      ],
     },
     env: {
       ...secrets,
-      // The database. In test mode it needs an id, any id. Live, Cloudflare makes the real one.
-      DB: bindings.d1({ name: 'halalpreneur', ...(testMode && { id: '00000000-0000-4000-8000-000000000001' }) }),
+      // The database. Its tables are made by the website itself: src/server/tables.ts
+      DB: bindings.d1({ name: 'halalpreneur', ...(databaseId && { id: databaseId }) }),
       PHOTOS: bindings.kv(), // the photos of founders
       // Stops one connection from sending the form more than 10 times in a minute
       FORM_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),

@@ -39,7 +39,7 @@ const by = b && `${b.line.replace(/\.$/, '')}. By ${b.founder}`;
     {found ? <NotHere /> : <Sorry />}
   </Layout>
 ) : (
-  <Layout title={`${b.name}, ${b.city} | Halalpreneur`} description={`${by}, a Muslim founder in ${b.city}.`}>
+  <Layout title={`${b.name}, ${b.city} | Halalpreneur`} description={`${by}, a Muslim founder in ${b.city}.`} photo={b.photo ? `${b.photo}-big` : undefined}>
     <section class="wrap top-page">
       <div class="biz">
         <div class:list={['lab', colour]}>

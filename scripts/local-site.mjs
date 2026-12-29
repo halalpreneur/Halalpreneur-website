@@ -11,11 +11,17 @@ export const adminKey = () => readFileSync('.dev.vars', 'utf8').match(/^ADMIN_KE
 
 export async function startSite(port) {
   const site = `http://localhost:${port}`;
-  const server = spawn('npx', ['astro', 'preview', '--port', String(port), '--ignore-lock'], { stdio: 'ignore', detached: true });
-  const stop = () => { try { process.kill(-server.pid); } catch { /* already gone */ } };
+  // An old website on this port would give wrong test results
+  if (await fetch(site).then(() => true, () => false)) throw new Error(`Something is already running on port ${port}. Stop it first.`);
+  let server;
+  const start = () => (server = spawn('npx', ['astro', 'preview', '--port', String(port), '--ignore-lock'], { stdio: 'ignore', detached: true }));
+  const stop = () => { try { process.kill(-server.pid, 'SIGKILL'); } catch { /* already gone */ } };
   process.on('exit', stop);
-  for (let i = 0; i < 75; i++) {
+  start();
+  for (let i = 0; i < 100; i++) {
     if (await fetch(site + '/api/list').then((r) => r.ok, () => false)) return { site, stop };
+    // Two websites that start at the same moment can want the same debug port. Then one stops, and we start it again.
+    if (server.exitCode !== null) start();
     await new Promise((done) => setTimeout(done, 200));
   }
   throw new Error('The website did not start. Run "npm run setup" first.');

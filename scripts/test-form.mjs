@@ -1,10 +1,11 @@
 // Tests the founder form like a real founder on a phone, and like a bad person who skips the form.
 // Run it with: npm run test:form   (after npm run setup)
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { rolldown } from 'rolldown'; // comes with Astro
+import { startSite } from './local-site.mjs';
 
 // Reads one of our own code files. "cloudflare:workers" exists only on Cloudflare, so we pretend it.
 async function load(path) {
@@ -91,13 +92,7 @@ check('Turnstile is down: a founder can still send', (await robotCheck({ seconds
 globalThis.fetch = realFetch;
 
 // ---------- Start the website and a phone ----------
-const server = spawn('npx', ['astro', 'preview', '--port', '4333', '--ignore-lock'], { stdio: 'ignore', detached: true });
-const stop = () => { try { process.kill(-server.pid); } catch { /* already gone */ } };
-process.on('exit', stop);
-for (let i = 0; i < 60; i++) {
-  if (await fetch(site + '/api/list').then((r) => r.ok, () => false)) break;
-  await new Promise((done) => setTimeout(done, 500));
-}
+const { stop } = await startSite(4333);
 const cleanUp = () => sql("DELETE FROM businesses WHERE founder LIKE 'Test %'");
 cleanUp();
 print();
@@ -347,6 +342,7 @@ await refused('a name that is a list, not text', { name: ['a'] }, {}, 'name');
 await refused('5000 letters', { about: 'x'.repeat(5000) }, {}, 'about');
 await refused('a category that does not exist', { category: 'Casino' }, {}, 'category');
 await refused('a bad order link', { orderBy: 'website', orderTo: 'javascript:alert(1)' }, {}, 'orderTo');
+await refused('a WhatsApp number hidden in a link', { 'link-other': 'wa.me/919876543210' }, {}, 'link-other');
 await refused('a missing tick', { promise4: '' }, {}, 'promises');
 await refused('a text file as photo', {}, { 'photo1-big': 'text', 'photo1-small': 'text' }, 'photo1');
 await refused('only one of the two sizes', {}, { 'logo-big': cake }, 'logo');

@@ -22,13 +22,13 @@ export async function readPages(finished) {
   }
 }
 
-// "finished" = the addresses of pages that are the same for everyone, like /about
+// "finished" = the addresses of pages that are made when we build, like /404
 async function readPublicPages(site, cookie, finished) {
   const refs = await sendLiveOnes(site);
   const read = async () => {
     const live = sql('SELECT slug, name, photos, founder_photo FROM live_businesses');
     const pages = {};
-    for (const address of ['/', '/explore', '/investors', '/list', ...finished, ...live.map((b) => `/b/${b.slug}`)]) {
+    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/about', '/privacy', '/terms', ...finished, ...live.map((b) => `/b/${b.slug}`)]) {
       let html = await fetch(site + address).then((r) => r.text());
       // Back to the names of the photo files, because the preview has those
       for (const row of live) {

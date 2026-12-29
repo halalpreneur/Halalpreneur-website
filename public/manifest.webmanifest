@@ -1,0 +1,21 @@
+{
+  "name": "Halalpreneur",
+  "short_name": "Halalpreneur",
+  "description": "Find Muslim founders in your city and order from them directly.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#117A50",
+  "theme_color": "#117A50",
+  "lang": "en",
+  "icons": [
+    { "src": "/icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/full.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Find a business", "url": "/explore" },
+    { "name": "List your business", "url": "/list" }
+  ]
+}

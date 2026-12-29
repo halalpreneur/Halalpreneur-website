@@ -202,6 +202,10 @@ export function checkListing(raw: Record<string, unknown>) {
     const text = clean(raw[`link-${kind.key}`]);
     if (!text) continue;
     const url = readLink(text, kind);
+    if (/^https:\/\/(wa\.me|(api|web)\.whatsapp\.com)\/\D*\d{8}/i.test(url)) {
+      errors[`link-${kind.key}`] = 'Please take the WhatsApp number out. Your order number goes in “How people order”.';
+      continue;
+    }
     if (url) links.push({ name: kind.name, url });
     else errors[`link-${kind.key}`] = kind.sites ? `This is not a ${kind.name} link. Example: ${kind.example}` : 'Please check this link. It should look like yourshop.com.';
   }
