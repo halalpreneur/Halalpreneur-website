@@ -63,8 +63,8 @@ import '../styles/invite.css';
 
   for (const wish of wishes)
     wish.addEventListener('click', async () => {
-      // On Explore the visitor may have chosen a city already
-      if (!city) showCity(document.querySelector<HTMLSelectElement>('#explore [name=city]')?.value ?? '');
+      // The visitor may have chosen a city in the search bar already
+      if (!city) showCity(document.querySelector<HTMLInputElement>('#find-city')?.value ?? '');
       const on = !isOn(wish);
       set(wish, on);
       say(on ? wish : undefined);

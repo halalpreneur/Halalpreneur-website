@@ -5,6 +5,7 @@ import Art from '../components/Art.astro';
 import FormExtras from '../components/FormExtras.astro';
 import Sorry from '../components/Sorry.astro';
 import { categories, categoryOf, labelColour } from '../data/categories';
+import { stages } from '../data/listing';
 import { allLive, pageRules } from '../server/live';
 import '../styles/pages.css';
 
@@ -28,7 +29,7 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
         </p>
         <div class="row">
           <a class="btn ink" href="#request">Ask for an introduction</a>
-          {open.length > 0 && <a class="btn line" href="/explore?investors=yes">Browse open founders</a>}
+          {open.length > 0 && <a class="btn line" href="#founders">Browse open founders</a>}
         </div>
       </div>
       <div class="lab blu">
@@ -39,14 +40,31 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
     </div>
   </section>
 
-  <section class="sec">
+  <section class="sec" id="founders">
     <div class="wrap">
       {open.length > 0 ? (
         <>
           <h2 class="gap">Open to introductions</h2>
+          {open.length > 2 && (
+            <form class="filters" id="filters">
+              <fieldset>
+                <legend>How far are they?</legend>
+                <div class="chips">
+                  {['', ...stages].map((stage) => <button type="button" class="chip" data-stage={stage} aria-pressed={String(!stage)}>{stage || 'Any stage'}</button>)}
+                </div>
+              </fieldset>
+              <label class="field">
+                Category<select name="kind">
+                  <option value="">All categories</option>
+                  {categories.filter((c) => open.some((b) => b.category === c.name)).map((c) => <option>{c.name}</option>)}
+                </select>
+              </label>
+            </form>
+          )}
+          <p id="no-founder" role="status"></p>
           <div class="list">
             {open.map((b) => (
-              <a href={`/b/${b.slug}`}>
+              <a href={`/b/${b.slug}`} data-is={b.stage} data-kind={b.category}>
                 <div class:list={['win', !b.photo && `obj ${labelColour(b.name)}`]}>
                   {b.photo ? <img src={`${b.photo}-small`} alt="" loading="lazy" /> : <Art name={categoryOf(b.category).art} />}
                 </div>
@@ -124,4 +142,20 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
 
 <script>
   import '../scripts/small-form';
+
+  // The two filters of the list. They were in Explore before, but only investors need them.
+  const filters = document.getElementById('filters') as HTMLFormElement | null;
+  if (filters) {
+    const founders = [...document.querySelectorAll<HTMLElement>('[data-is]')];
+    const buttons = [...filters.querySelectorAll<HTMLElement>('[data-stage]')];
+    const kind = filters.elements.namedItem('kind') as HTMLSelectElement;
+    let stage = '';
+    const show = () => {
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.stage === stage));
+      for (const f of founders) f.hidden = !((!stage || f.dataset.is === stage) && (!kind.value || f.dataset.kind === kind.value));
+      document.getElementById('no-founder')!.textContent = founders.every((f) => f.hidden) ? 'No open founder fits both. Choose “Any stage”, or send me a request below.' : '';
+    };
+    for (const button of buttons) button.addEventListener('click', () => { stage = button.dataset.stage!; show(); });
+    kind.addEventListener('change', show);
+  }
 </script>

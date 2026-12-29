@@ -116,6 +116,8 @@ const allPhotos = [
           </dd>
           <dt>Prices</dt>
           <dd>{b.products.length ? <ul>{b.products.map((p) => <li>{p.name}: {p.price}</li>)}</ul> : 'No products'}</dd>
+          <dt>Customers search for</dt>
+          <dd>{b.search_words || 'Nothing written. You can add words with “Edit answers”.'}</dd>
           <dt>Links</dt>
           <dd>{b.links.length ? <ul>{b.links.map((l) => <li>{safeLink(l.url) ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.name}</a> : l.name}<small>{l.url}</small></li>)}</ul> : 'No links'}</dd>
           <dt>About</dt><dd class="lines">{b.about}</dd>

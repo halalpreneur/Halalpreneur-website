@@ -89,7 +89,7 @@ async function save(sendId: string, b: Listing, photos: Map<string, Photo>) {
     private_whatsapp: b.whatsapp, private_email: b.email, private_revenue: b.revenue,
     founder: b.founder, name: b.name, line: b.line, category: b.category, city: b.city, region: b.region,
     sells_in: b.sellsIn, stage: b.stage, since: b.since, about: b.about, why: b.why,
-    products: JSON.stringify(b.products), order_by: b.orderBy, order_to: b.orderTo, how_to_order: b.howToOrder,
+    products: JSON.stringify(b.products), search_words: b.searchWords, order_by: b.orderBy, order_to: b.orderTo, how_to_order: b.howToOrder,
     offer: b.offer, links: JSON.stringify(b.links), looking_for: JSON.stringify(b.lookingFor),
     proof: b.proof, open_to_investors: b.openToInvestors ? 1 : 0,
     founder_photo: names.get('founderPhoto') ?? '', logo: names.get('logo') ?? '', photos: JSON.stringify(shop),

@@ -10,7 +10,7 @@ export interface Row {
   private_whatsapp: string; private_email: string; private_revenue: string;
   founder: string; name: string; line: string; category: string; city: string; region: string;
   sells_in: string; stage: string; since: number | null; about: string; why: string;
-  products: { name: string; price: string }[]; order_by: OrderWay; order_to: string; how_to_order: string;
+  products: { name: string; price: string }[]; search_words: string; order_by: OrderWay; order_to: string; how_to_order: string;
   offer: string; links: { name: string; url: string }[]; looking_for: string[]; proof: string; open_to_investors: number;
   founder_photo: string; logo: string; photos: string[]; photos_missing: number;
   agreed_at: string; slug: string; checked_on: string; featured: number; to_founder: string;
@@ -20,7 +20,7 @@ export interface Note { id: number; note: string; created_at: string }
 // The guard: ONLY these columns are copied to the public table, one by one.
 // A private answer is not in this list, and the public table has no place for it.
 const publicColumns = [
-  'founder', 'name', 'line', 'category', 'city', 'region', 'sells_in', 'stage', 'since', 'about', 'why', 'products',
+  'founder', 'name', 'line', 'category', 'city', 'region', 'sells_in', 'stage', 'since', 'about', 'why', 'products', 'search_words',
   'order_by', 'order_to', 'how_to_order', 'offer', 'links', 'looking_for', 'proof', 'open_to_investors',
   'founder_photo', 'logo', 'photos',
 ].join(', ');
@@ -132,7 +132,7 @@ export const saveAnswers = (b: Row, a: Listing) =>
     private_whatsapp: a.whatsapp, private_email: a.email, private_revenue: a.revenue,
     founder: a.founder, name: a.name, line: a.line, category: a.category, city: a.city, region: a.region,
     sells_in: a.sellsIn, stage: a.stage, since: a.since, about: a.about, why: a.why,
-    products: JSON.stringify(a.products), order_by: a.orderBy, order_to: a.orderTo, how_to_order: a.howToOrder,
+    products: JSON.stringify(a.products), search_words: a.searchWords, order_by: a.orderBy, order_to: a.orderTo, how_to_order: a.howToOrder,
     offer: a.offer, links: JSON.stringify(a.links), looking_for: JSON.stringify(a.lookingFor), proof: a.proof,
     open_to_investors: a.openToInvestors ? 1 : 0,
   }, a.products);
@@ -142,7 +142,7 @@ export function asForm(b: Row): Record<string, string> {
   const form: Record<string, string> = {
     founder: b.founder, whatsapp: b.private_whatsapp, email: b.private_email, revenue: b.private_revenue,
     name: b.name, line: b.line, category: b.category, city: b.city, region: b.region, sellsIn: b.sells_in, stage: b.stage,
-    since: b.since ? String(b.since) : '', about: b.about, why: b.why, orderBy: b.order_by, orderTo: b.order_to,
+    since: b.since ? String(b.since) : '', about: b.about, why: b.why, searchWords: b.search_words, orderBy: b.order_by, orderTo: b.order_to,
     howToOrder: b.how_to_order, offer: b.offer, proof: b.proof, investors: b.open_to_investors ? 'yes' : 'no',
     lookingFor: b.looking_for.join('\n'),
   };
@@ -183,7 +183,7 @@ export const deleteNote = (b: Row, id: number) => db('DELETE FROM admin_notes WH
 /** Our Privacy page promises this: when a founder asks, everything about them goes. */
 export async function deleteForEver(b: Row) {
   await env.DB.batch([
-    ...['live_businesses', 'supports', 'reports', 'admin_notes'].map((table) => db(`DELETE FROM ${table} WHERE business_id = ?`, b.id)),
+    ...['live_businesses', 'supports', 'reports', 'admin_notes', 'word_links'].map((table) => db(`DELETE FROM ${table} WHERE business_id = ?`, b.id)),
     ...['events', 'intro_requests'].map((table) => db(`UPDATE ${table} SET business_id = NULL WHERE business_id = ?`, b.id)),
     db('DELETE FROM businesses WHERE id = ?', b.id),
   ]);

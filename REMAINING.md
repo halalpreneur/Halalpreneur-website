@@ -38,6 +38,11 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **Writing to members:** the website does not send updates by itself. Admin → Data → Download all as CSV, then you write to the people with "Wants updates: yes". How often do you want to write to them?
 - [ ] **The member card** shows @halal_preneur1. When you have your own web address, tell me, and I put it there too
 
+- [ ] **Your own search words:** `src/data/words.ts` has the words people use (kurta, tohfa, dabba...). Do you know words from your followers that are missing? Send them to me in the chat
+- [ ] **Look at "Searches that found nothing" once a week** (Admin → Data): tick words and connect them with a business, or look for a founder who makes it
+- [ ] **"We look for a founder who makes it":** the box "Tell us what you need" promises this. Is that right for you?
+- [ ] **Founders who are listed already** have no search words. Add them in admin with "Edit answers", or ask the founder
+
 ## 📸 Photos
 
 - [ ] For founders and For investors use photos from the design. Later, photos of real founders (with their permission) will feel more like yours

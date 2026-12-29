@@ -13,6 +13,7 @@ export interface Business {
   category: string;
   city: string;
   region: string; // state or country
+  sellsIn: string; // my city, across India, online or outside India
   stage: string;
   story: string; // why the founder started. Can be empty
   featured: boolean; // MAS tapped "Feature it" in admin
@@ -20,6 +21,7 @@ export interface Business {
   supports: number; // how many browsers tapped "I support this"
   priceFrom: number; // the lowest price in rupees. 0 = no price in rupees
   products: { name: string; price: string }[];
+  searchWords: string; // the words customers use to find it. The founder wrote them
   // Addresses of photos. Add "-big" or "-small" to get one of the two sizes. Empty = show a drawing
   photo: string;
   founderPhoto: string;
@@ -27,7 +29,6 @@ export interface Business {
 
 /** Everything else, only for the page of the business. */
 export interface FullBusiness extends Business {
-  sellsIn: string;
   since: number | null;
   checkedOn: string; // the day MAS approved it, like 2026-12-24
   about: string;

@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 11, 28 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 12, 29 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -80,12 +80,12 @@ These give the meaning in simple words. Show the reference with each one.
 
 | Page | Address | What it holds |
 | --- | --- | --- |
-| Home | / | Search first, newest businesses, categories, "What are you looking for?", Ummah in numbers, a reminder, founder story, how we check, list your business, About me. Must look good and honest with 0, 1 or 5 businesses |
-| Explore | /explore | Search, city, category, stage. The address keeps the filters, like `/explore?q=cake&city=Hyderabad` |
+| Home | / | The search bar first ("What do you need?" and "City"), newest businesses, categories, "What are you looking for?", Ummah in numbers, a reminder, founder story, how we check, list your business, About me. Must look good and honest with 0, 1 or 5 businesses |
+| Explore | /explore | The same search bar, and categories. Results in this order: in their city, delivers there or works online, close matches. Each label says why it is shown. Never a dead end. The address keeps the search, like `/explore?q=cake&city=Hyderabad` |
 | Business page | /b/[slug] | Photos, name, founder, order button, products with prices, how ordering works, story, links, support button, share, report, similar businesses |
 | For founders | /list | What you get, what to keep ready, how it works, questions, rules, "Start your listing" |
 | Founder form | /list/form | The form below |
-| For investors | /investors | What you can see, how an introduction works, what we never do, a short request form |
+| For investors | /investors | What you can see, open founders with the filters stage and category, how an introduction works, what we never do, a short request form |
 | Admin | /admin | Only for me |
 | About, Privacy, Terms, 404 | /about, /privacy, /terms | My story, what we collect, the rules, a friendly not-found page |
 
@@ -95,7 +95,7 @@ Many founders are beginners filling this on a phone. Use short steps, easy words
 
 - **You:** founder name*, WhatsApp number to reach you* (private), email (private), founder photo
 - **Business:** name*, one line* (90 letters), category*, city*, state or country*, where you sell* (my city, across India, online, outside India), stage* (idea, building, launched), year started, about* (600 letters), why I started (400 letters)
-- **Selling:** up to 4 products with prices, how customers order* (WhatsApp, website, app, Instagram, phone call), public order number or link*, how ordering works (200 letters), an offer for our visitors
+- **Selling:** up to 4 products with prices, how customers order* (WhatsApp, website, app, Instagram, phone call), public order number or link*, how ordering works (200 letters), the words customers use to find them (200 letters, public), an offer for our visitors
 - **Photos:** logo, up to 5 photos
 - **Links:** Instagram, YouTube, website, LinkedIn, Facebook, app, marketplace, Google Maps, one other link
 - **Growth:** what I am looking for, one thing I am proud of, open to investor introductions* (yes or no), monthly revenue range (private)
@@ -115,7 +115,7 @@ Many founders are beginners filling this on a phone. Use short steps, easy words
 
 ## 📊 Learning about people without login
 
-1. **"What are you looking for?"** on Home and on empty search results. People tap categories and their city. No name, no contact. One tap must be enough.
+1. **"What are you looking for?"** on Home. People tap categories and their city. When a search finds nothing, **"Tell us what you need"** is one tap, with their own words already filled in. No name, no contact. One tap must be enough.
 2. **The invite**, after they tap, support a business or search: "Want to know when we add this in your city?" They can leave a **WhatsApp number or an email, whichever they like**, with name and city. It is optional and easy to close. Show it at most once per visit.
 3. **Reward:** they get a member card with a real number ("Ummah member no. 27"). The first 500 are "Founding members". They can save it as a 1080 x 1920 Story picture.
 4. **Ticks for the invite:** "Send me updates" and "I am 18 or older and I agree to the Privacy page."
@@ -143,6 +143,8 @@ To count people, use a random visit number in the browser. Never connect it to a
 | `businesses` | Everything a founder sent, with status: new, approved, needs a fix, rejected, removed |
 | `live_businesses` | A copy of **only the public answers**, written when I approve |
 | `interests` | Categories and city people tapped, no name |
+| `needs` | What people asked for in "Tell us what you need", no name |
+| `word_links` | Search words that I connected to a business or category in admin |
 | `contacts` | Name, city, WhatsApp or email, ticks, member number |
 | `supports` | Which browser supported which business, once each |
 | `events` | The counts above |

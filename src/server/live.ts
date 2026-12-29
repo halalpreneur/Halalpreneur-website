@@ -3,8 +3,9 @@
 // Nothing is remembered between two visits, so a page shows at once what MAS approved or removed.
 import { env } from 'cloudflare:workers';
 import type { Business, FullBusiness, OrderWay } from '../data/businesses';
+import type { Link } from '../data/search';
 
-const forLabel = 'slug, name, founder, line, category, city, region, stage, why, featured, open_to_investors, supports, price_from, products, photos, founder_photo';
+const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo';
 const newestFirst = 'checked_on DESC, business_id DESC';
 type Row = Record<string, string | number | null>;
 
@@ -14,15 +15,15 @@ const photoAddress = (slug: unknown, saved: unknown) => (saved ? `/photo/${slug}
 
 const asLabel = (r: Row): Business => ({
   slug: String(r.slug), name: String(r.name), founder: String(r.founder), line: String(r.line),
-  category: String(r.category), city: String(r.city), region: String(r.region), stage: String(r.stage), story: String(r.why),
+  category: String(r.category), city: String(r.city), region: String(r.region), sellsIn: String(r.sells_in), stage: String(r.stage), story: String(r.why),
   featured: r.featured === 1, openToInvestors: r.open_to_investors === 1,
-  supports: Number(r.supports), priceFrom: Number(r.price_from), products: JSON.parse(String(r.products)),
+  supports: Number(r.supports), priceFrom: Number(r.price_from), products: JSON.parse(String(r.products)), searchWords: String(r.search_words),
   photo: photoAddress(r.slug, JSON.parse(String(r.photos))[0]),
   founderPhoto: photoAddress(r.slug, r.founder_photo),
 });
 const asFull = (r: Row): FullBusiness => ({
   ...asLabel(r),
-  sellsIn: String(r.sells_in), since: r.since as number | null, checkedOn: String(r.checked_on),
+  since: r.since as number | null, checkedOn: String(r.checked_on),
   about: String(r.about), howToOrder: String(r.how_to_order), offer: String(r.offer), proof: String(r.proof),
   lookingFor: JSON.parse(String(r.looking_for)), orderBy: r.order_by as OrderWay, orderTo: String(r.order_to),
   links: JSON.parse(String(r.links)), logo: photoAddress(r.slug, r.logo),
@@ -45,11 +46,19 @@ async function read<T>(work: () => Promise<T>): Promise<T | null> {
   }
 }
 
+const everyLabel = `SELECT ${forLabel} FROM live_businesses ORDER BY ${newestFirst}`;
 /** All live businesses, newest first. */
-export const allLive = () =>
+export const allLive = () => read(async () => (await env.DB.prepare(everyLabel).all<Row>()).results.map(asLabel));
+
+/** The same, and the words that MAS connected in admin. For the pages with the search bar. */
+export const forSearch = () =>
   read(async () => {
-    const { results } = await env.DB.prepare(`SELECT ${forLabel} FROM live_businesses ORDER BY ${newestFirst}`).all<Row>();
-    return results.map(asLabel);
+    const [businesses, links] = await env.DB.batch([
+      env.DB.prepare(everyLabel),
+      env.DB.prepare(`SELECT w.words, w.category, COALESCE(l.slug, '') AS slug FROM word_links w LEFT JOIN live_businesses l USING (business_id)
+                      WHERE w.category <> '' OR l.slug IS NOT NULL ORDER BY w.created_at DESC LIMIT 500`),
+    ]);
+    return { businesses: (businesses.results as Row[]).map(asLabel), links: links.results as unknown as Link[] };
   });
 
 /** The address and the day of every live business, for the sitemap. */

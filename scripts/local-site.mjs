@@ -32,6 +32,7 @@ export function sql(text, ...values) {
   const folder = '.cloudflare/state/v3/d1/miniflare-D1DatabaseObject';
   const db = new DatabaseSync(`${folder}/${readdirSync(folder).find((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite')}`);
   try {
+    db.exec('PRAGMA busy_timeout = 3000'); // the website may be writing at this moment
     return db.prepare(text).all(...values);
   } finally {
     db.close();
@@ -75,13 +76,13 @@ export const photoFile = (name) => ['test-data/photos/', 'public/photos/'].map((
 
 export function removeMadeUp() {
   for (const { id } of sql(`SELECT id FROM businesses WHERE ${isMadeUp}`)) {
-    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
+    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests', 'word_links']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
     sql('DELETE FROM businesses WHERE id = ?', id);
   }
   sql("DELETE FROM intro_requests WHERE email LIKE '%@example.com'"); // example.com belongs to nobody, so these are made up too
   sql("DELETE FROM contacts WHERE email LIKE '%@example.com' OR whatsapp LIKE '+447700900%'");
   if (!sql('SELECT 1 FROM contacts LIMIT 1').length) sql("DELETE FROM sqlite_sequence WHERE name = 'contacts'"); // the next member is no. 1 again
-  for (const table of ['events', 'interests']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
+  for (const table of ['events', 'interests', 'needs', 'word_links']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
 }
 
 /** Sends one made-up business through the real founder form, with its photos. Gives back its number. */
@@ -99,7 +100,7 @@ async function sendOne(site, { photos, face, day, supports, featured, days, then
 }
 export const approve = (site, cookie, ref) => send(site, '/admin/do', { ref, ...allTicks, action: 'approve' }, cookie);
 
-/** The 10 businesses of the test website, sent but not approved yet. */
+/** The 11 businesses of the test website, sent but not approved yet. */
 export async function sendLiveOnes(site) {
   const refs = [];
   for (const [i, b] of liveBusinesses.entries()) {
@@ -170,6 +171,8 @@ export function loadVisitors() {
 
   const wishes = v.wishes.flatMap(([category, city, many], n) => Array.from({ length: many }, (_, i) => ({ category, city, visit: visit(n * 83 + i), day: day(n * 83 + i) })));
   sql(`INSERT INTO interests (created_at, category, city, visit) SELECT datetime('now', '-' || ${field('day')} || ' days'), ${fields(['category', 'city', 'visit'])} FROM json_each(?)`, JSON.stringify(wishes));
+  const needs = v.needs.flatMap(([words, city, many], n) => Array.from({ length: many }, (_, i) => ({ words, city, visit: visit(n * 71 + i), day: day(n * 71 + i) })));
+  sql(`INSERT INTO needs (created_at, words, city, visit) SELECT datetime('now', '-' || ${field('day')} || ' days'), ${fields(['words', 'city', 'visit'])} FROM json_each(?)`, JSON.stringify(needs));
   const oldestFirst = [...v.contacts].sort((a, b) => b.days - a.days);
   for (const c of oldestFirst)
     sql("INSERT INTO contacts (name, city, whatsapp, email, wants_updates, agreed_at, created_at) SELECT ?, ?, ?, ?, ?, d, d FROM (SELECT datetime(date('now', '+330 minutes', ?)) AS d)", c.name, c.city, c.whatsapp ?? '', c.email ?? '', c.updates ? 1 : 0, `-${c.days} days`);

@@ -34,6 +34,7 @@ export const texts = {
   why: { max: 400, onPage: true, lines: true },
   orderTo: { max: 300 },
   howToOrder: { max: 200, onPage: true, lines: true },
+  searchWords: { max: 200, onPage: true },
   offer: { max: 120, onPage: true },
   proof: { max: 90, onPage: true },
 } satisfies Record<string, Text>;
@@ -61,7 +62,7 @@ export const steps = [
   { title: 'About you', fields: ['founder', 'whatsapp', 'email', 'founderPhoto'] },
   { title: 'Your business', fields: ['name', 'line', 'category', 'city', 'region'] },
   { title: 'Tell people more', fields: ['sellsIn', 'stage', 'since', 'about', 'why'] },
-  { title: 'What you sell', fields: ['products', 'offer'] },
+  { title: 'What you sell', fields: ['products', 'searchWords', 'offer'] },
   { title: 'How people order', fields: ['orderBy', 'orderTo', 'howToOrder'] },
   { title: 'Photos', fields: ['photos', 'logo'] },
   { title: 'Your links', fields: linkKinds.map((l) => `link-${l.key}`) },
@@ -135,7 +136,7 @@ export interface Listing {
   founder: string; whatsapp: string; email: string; revenue: string;
   name: string; line: string; category: string; city: string; region: string;
   sellsIn: string; stage: string; since: number | null; about: string; why: string;
-  products: { name: string; price: string }[];
+  products: { name: string; price: string }[]; searchWords: string;
   orderBy: string; orderTo: string; howToOrder: string; offer: string;
   links: { name: string; url: string }[];
   lookingFor: string[]; proof: string; openToInvestors: boolean;
@@ -215,7 +216,7 @@ export function checkListing(raw: Record<string, unknown>) {
 
   const listing: Listing = {
     founder: t.founder, whatsapp, email: t.email, name: t.name, line: t.line, city: t.city, region: t.region,
-    since: t.since ? Number(t.since) : null, about: t.about, why: t.why, howToOrder: t.howToOrder, offer: t.offer, proof: t.proof,
+    since: t.since ? Number(t.since) : null, about: t.about, why: t.why, searchWords: t.searchWords, howToOrder: t.howToOrder, offer: t.offer, proof: t.proof,
     category: choose('category', categories.map((c) => c.name), 'Please choose what fits best. “Other” is fine too.'),
     sellsIn: choose('sellsIn', sellsIn, 'Please choose where you sell.'),
     stage: choose('stage', stages, 'Please choose your stage.'),

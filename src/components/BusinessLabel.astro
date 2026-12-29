@@ -3,6 +3,9 @@
 import Art from './Art.astro';
 import { categoryOf, labelColour } from '../data/categories';
 import { priceText, type Business } from '../data/businesses';
+import { cityName } from '../data/india';
+import { asFindable, placeOf } from '../data/search';
+import '../styles/search.css';
 
 interface Props {
   business: Business;
@@ -12,19 +15,16 @@ interface Props {
 }
 const { business: b, now, class: extra = '', style } = Astro.props;
 const category = categoryOf(b.category);
-// The words a visitor can find this business with
-const searchText = [b.name, b.founder, b.line, b.category, category.words, ...b.products.map((p) => p.name), b.city, b.region].join(' ').toLowerCase();
+const find = asFindable(b);
+// The strip at the end says if you can buy here. When somebody searches, src/scripts/search-bar.ts changes it.
+const { why } = placeOf(find, cityName(b.city), '');
 ---
 
 <a
   class:list={['lab', labelColour(b.name), extra]}
   style={style}
   href={`/b/${b.slug}`}
-  data-search={searchText}
-  data-city={b.city}
-  data-category={b.category}
-  data-stage={b.stage}
-  data-investors={b.openToInvestors ? 'yes' : 'no'}
+  data-find={JSON.stringify(find)}
 >
   <div class="in">
     <div class="edge"><span>{b.city}</span><span>{priceText(b)}</span></div>
@@ -33,5 +33,6 @@ const searchText = [b.name, b.founder, b.line, b.category, category.words, ...b.
     </div>
     <h3>{b.name}</h3>
     <p class="what">{b.line}</p>
+    <p class="why">{why}</p>
   </div>
 </a>
