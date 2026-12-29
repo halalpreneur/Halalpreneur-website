@@ -2,6 +2,7 @@
 // The first screen: the search bar on top, then our main line and the newest businesses.
 // With fewer than 4 businesses, a blank label invites the next founder.
 import SearchBar from '../SearchBar.astro';
+import RateAsk from '../RateAsk.astro';
 import BusinessLabel from '../BusinessLabel.astro';
 import OpenLabel from '../OpenLabel.astro';
 import type { Business } from '../../data/businesses';
@@ -17,6 +18,7 @@ const shown = businesses.slice(0, 4);
 ---
 
 <SearchBar links={links}><p class="hint-line" id="hint" aria-live="polite"></p></SearchBar>
+<RateAsk />
 <section class="wrap" aria-label="Welcome">
   <div class="hero" data-labels={shown.length}>
     <div class="lab red big deal">

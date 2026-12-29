@@ -33,6 +33,8 @@
 .sum{margin-top:12px}
 .sum b{font-weight:750}
 .results-head{display:flex;justify-content:space-between;align-items:end;gap:6px 30px;flex-wrap:wrap;margin-bottom:clamp(18px,2vw,28px)}
+.sort{display:flex;align-items:center;gap:10px;font-weight:650}
+.sort select{height:46px;padding:0 12px;border:0;border-radius:6px;background:var(--crm);color:var(--ink);font-weight:650}
 .part-title{font-size:clamp(28px,2.8vw,42px);margin:clamp(40px,5vw,64px) 0 18px}
 /* Until the search has sorted the labels we keep them hidden, so nothing jumps. After 2 seconds they show anyway. */
 @media(prefers-reduced-motion:no-preference){

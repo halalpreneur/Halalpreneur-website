@@ -1,0 +1,64 @@
+---
+// The rating link of a founder ( /rate/3f9a… ). The founder sends it to customers on WhatsApp after an order.
+// The end of the address is secret, and MAS can change it in admin.
+import Layout from '../../layouts/Layout.astro';
+import RateForm from '../../components/RateForm.astro';
+import Sorry from '../../components/Sorry.astro';
+import { isRateCode } from '../../data/rating';
+import { pageRules } from '../../server/live';
+import { businessOfLink } from '../../server/ratings';
+import '../../styles/pages.css';
+
+export const prerender = false;
+
+const code = Astro.params.code!;
+let works = true;
+const b = isRateCode(code) ? await businessOfLink(code).catch((error) => { console.error('A rating link could not be read.', error); works = false; return null; }) : null;
+pageRules(Astro.response, works);
+if (works && !b) Astro.response.status = 404;
+Astro.response.headers.set('Referrer-Policy', 'same-origin'); // other websites never see this address
+---
+
+<Layout title={`${b ? `How was ${b.name}?` : 'Rating'} | Halalpreneur`} description="Rate a Muslim business with 1 to 5 stars. No login." hideFromGoogle>
+  {!works ? <Sorry /> : (
+    <section class="wrap top-page alone">
+      <div class="lab pnk rate-ask" id="rate-page" data-slug={b?.slug} data-name={b?.name}><div class="in">
+        {b ? (
+          <>
+            <h1>How was {b.name}?</h1>
+            <p class="lead">Your honest rating helps the next customer, and it helps {b.founder.split(' ')[0]} get better. No login and no name.</p>
+            <RateForm slug={b.slug} code={code} />
+            <p class="lead" id="rated-already" hidden>You rated this business already. JazakAllahu khairan.</p>
+            <a class="btn line" href={`/b/${b.slug}`}>See the page of {b.name}</a>
+          </>
+        ) : (
+          <>
+            <h1>This rating link does not work any more</h1>
+            <p class="lead">Please ask the founder for the new one.</p>
+            <a class="btn ink" href="/explore">See all businesses</a>
+          </>
+        )}
+      </div></div>
+    </section>
+  )}
+</Layout>
+
+<script>
+  import { didRate, nowRated, ticketFor } from '../../scripts/orders';
+
+  const page = document.getElementById('rate-page');
+  const form = page?.querySelector('form');
+  if (page && form) {
+    const slug = page.dataset.slug!;
+    const ticket = ticketFor(slug, page.dataset.name!);
+    form.querySelector<HTMLInputElement>('[name=ticket]')!.value = ticket;
+    if (didRate(slug)) {
+      form.hidden = true;
+      document.getElementById('rated-already')!.hidden = false;
+    } else if (!ticket) {
+      form.querySelector('.btn')!.setAttribute('disabled', '');
+      form.querySelector('[role=alert]')!.textContent = 'Your browser blocks its memory, so I can’t take your rating here. Please open the link in another browser.';
+    }
+    page.addEventListener('sent', () => nowRated(slug));
+  }
+</script>

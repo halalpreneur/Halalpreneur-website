@@ -40,6 +40,14 @@
 .messages .is-done{background:var(--crm)}
 .done a{display:flex;align-items:center;min-height:44px}
 
+.admin .rated{color:var(--ink)}
+.careful{border:2px dashed var(--ink);border-radius:6px;padding:10px 14px;margin-bottom:16px}
+.rating-part{margin-top:24px}
+.rating-part .messages{margin:6px 0 24px}
+#rate-link p{margin-bottom:12px}
+#rate-link p a{display:inline-flex;align-items:center;min-height:44px;font-weight:750}
+#rate-link details{margin-top:18px}
+
 /* ---------- One business ---------- */
 .back{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
 .admin h1+.lead{margin-top:10px;overflow-wrap:anywhere}
@@ -142,8 +150,8 @@
 .data tbody th,.data td{border:0;padding:0;text-align:left}
 .data td{font-weight:700}
 .data td:before{content:attr(data-name);display:block;font-weight:500;font-size:15px}
-.admin-top{gap:4px 14px;font-size:16px}
-.admin-top .admin-home{font-size:23px}
+.admin-top{flex-wrap:wrap;gap:0 16px;font-size:16px;padding-bottom:8px}
+.admin-top .admin-home{font-size:23px;flex-basis:100%;margin:0}
 }
 
 /* ---------- Data: connect words that found nothing ---------- */

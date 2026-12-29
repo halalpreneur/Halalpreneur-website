@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import { rolldown } from 'rolldown'; // comes with Astro
-import { introRequests, liveBusinesses, reports, visitors, waitingFounders } from '../test-data/made-up.mjs';
+import { introRequests, liveBusinesses, ratings, reports, visitors, waitingFounders, waitingRatings } from '../test-data/made-up.mjs';
 
 export const adminKey = () => readFileSync('.dev.vars', 'utf8').match(/^ADMIN_KEY=(.*)$/m)[1].trim();
 
@@ -76,7 +76,7 @@ export const photoFile = (name) => ['test-data/photos/', 'public/photos/'].map((
 
 export function removeMadeUp() {
   for (const { id } of sql(`SELECT id FROM businesses WHERE ${isMadeUp}`)) {
-    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests', 'word_links']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
+    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests', 'word_links', 'ratings', 'rate_links']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
     sql('DELETE FROM businesses WHERE id = ?', id);
   }
   sql("DELETE FROM intro_requests WHERE email LIKE '%@example.com'"); // example.com belongs to nobody, so these are made up too
@@ -107,9 +107,19 @@ export async function sendLiveOnes(site) {
     const ref = await sendOne(site, b, i + 1);
     const { id } = sql('SELECT id FROM businesses WHERE ref = ?', ref)[0];
     sql("WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) INSERT INTO supports (business_id, browser_id) SELECT ?, 'made-up-' || i FROM n", b.supports, id);
+    addRatings(id, b.name);
     refs.push(ref);
   }
   return refs;
+}
+// Directly into the test database, because real ratings need 12 hours. Approve copies them to the public table.
+function addRatings(id, name) {
+  const { stars = [], words = [] } = ratings[name] ?? {};
+  const left = [...words]; // the newest ones have words
+  const all = stars.flatMap((many, i) => Array.from({ length: many }, () => 5 - i));
+  for (const [star] of words) all.splice(all.indexOf(star), 1);
+  [...left, ...all.map((star) => [star, ''])].forEach(([star, text], i) =>
+    sql("INSERT INTO ratings (business_id, ticket, came_by, stars, words, status, started_at, rated_at) VALUES (?, ?, 'order', ?, ?, 'shown', datetime('now', ?), datetime('now', ?))", id, `made-up-${i}`, star, text, `-${i * 2 + 6} days`, `-${i * 2 + 2} days`));
 }
 /** Taps Approve in admin, like MAS. Then it puts the day of the check back, so the order is always the same. */
 export async function approveLiveOne(site, cookie, ref, i) {
@@ -142,6 +152,10 @@ export async function loadWaitingOnes(site, cookie) {
 /** A report and an investor request, sent through the real forms. */
 export async function loadMessages(site) {
   for (const report of reports) await sendJson(site, '/api/report', { ...report, seconds: 60 });
+  const [rahman] = sql("SELECT business_id AS id FROM live_businesses WHERE slug = 'rahman-woodcraft'");
+  if (rahman) waitingRatings.forEach(({ stars, words, order }, i) =>
+    sql("INSERT INTO ratings (business_id, ticket, came_by, stars, words, started_at, rated_at) VALUES (?, ?, ?, ?, ?, datetime('now', ?), datetime('now', ?))",
+      rahman.id, `made-up-${i}`, order ? 'order' : 'link', stars, words, `-${(order ?? 0) + 2} hours`, '-2 hours'));
   for (const request of introRequests) await sendJson(site, '/api/intro', { ...request, agree: 'yes', seconds: 60 });
 }
 

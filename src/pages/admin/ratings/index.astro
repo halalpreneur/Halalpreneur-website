@@ -1,0 +1,56 @@
+---
+// Ratings ( /admin/ratings ): MAS reads every rating before it shows on the website.
+import Admin from '../../../layouts/Admin.astro';
+import Stars from '../../../components/Stars.astro';
+import { daysAgo } from '../../../data/days';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+import { readRatings, type Check } from '../../../server/ratings-admin';
+import '../../../styles/rating.css';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+const { waiting, decided } = await readRatings();
+
+const after = (hours: number) => (hours < 48 ? `${hours} hours` : `${Math.round(hours / 24)} days`);
+const cameBy = (r: Check) =>
+  r.came_by === 'order' ? `Tapped the order button ${after(r.hours)} before.`
+    : `Used the founder’s link.${r.hours ? ` Tapped the order button ${after(r.hours)} before.` : ' Never tapped the order button on this phone.'}`;
+const many = (r: Check) => r.same_day >= 4; // this is a hint for MAS, not proof
+const parts = [
+  { title: 'Waiting for you', items: waiting },
+  { title: 'Decided', items: decided },
+];
+---
+
+<Admin title={waiting.length ? `(${waiting.length}) Ratings | Admin` : 'Ratings | Admin'} mas>
+  <h1>Ratings</h1>
+  <p class="lead">Show every honest rating, also the bad ones. Say no only to fakes, insults and private details. If a founder asks you to remove a bad one, the answer is no.</p>
+  {!waiting.length && <p class="lead empty">Alhamdulillah, all done. Nothing is waiting.</p>}
+  {parts.map((part) => part.items.length > 0 && (
+    <details class="rating-part" open={part.items === waiting}>
+      <summary>{part.title}</summary>
+      <div class="messages">
+      {part.items.map((r) => (
+        <article class="sheet private-part"><div class="in">
+          <p class="state"><b class:list={['status', { waiting: '', shown: 'approved', hidden: 'rejected' }[r.status]]}>{{ waiting: 'New', shown: 'On the website', hidden: 'Not shown' }[r.status]}</b><span>{daysAgo(r.rated_at)}</span></p>
+          <dl class="all">
+            <dt>Business</dt><dd><a href={`/admin/${r.ref}`}>{r.business}</a></dd>
+            <dt>Rating</dt><dd><span class="rated"><Stars rated={{ count: 1, sum: r.stars }} />{r.stars} of 5</span></dd>
+            <dt>Words</dt><dd>{r.words || 'None'}</dd>
+            <dt>How it came</dt><dd>{cameBy(r)}</dd>
+          </dl>
+          {many(r) && r.status === 'waiting' && <p class="careful"><b>Look twice:</b> {r.same_day} ratings for {r.business} came within one day of this one.</p>}
+          <form method="post" action="/admin/ratings/do" class="row">
+            <input type="hidden" name="id" value={r.id} />
+            {r.status !== 'shown' && <button class="btn ink" name="action" value="show">Show it</button>}
+            {r.words && <button class="btn line" name="action" value="stars">Only the stars, delete the words</button>}
+            {r.status !== 'hidden' && <button class="btn line" name="action" value="hide">{r.status === 'shown' ? 'Take it off' : 'Do not show'}</button>}
+          </form>
+        </div></article>
+      ))}
+      </div>
+    </details>
+  ))}
+</Admin>

@@ -15,7 +15,12 @@ export async function readPages(finished) {
     const sets = await readPublicPages(site, cookie, finished);
     const data = await readDataPages(site, cookie); // now, because all 11 businesses are still there
     removeMadeUp();
-    return { sets, admin: { ...data.pages, ...(await readAdminPages(site, cookie)) }, contactsFile: data.contactsFile };
+    const admin = await readAdminPages(site, cookie);
+    // The rating link of Rahman Woodcraft, the live business in admin
+    const code = sql("SELECT code FROM rate_links JOIN live_businesses USING (business_id) WHERE slug = 'rahman-woodcraft'")[0].code;
+    const rate = await fetch(`${site}/rate/${code}`).then((r) => r.text());
+    for (const set of Object.values(sets)) set['/rate/example'] = rate;
+    return { sets, admin: { ...data.pages, ...admin }, contactsFile: data.contactsFile };
   } finally {
     removeMadeUp();
     stop();
@@ -83,6 +88,7 @@ async function readAdminPages(site, cookie) {
     for (const row of rows)
       JSON.parse(row.photos).forEach((name, i) => (html = html.replaceAll(new RegExp(`/admin/photo/${name}-(big|small)`, 'g'), `/photos/${waitingFounders[refs.indexOf(row.ref)].photos[i]}`)));
     html = html.replaceAll(site, 'https://example.com').replaceAll(encodeURIComponent(site), encodeURIComponent('https://example.com'));
+    html = html.replaceAll(/(\/|%2F)rate(\/|%2F)[\da-f]{12}/g, '$1rate$2example'); // one rating page is enough for the preview
     if (html.includes(adminKey())) throw new Error('The admin key is in a page!');
     pages[address] = html;
   };
@@ -90,6 +96,7 @@ async function readAdminPages(site, cookie) {
   await keep('/admin/login', '/admin', '');
   for (const status of ['new', 'needs a fix', 'approved', 'rejected', 'removed', 'all']) await keep(`/admin/show/${status.replaceAll(' ', '-')}`, `/admin?show=${status}`);
   await keep('/admin/messages', '/admin/messages');
+  await keep('/admin/ratings', '/admin/ratings');
   for (const { ref, status } of rows) {
     await keep(`/admin/${ref}`, `/admin/${ref}`);
     await keep(`/admin/${ref}/edit`, `/admin/${ref}/edit`);

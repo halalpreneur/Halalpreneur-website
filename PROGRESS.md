@@ -19,6 +19,8 @@
 
 - Step 8: finding a business is easy now. One search bar ("What do you need?" and "City") is the first thing on Home and Explore. It understands spelling mistakes, Hinglish and other words for the same thing. Results come in this order: in the city, delivers there or works online, close matches. Every label says why it is shown. When nothing fits, one tap tells us what is needed. Admin → Data connects words that found nothing with a business or category. Stage and "Open to investors" are filters on the investors page. `npm run test:search` proves it.
 
+- Step 9: ratings and "Sort by". People who tapped the order button (12 hours later), or who open the founder's rating link, give 1 to 5 stars and one short line. MAS reads each one in Admin → Ratings before it shows. Labels show the stars and the number, or "New". Explore sorts by best match, highest rated, newest and lowest price. `npm run test:ratings` proves it, also with a cheat who skips the pages.
+
 ## ➡️ Next
 
 - Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
@@ -45,7 +47,7 @@ The database tables make themselves at the first visit.
 
 - The preview link has no server. Forms, support, order buttons and admin only pretend there, and say so.
 - The email needs MAS's Resend key. Until then the email is kept as a preview.
-- MAS gets no email for a report or an investor request. He sees "new messages" at the top of admin.
+- MAS gets no email for a report, an investor request or a new rating. He sees them at the top of admin.
 - Updates to members are not sent by the website. MAS downloads the contacts and writes to them himself.
 - Publishing on the real Cloudflare is not tried yet, because there is no account. The build and a "dry run" of the publish work.
 
@@ -67,7 +69,7 @@ The database tables make themselves at the first visit.
 | `migrations` | The database tables. Never change an old file, add a new one |
 | `src/art` | The drawings (cake, pot, scissors...) |
 | `public` | Photos, fonts and app icons, sent to the visitor as they are |
-| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` `test-people.mjs`, `test-search.mjs` and `test-live.mjs` test everything, `test-all.mjs` runs them all. `make-icons.mjs` draws the app icons and the link preview picture. `samples.mjs` loads or removes the made-up businesses |
+| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` `test-people.mjs`, `test-search.mjs`, `test-ratings.mjs` and `test-live.mjs` test everything, `test-all.mjs` runs them all. `make-icons.mjs` draws the app icons and the link preview picture. `samples.mjs` loads or removes the made-up businesses |
 | `test-data` | The made-up businesses, their photos, and the made-up numbers for the Data page (`visitors` in `made-up.mjs`). The website itself never uses this folder |
 | `design`, `my-content` | The finished design and MAS's own words. Not part of the website |
 
@@ -75,7 +77,7 @@ The database tables make themselves at the first visit.
 
 - Start again with one command: `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
 - **Made-up businesses:** `npm run samples` loads them, `npm run samples:remove` takes them out. They go in through the real form and the real Approve button. The tests and the preview remove them at the end, so load them again after.
-- **Tests: `npm test`** runs all of them in under a minute, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:website`, `test:form`, `test:admin`, `test:people` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
+- **Tests: `npm test`** runs all of them in under a minute, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:website`, `test:form`, `test:admin`, `test:people`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
 - Update the preview: publish `preview/halalpreneur.html` as `index.html` to artifact slug `11391460-da0a-464f-9a33-85ad0c3c0771`.
 - The preview may offer files (capability `downloads`), so the card and the contacts CSV can really be saved there. "New visitor" in the bar forgets the member card, so the invite comes again.
 - **Search:** all thinking is in `src/data/search.ts` (`makeSearch` → near, reach, close, rest), and it runs on the phone. Words are in `src/data/words.ts`: to teach it a new word, add it there and add a line in `scripts/test-search.mjs`. Try one search: `npm run test:search -- "byriani" Indore`. Cities are in `src/data/india.ts`.
@@ -83,6 +85,11 @@ The database tables make themselves at the first visit.
 - A search counts as "found nothing" also when there were only close matches. So admin sees what is really missing.
 - "Tell us what you need" (`NeedBox.astro`) → `/api/need` → table `needs`. MAS's connections are in `word_links`, and Home and Explore read them with `forSearch()` in `live.ts`.
 - The founder's search words (`search_words`) are a PUBLIC answer.
+- **Ratings:** all rules are in `src/data/rating.ts`: 12 hours, 120 letters, and `score()` for "Highest rated" (every business starts with 5 pretend ratings of 3.5, only for the order). `src/scripts/orders.ts` remembers the orders on the phone (`localStorage` "orders"), with another random number (ticket) for each business. `RateAsk.astro` asks, `RateForm.astro` is the form, `/rate/[code]` is the founder's link.
+- Table `ratings` is private. A line starts at the order tap and gets its stars later. `src/server/ratings.ts` only writes, `src/server/ratings-admin.ts` is only for admin. Only `ratingsToLive()` copies the approved ones to `live_businesses`. Never connect a ticket with a visit number.
+- The code of a rating link is in `rate_links`. It is secret: never on a public page (`test:website` checks it).
+- "Next day" in the preview bar pretends that one day went by, so the website asks for the rating.
+- "Sort by" is `sorts` and `sorted()` in `src/data/search.ts`. It never brings in a business that does not fit the search.
 - **Counting:** `count()` in `src/scripts/visit.ts` → `/api/count` → table `events`. The visit number is new after 30 quiet minutes. A contact is saved without a visit number and with the day only, so nobody can connect the two. Keep it like this.
 - `src/server/count.ts` only writes, `src/server/data.ts` only reads and is only for admin. The test checks this.
 - The invite: other parts call `askInvite()` (`src/scripts/invite.ts`). `Invite.astro` itself decides if it may show (once in a visit, never for a member). One `<Invite />` on a page, not more.

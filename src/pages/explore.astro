@@ -7,8 +7,10 @@ import NeedBox from '../components/NeedBox.astro';
 import OpenLabel from '../components/OpenLabel.astro';
 import SearchBar from '../components/SearchBar.astro';
 import Invite from '../components/Invite.astro';
+import RateAsk from '../components/RateAsk.astro';
 import Sorry from '../components/Sorry.astro';
 import { categories } from '../data/categories';
+import { sorts } from '../data/search';
 import { forSearch, pageRules } from '../server/live';
 import '../styles/pages.css';
 import '../styles/search.css';
@@ -28,6 +30,7 @@ const total = businesses.length;
   {!live && <Sorry />}
   {live && <>
     <SearchBar links={live.links} />
+    <RateAsk />
     <section class="wrap page" id="explore" data-total={total}>
       <div class="results-head">
         <div>
@@ -36,7 +39,10 @@ const total = businesses.length;
             {total === 0 && 'We are opening now, so there is nothing to buy yet. Every founder is checked by hand, and the first ones appear here soon.'}
           </p>
         </div>
-        <button class="text" id="clear" hidden>Show everything</button>
+        <div class="row">
+          <button class="text" id="clear" hidden>Show everything</button>
+          <label class="sort" id="sort" hidden>Sort by <select id="sort-by"><option value="">Best match</option>{Object.entries(sorts).map(([key, name]) => <option value={key}>{name}</option>)}</select></label>
+        </div>
       </div>
       {total >= 5 && (
         <div class="chips" id="chips" role="group" aria-label="Category">
@@ -67,6 +73,7 @@ const total = businesses.length;
 
 <script>
   import { categoryOf } from '../data/categories';
+  import { isSort, sorted, type Sort } from '../data/search';
   import { askInvite } from '../scripts/invite';
   import { inWords, searchBar, type Result } from '../scripts/search-bar';
   import { count } from '../scripts/visit';
@@ -78,12 +85,14 @@ const total = businesses.length;
     const open = page.querySelector<HTMLElement>('#results .open')!; // "Your business here"
     const chips = [...page.querySelectorAll<HTMLElement>('[data-chip]')];
     const bar = searchBar(labels, () => { asked = true; change(); });
+    const sort = byId('sort-by') as HTMLSelectElement;
     let category = '';
     let asked = !!location.search; // did this visitor ask for something? The saved city alone is not a question
 
     // 1. Read the search from the address
     const address = new URLSearchParams(location.search);
     bar.start(address);
+    if (isSort(address.get('sort'))) sort.value = address.get('sort')!;
     if (!bar.text.value) category = address.get('category') ?? '';
 
     // 2. Put every label in its place
@@ -92,13 +101,16 @@ const total = businesses.length;
       const result = bar.ask(category);
       const { near, reach, close, rest, city, everything, repaired } = result;
       const words = bar.text.value.trim();
-      const fits = [...near, ...reach];
+      // "Best match" = in the city first. Any other choice sorts everything you can order, near or far.
+      const by = sort.value as Sort | '';
+      const fits = sorted([...near, ...reach], by);
 
       byId('results').replaceChildren(...fits.map(bar.label));
       if (everything) byId('results').append(open);
 
       // Close matches. Nothing at all? Then what you can buy from here anyway, so the page is never empty.
-      const more = everything ? rest : close.length ? close.slice(0, 6) : fits.length ? [] : rest.slice(0, 3);
+      const more = sorted(everything ? rest : close.length ? close.slice(0, 6) : fits.length ? [] : rest.slice(0, 3), by);
+      byId('sort').hidden = fits.length < 2 && more.length < 2;
       byId('more-labels').replaceChildren(...more.map(bar.label));
       byId('more').hidden = !more.length;
       byId('more-title').textContent = everything ? 'Only in other cities' : close.length ? 'Close matches' : 'While you are here';
@@ -134,7 +146,7 @@ const total = businesses.length;
     // 3. Keep the search in the address
     function keep() {
       const next = new URLSearchParams();
-      for (const [name, value] of Object.entries({ q: bar.text.value.trim(), city: bar.city.value, category })) if (value) next.set(name, value);
+      for (const [name, value] of Object.entries({ q: bar.text.value.trim(), city: bar.city.value, category, sort: sort.value })) if (value) next.set(name, value);
       history.replaceState(null, '', next.size ? `/explore?${next}` : '/explore');
     }
 
@@ -174,6 +186,7 @@ const total = businesses.length;
         asked = true;
         change();
       });
+    sort.addEventListener('change', () => { show(); keep(); }); // the same search in another order, so we do not count it again
     byId('clear').addEventListener('click', () => {
       bar.text.value = category = '';
       bar.allCities();
