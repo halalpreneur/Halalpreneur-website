@@ -114,3 +114,7 @@ details p{padding:0 0 20px}
 .order{justify-items:stretch}
 .orderbar{display:block;position:sticky;bottom:0;z-index:10;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--deep)}
 }
+
+/* ---------- Explore without a business, and the page of the member card ---------- */
+.wish-title{margin:clamp(48px,6vw,80px) 0 22px}
+.page .invite{margin-top:clamp(28px,4vw,44px)}

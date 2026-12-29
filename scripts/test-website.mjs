@@ -3,7 +3,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { liveBusinesses, waitingFounders } from '../test-data/made-up.mjs';
-import { approve, browserTool, load, loadLiveOnes, loadMessages, loadWaitingOnes, logIn, removeMadeUp, send, sendJson, sql, startSite } from './local-site.mjs';
+import { approve, browserTool, load, loadLiveOnes, loadMessages, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendJson, sql, startSite } from './local-site.mjs';
 
 let bad = 0;
 const check = (name, ok, more = '') => {
@@ -54,6 +54,7 @@ for (const path of ['/b/nothing-here', '/b/HP-234567', "/b/x'%20OR%201=1", '/b/%
 title('All 10 made-up businesses');
 const refs = await loadLiveOnes(site, cookie);
 await loadMessages(site);
+loadVisitors();
 const live = sql('SELECT * FROM live_businesses');
 const slugs = live.map((b) => b.slug);
 check('11 live businesses', slugs.length === 11, slugs);
@@ -199,13 +200,15 @@ for (const b of rows) {
 for (const n of sql('SELECT note FROM admin_notes')) secret('note', n.note);
 for (const r of sql('SELECT message FROM reports')) secret('report', r.message);
 for (const r of sql('SELECT * FROM intro_requests')) for (const key of ['name', 'email', 'linkedin', 'note']) secret(`investor ${key}`, r[key]);
+for (const c of sql('SELECT * FROM contacts')) for (const key of ['name', 'whatsapp', 'email']) secret(`contact ${key}`, c[key].replace('+', ''));
+for (const e of sql("SELECT DISTINCT visit FROM events WHERE visit NOT LIKE 'made-up%'")) secret('visit number', e.visit);
 for (const s of sql("SELECT browser_id FROM supports WHERE browser_id NOT LIKE 'made-up%'")) secret('browser number', s.browser_id);
 for (const name of readFileSync('.dev.vars', 'utf8').matchAll(/^\w+=(.+)$/gm)) secret('setting', name[1].trim());
 // Some made-up founders use one number for both. That number is public then.
 for (const b of live) secrets.delete(b.order_to.replace(/\D/g, ''));
 // 2. Open every public address like a stranger, and follow every link. Look at the whole source, and at the headers.
 const seen = new Map();
-const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
+const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/member', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/api/count', '/api/interest', '/api/member', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
 while (todo.length) {
   const path = todo.pop();
   if (seen.has(path)) continue;
@@ -225,7 +228,7 @@ const columns = sql("SELECT name FROM pragma_table_info('live_businesses')").map
 check('the public table has no place for a private answer', !columns.some((c) => /private|ref|note|to_founder|agreed|send_id/.test(c)), columns);
 // 3. The code: public pages may not even use the private reader
 const code = readdirSync('src', { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(astro|ts)$/.test(f.name)).map((f) => `${f.parentPath}/${f.name}`);
-const wrong = code.filter((f) => !/\/admin\/|server\/(businesses|messages)\.ts|layouts\/Admin/.test(f) && /server\/(businesses|messages)'/.test(readFileSync(f, 'utf8')));
+const wrong = code.filter((f) => !/\/admin\/|server\/(businesses|messages|data)\.ts|layouts\/Admin/.test(f) && /server\/(businesses|messages|data)'/.test(readFileSync(f, 'utf8')));
 check('only admin uses the private readers', !wrong.length, wrong);
 
 title('The database does not answer');
@@ -261,7 +264,7 @@ console.error = quiet;
 
 await browser.close();
 removeMadeUp();
-check('remove takes all made-up businesses out', count('businesses') === 0 && count('live_businesses') === 0 && count('supports') === 0);
+check('remove takes all made-up businesses out', count('businesses') === 0 && count('live_businesses') === 0 && ['supports', 'contacts', 'events', 'interests'].every((table) => count(table) === 0));
 stop();
 
 title('The live website');

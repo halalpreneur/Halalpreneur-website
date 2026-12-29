@@ -1,6 +1,6 @@
 // Takes the real pages out of the test website, filled with made-up businesses, for the preview link.
 import { waitingFounders, liveBusinesses } from '../test-data/made-up.mjs';
-import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
+import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
 
 export const words = 'WORDS-FROM-THE-FORM'; // the preview puts in what MAS ticked and wrote
 
@@ -13,8 +13,9 @@ export async function readPages(finished) {
   try {
     const cookie = await logIn(site);
     const sets = await readPublicPages(site, cookie, finished);
+    const data = await readDataPages(site, cookie); // now, because all 10 businesses are still there
     removeMadeUp();
-    return { sets, admin: await readAdminPages(site, cookie) };
+    return { sets, admin: { ...data.pages, ...(await readAdminPages(site, cookie)) }, contactsFile: data.contactsFile };
   } finally {
     removeMadeUp();
     stop();
@@ -58,6 +59,16 @@ async function readPublicPages(site, cookie, finished) {
     sql('ALTER TABLE live_businesses_away RENAME TO live_businesses');
   }
   return sets;
+}
+
+// The page Data, for 7 days, 30 days and since the start, with the made-up visitors
+async function readDataPages(site, cookie) {
+  loadVisitors();
+  const get = (path) => fetch(site + path, { headers: { cookie } }).then((r) => r.text());
+  const pages = {};
+  // These businesses have no admin page in the preview, so their names are only text here
+  for (const days of [7, 30, 0]) pages[`/admin/data/${days}`] = (await get(`/admin/data?days=${days}`)).replace(/<a href="\/admin\/HP-[^>]*>([^<]*)<\/a>/g, '$1');
+  return { pages, contactsFile: await get('/admin/data/contacts.csv') };
 }
 
 // It also taps the buttons and keeps the page that comes after, so the preview can show it.

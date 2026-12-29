@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import { rolldown } from 'rolldown'; // comes with Astro
-import { introRequests, liveBusinesses, reports, waitingFounders } from '../test-data/made-up.mjs';
+import { introRequests, liveBusinesses, reports, visitors, waitingFounders } from '../test-data/made-up.mjs';
 
 export const adminKey = () => readFileSync('.dev.vars', 'utf8').match(/^ADMIN_KEY=(.*)$/m)[1].trim();
 
@@ -73,6 +73,9 @@ export function removeMadeUp() {
     sql('DELETE FROM businesses WHERE id = ?', id);
   }
   sql("DELETE FROM intro_requests WHERE email LIKE '%@example.com'"); // example.com belongs to nobody, so these are made up too
+  sql("DELETE FROM contacts WHERE email LIKE '%@example.com' OR whatsapp LIKE '+447700900%'");
+  if (!sql('SELECT 1 FROM contacts LIMIT 1').length) sql("DELETE FROM sqlite_sequence WHERE name = 'contacts'"); // the next member is no. 1 again
+  for (const table of ['events', 'interests']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
 }
 
 /** Sends one made-up business through the real founder form, with its photos. Gives back its number. */
@@ -133,4 +136,35 @@ export async function loadWaitingOnes(site, cookie) {
 export async function loadMessages(site) {
   for (const report of reports) await sendJson(site, '/api/report', { ...report, seconds: 60 });
   for (const request of introRequests) await sendJson(site, '/api/intro', { ...request, agree: 'yes', seconds: 60 });
+}
+
+/** The made-up visitors for the page Data. They go directly into the test database, because nobody can visit the website 45 days ago. */
+export function loadVisitors() {
+  const v = visitors;
+  const visit = (i) => `made-up-${i % v.visits}`;
+  const day = (i) => ((i % v.visits) * 17) % 45; // every visit happens on one of the last 45 days
+  const events = [];
+  const add = (kind, many, more = {}, start = 0) => {
+    for (let i = start; i < start + many; i++) events.push({ kind, visit: visit(i), day: day(i), business: null, detail: '', results: null, category: '', city: '', ...more });
+  };
+  add('page', v.visits, { detail: '/' });
+  add('invite-seen', v.inviteSeen);
+  add('invite-opened', v.inviteOpened);
+  add('share', v.cardsShared, { detail: 'card' });
+  const ids = Object.fromEntries(sql('SELECT business_id, name FROM live_businesses').map((b) => [b.name, b.business_id]));
+  Object.entries(v.businesses).forEach(([name, [opened, orders, shares]], n) => {
+    if (!ids[name]) return; // some tests load only a few businesses
+    for (const [kind, many] of [['page', opened], ['order', orders], ['share', shares]]) add(kind, many, { business: ids[name], detail: kind === 'page' ? '/b' : '' }, n * 131);
+  });
+  v.searches.forEach(([detail, category, city, results, many], n) => add('search', many, { detail, category, city, results }, n * 97));
+  for (const c of v.contacts) events.push({ kind: 'contact', visit: '', day: c.days, business: null, detail: c.email ? 'email' : 'whatsapp', results: null, category: '', city: '' });
+  const field = (name) => `json_extract(value, '$.${name}')`;
+  const fields = (names) => names.map(field).join(', ');
+  sql(`INSERT INTO events (created_at, kind, visit, business_id, detail, results, category, city) SELECT datetime('now', '-' || ${field('day')} || ' days'), ${fields(['kind', 'visit', 'business', 'detail', 'results', 'category', 'city'])} FROM json_each(?)`, JSON.stringify(events));
+
+  const wishes = v.wishes.flatMap(([category, city, many], n) => Array.from({ length: many }, (_, i) => ({ category, city, visit: visit(n * 83 + i), day: day(n * 83 + i) })));
+  sql(`INSERT INTO interests (created_at, category, city, visit) SELECT datetime('now', '-' || ${field('day')} || ' days'), ${fields(['category', 'city', 'visit'])} FROM json_each(?)`, JSON.stringify(wishes));
+  const oldestFirst = [...v.contacts].sort((a, b) => b.days - a.days);
+  for (const c of oldestFirst)
+    sql("INSERT INTO contacts (name, city, whatsapp, email, wants_updates, agreed_at, created_at) SELECT ?, ?, ?, ?, ?, d, d FROM (SELECT datetime(date('now', '+330 minutes', ?)) AS d)", c.name, c.city, c.whatsapp ?? '', c.email ?? '', c.updates ? 1 : 0, `-${c.days} days`);
 }

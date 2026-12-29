@@ -6,6 +6,8 @@ import BusinessLabel from '../components/BusinessLabel.astro';
 import OpenLabel from '../components/OpenLabel.astro';
 import ShareButton from '../components/ShareButton.astro';
 import Art from '../components/Art.astro';
+import Wishes from '../components/Wishes.astro';
+import Invite from '../components/Invite.astro';
 import Sorry from '../components/Sorry.astro';
 import { categories } from '../data/categories';
 import { allLive, pageRules } from '../server/live';
@@ -32,6 +34,9 @@ const few = total < 5; // with only a few businesses, filters would be silly
           here soon.
         </p>
         <div class="grid first"><OpenLabel title="Be the first founder here" /></div>
+        <h2 class="wish-title">What are you looking for?</h2>
+        <Wishes />
+        <Invite />
       </>
     ) : (
       <>
@@ -71,13 +76,16 @@ const few = total < 5; // with only a few businesses, filters would be silly
           <div class="in nothing">
             <div class="nothing-art"><Art name="matchbox" /></div>
             <h2>No one here yet</h2>
-            <p>We have not found a Muslim business for <b id="wanted"></b>. Do you know one? Send them our page for founders.</p>
+            <p>We have not found a Muslim business for <b id="wanted"></b>. Tap what you are looking for, and we know which founders to invite next.</p>
+            <Wishes />
+            <p>Do you know a founder? Send them our page.</p>
             <div class="row">
               <ShareButton path="/list" text="Assalamu alaikum, you can list your business free on Halalpreneur:">Tell a founder</ShareButton>
               <button class="btn line" id="show-all">Show all businesses</button>
             </div>
           </div>
         </div>
+        <Invite />
       </>
     )}
   </section>}
@@ -85,6 +93,8 @@ const few = total < 5; // with only a few businesses, filters would be silly
 
 <script>
   import { fitsWords } from '../scripts/search';
+  import { askInvite } from '../scripts/invite';
+  import { count } from '../scripts/visit';
 
   const page = document.getElementById('explore');
   const form = page?.querySelector('form');
@@ -148,24 +158,45 @@ const few = total < 5; // with only a few businesses, filters would be silly
       history.replaceState(null, '', next.size ? `/explore?${next}` : '/explore');
     }
 
-    form.addEventListener('input', show);
+    // 4. Count the search, when the visitor stops for 2 seconds or leaves. "cak" is not a search, "cake" is.
+    let last = '';
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    function settle() {
+      clearTimeout(waiting);
+      const words = text.value.trim();
+      const results = labels.filter((label) => !label.hidden).length;
+      const search = { words, category, city: city.value, results };
+      if (JSON.stringify(search) === last) return;
+      last = JSON.stringify(search);
+      if (!words && !category && !city.value) return; // everything is open, that is not a search
+      if (words || !results) count('search', search);
+      if (results) askInvite({ city: city.value });
+    }
+    const change = () => {
+      show();
+      clearTimeout(waiting);
+      waiting = setTimeout(settle, 2000);
+    };
+    addEventListener('pagehide', () => waiting && settle());
+
+    form.addEventListener('input', change);
     form.addEventListener('submit', (event) => event.preventDefault());
     investors.addEventListener('click', () => {
       investors.setAttribute('aria-pressed', String(investors.getAttribute('aria-pressed') !== 'true'));
-      show();
+      change();
     });
     for (const chip of chips)
       chip.addEventListener('click', () => {
         category = chip.dataset.chip!;
-        show();
+        change();
       });
     const clearAll = () => {
       text.value = city.value = stage.value = category = '';
       investors.setAttribute('aria-pressed', 'false');
-      show();
+      change();
     };
     byId('clear').addEventListener('click', clearAll);
     byId('show-all').addEventListener('click', clearAll);
-    show();
+    change();
   }
 </script>

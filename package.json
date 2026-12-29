@@ -12,6 +12,7 @@
     "preview:file": "node --no-warnings scripts/make-preview.mjs",
     "check": "node --no-warnings scripts/check-links.mjs",
     "test:form": "node --no-warnings scripts/test-form.mjs",
+    "test:people": "node --no-warnings scripts/test-people.mjs",
     "test:admin": "node --no-warnings scripts/test-admin.mjs",
     "test:website": "node --no-warnings scripts/test-website.mjs",
     "samples": "node --no-warnings scripts/samples.mjs",

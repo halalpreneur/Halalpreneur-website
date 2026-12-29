@@ -126,8 +126,8 @@ export const readPrice = (text: string) =>
   /^[\d,]+$/.test(text) && /\d/.test(text) ? '₹' + Number(text.replaceAll(',', '')).toLocaleString('en-IN') : text;
 
 // 10 to 13 digits together look like a phone number. A 14-digit food licence number is fine.
-const hasPhone = (text: string) => /(?<![\d,.])(?:\+?\d[\s-]?){9,12}\d(?![\d,])/.test(text);
-const hasEmail = (text: string) => /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(text);
+export const hasPhone = (text: string) => /(?<![\d,.])(?:\+?\d[\s-]?){9,12}\d(?![\d,])/.test(text);
+export const hasEmail = (text: string) => /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(text);
 
 export const isEmail = (text: string) => /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>".]{2,}$/.test(text);
 

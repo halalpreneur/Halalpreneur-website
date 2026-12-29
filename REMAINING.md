@@ -33,6 +33,11 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **The words after an investor sends the request:** "I look at your LinkedIn page first, then I write to you by email." Is that right?
 - [ ] **"Feature it" in admin:** a featured business comes first in "Meet the people" and gets the big story on Home. Do you like it like this?
 
+- [ ] **Founding members:** the first 500 people get "Founding member" on their card. The numbers start at 1 when we go online. Want number 1 for yourself? Then be the first to fill the invite
+- [ ] **The words of the invite:** "Want to know when we add this in your city?" and "As a thank you, you get your own member card today." Are these your words? Look at Home in the preview, tap a category
+- [ ] **Writing to members:** the website does not send updates by itself. Admin → Data → Download all as CSV, then you write to the people with "Wants updates: yes". How often do you want to write to them?
+- [ ] **The member card** shows @halal_preneur1. When you have your own web address, tell me, and I put it there too
+
 ## 📸 Photos
 
 - [ ] For founders and For investors use photos from the design. Later, photos of real founders (with their permission) will feel more like yours
@@ -47,7 +52,6 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 
 ## 🔨 Not for you: Claude does these in the next steps
 
-- "What are you looking for?", the invite and the member card: step 6
 - Link previews for WhatsApp and Instagram, "Add to my phone": step 7
 
 ## ✅ Done
@@ -55,3 +59,4 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [x] Founder form and email to you (step 3, by Claude)
 - [x] Admin page (step 4, by Claude)
 - [x] The website reads from the database, support, report and investor request work (step 5, by Claude)
+- [x] "What are you looking for?", the invite, the member card and the Data page (step 6, by Claude)

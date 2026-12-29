@@ -1,0 +1,18 @@
+---
+// The member card ( /member ). It shows the card that is saved on this phone, or the form to get one.
+// Friends who see a card in a Story find their own here.
+import Layout from '../layouts/Layout.astro';
+import Invite from '../components/Invite.astro';
+import '../styles/pages.css';
+---
+
+<Layout title="Your member card | Halalpreneur" description="Get your own numbered Halalpreneur member card and share it on your Story.">
+  <section class="wrap page">
+    <h1>Every match counts</h1>
+    <p class="lead intro">
+      One match is small. Many matches give light. Your member card has your own number, and it is free. Anyone who wants
+      to support Muslim businesses can have one.
+    </p>
+    <Invite open />
+  </section>
+</Layout>

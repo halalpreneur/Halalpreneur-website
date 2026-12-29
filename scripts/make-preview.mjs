@@ -22,7 +22,7 @@ const keepOnce = (css) => (styles.includes(css) ? styles.indexOf(css) : styles.p
 // In the preview an address like /explore?q=cake can't be in the address bar, so the page asks the preview instead.
 const usePreviewAddress = (code) =>
   code.replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState').replaceAll('location.assign', 'preview.go')
-    .replaceAll('localStorage', 'preview.memory').replaceAll('navigator.share', 'preview.share');
+    .replaceAll('localStorage', 'preview.memory').replaceAll('navigator.share', 'preview.share').replaceAll('navigator.canShare', 'preview.canShare');
 
 async function joinScript(path) {
   const bundle = await rolldown({ input: resolve(built, path.slice(1)) });
@@ -70,6 +70,7 @@ const pages = await readPages(finished);
 const sets = {};
 for (const [name, all] of Object.entries(pages.sets)) sets[name] = await pack(all);
 const admin = await pack(pages.admin);
+const { contactsFile } = pages;
 
 const photos = Object.fromEntries(files.filter((f) => f.startsWith('/photos/')).map((f) => [f, asText(join(built, f))]));
 for (const name of readdirSync('test-data/photos')) photos[`/photos/${name}`] = asText(join('test-data/photos', name));
@@ -77,7 +78,7 @@ const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
 const result = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Halalpreneur preview</title>
-<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can search, open every business page, tap I support this, and switch between 0, 1, 5 and 10 businesses at the top, or see the kind message when the database is away. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. The Admin button opens the private admin page with a login, a list of new businesses, a checklist and ready WhatsApp messages. All businesses are made up and the forms only pretend to send.">
+<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can search, open every business page, tap I support this, and switch between 0, 1, 5 and 10 businesses at the top, or see the kind message when the database is away. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. You can tap what you are looking for, get a numbered member card in the size of an Instagram Story and save it. The Admin button opens the private admin page with a login, a list of new businesses, a checklist, and a data page with what people want. All businesses are made up and the forms only pretend to send.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${[...fonts].join('\n')}</style><style id="page-css"></style>
 <style>#switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 16px;background:#4A0D1A;color:#FFF3DC;font:600 14px/1.3 Anek,sans-serif}
@@ -86,11 +87,11 @@ const result = `<!DOCTYPE html>
 #say{flex-basis:100%;margin:0}
 #photo-big{width:min(900px,94vw)}#photo-big img{width:100%;border-radius:6px}</style></head>
 <body><div id="switch" role="group" aria-label="Only in this preview: how many businesses"><span>Businesses to show:</span>
-<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">10</button><button data-set="off">No database</button><button data-admin>Admin</button><p id="say" role="status" hidden></p></div>
+<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">10</button><button data-set="off">No database</button><button data-admin>Admin</button><button data-new>New visitor</button><p id="say" role="status" hidden></p></div>
 <div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
-<script type="application/json" id="data">${json({ sets, admin, styles, photos })}</script>
+<script type="application/json" id="data">${json({ sets, admin, styles, photos, contactsFile })}</script>
 <script>{
-  const { sets, admin, styles, photos } = JSON.parse(document.getElementById('data').textContent);
+  const { sets, admin, styles, photos, contactsFile } = JSON.parse(document.getElementById('data').textContent);
   const nameOf = (address) => address.slice(1).replaceAll('/', '-') || 'home';
   const holder = document.getElementById('page');
   let set = 'all';
@@ -110,7 +111,15 @@ const result = `<!DOCTYPE html>
     box.querySelector('p').textContent = text;
     box.showModal();
   }
-  window.preview.share = async ({ text }) => tell('On the real website the share menu of your phone opens now, with this message and the link: “' + text + '”');
+  window.preview.share = async ({ text }) => tell('On the real website the share menu of your phone opens now, for example with Instagram, with this message: “' + text + '”');
+  window.preview.canShare = () => true;
+
+  // The viewer of this page asks MAS first, then it saves the file.
+  async function save(filename, data) {
+    const downloads = await window.claude?.use('downloads').catch(() => null);
+    if (!downloads) return tell('Your browser can’t save files from this preview. For a picture: press and hold it, then save it. On the real website the button saves it.');
+    try { await downloads.save({ filename, data }); } catch { /* MAS said no */ }
+  }
 
   // There is no server in the preview. This pretends to be /api, so nothing is sent or saved.
   const realFetch = window.fetch;
@@ -120,6 +129,12 @@ const result = `<!DOCTYPE html>
       const { slug } = JSON.parse(options.body);
       const note = document.querySelector('[data-support="' + slug + '"] .note').textContent;
       return Response.json({ count: Number(note.replace(/[^0-9]/g, '')) + 1 });
+    }
+    if (url === '/api/count' || url === '/api/interest') return Response.json({ ok: true });
+    if (url === '/api/member') {
+      const { name, city } = JSON.parse(options.body);
+      await new Promise((done) => setTimeout(done, 600));
+      return Response.json({ number: 27, name: name.trim(), city: city.trim() });
     }
     if (url === '/api/report' || url === '/api/intro') return Response.json({ ok: true });
     if (url !== '/api/list') return realFetch(url, options);
@@ -137,6 +152,7 @@ const result = `<!DOCTYPE html>
   const say = (text) => { const p = document.getElementById('say'); p.textContent = text; p.hidden = !text; };
   // /admin?show=needs a fix  ->  /admin/show/needs-a-fix
   function adminAddress(address, search) {
+    if (address === '/admin/data') return '/admin/data/' + (new URLSearchParams(search).get('days') ?? 30);
     if (address !== '/admin') return address;
     const asked = new URLSearchParams(search);
     find = asked.get('q') ?? '';
@@ -189,7 +205,7 @@ const result = `<!DOCTYPE html>
   }
   function go(url) {
     let [address, search] = url.split('#')[0].split('?');
-    if (address === '/admin') address = adminAddress(address, search);
+    if (address === '/admin' || address === '/admin/data') address = adminAddress(address, search);
     preview.search = search ? '?' + search : '';
     if (location.hash.slice(1) === nameOf(address)) show(address);
     else { goingTo = address; location.hash = nameOf(address); } // this calls showFromLink below
@@ -208,12 +224,23 @@ const result = `<!DOCTYPE html>
   addEventListener('click', (event) => {
     const button = event.target.closest('#switch button');
     if (button?.hasAttribute('data-admin')) return go(current.startsWith('/admin') ? '/' : '/admin');
+    if (button?.hasAttribute('data-new')) { // forget this visitor, so the invite comes again
+      preview.memory.removeItem('member');
+      preview.memory.removeItem('visit');
+      return go('/');
+    }
     if (button) { set = button.dataset.set; preview.search = ''; return show(current); }
     const box = document.getElementById('photo-big');
     if (box.open) return box.close();
+    const card = event.target.closest('a[data-save-card]');
+    if (card) { event.preventDefault(); 
+      const letters = atob(card.href.split(',')[1]); // the picture is written as text in the link
+      return void save(card.download, new Blob([Uint8Array.from(letters, (l) => l.charCodeAt(0))], { type: 'image/png' }));
+    }
     const photo = event.target.closest('a[href^="data:image"]');
     if (photo) { event.preventDefault(); box.firstElementChild.src = photo.href; return box.showModal(); }
     const link = event.target.closest('a[href^="/"]');
+    if (link?.getAttribute('href') === '/admin/data/contacts.csv') { event.preventDefault(); return void save('halalpreneur-contacts.csv', '\\uFEFF' + contactsFile); }
     if (link?.hasAttribute('download')) { event.preventDefault(); scrollTo(0, 0); return say('Preview: on the real website this saves a CSV file on your phone.'); }
     if (link) { event.preventDefault(); go(link.getAttribute('href')); }
     if (event.target.closest('a[href=""]')) { event.preventDefault(); return show(current); }

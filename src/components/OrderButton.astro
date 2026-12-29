@@ -11,4 +11,11 @@ const { label, href } = orderButton(b);
 const newTab = href.startsWith('https://') && { target: '_blank', rel: 'noopener noreferrer' };
 ---
 
-{href && <a class:list={['btn full', b.orderBy === 'whatsapp' ? 'wa' : 'ink']} href={href} {...newTab}>{label}</a>}
+{href && <a class:list={['btn full', b.orderBy === 'whatsapp' ? 'wa' : 'ink']} href={href} data-order={b.slug} {...newTab}>{label}</a>}
+
+<script>
+  import { count } from '../scripts/visit';
+
+  for (const button of document.querySelectorAll<HTMLElement>('[data-order]'))
+    button.addEventListener('click', () => count('order', { slug: button.dataset.order }));
+</script>

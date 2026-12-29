@@ -13,6 +13,7 @@ interface Props {
   hideFromGoogle?: boolean;
 }
 const { title, description, hideFromGoogle } = Astro.props;
+const page = Astro.url.pathname.replace(/(\.html|\/)$/, '') || '/'; // /about.html and /about/ are both the page /about
 ---
 
 <!doctype html>
@@ -44,7 +45,7 @@ const { title, description, hideFromGoogle } = Astro.props;
       </defs>
     </svg>
     <Header />
-    <main><slot /></main>
+    <main data-page={hideFromGoogle ? undefined : page}><slot /></main>
     <Footer />
     <Message id="report-message" title="Report a listing">
       <p>
@@ -54,3 +55,12 @@ const { title, description, hideFromGoogle } = Astro.props;
     </Message>
   </body>
 </html>
+
+<script>
+  import { count } from '../scripts/visit';
+
+  // Counts that this page was opened. The admin pages have another frame, so they are never counted.
+  const page = document.querySelector<HTMLElement>('[data-page]')?.dataset.page; // "not found" and test pages have none
+  const slug = page?.match(/^\/b\/([^/]+)$/)?.[1];
+  if (page) count('page', slug ? { slug } : { page });
+</script>
