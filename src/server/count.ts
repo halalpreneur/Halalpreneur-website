@@ -26,6 +26,10 @@ export const removeInterest = (visit: string, category: string) =>
 export const setInterestCity = (visit: string, city: string) =>
   inTime(env.DB.prepare('UPDATE interests SET city = ? WHERE visit = ?').bind(city, visit).run());
 
+/** "Tell us what you need". The same words twice in one visit count once. */
+export const saveNeed = (visit: string, words: string, city: string, category: string) =>
+  inTime(env.DB.prepare('INSERT INTO needs (visit, words, city, category) VALUES (?, ?, ?, ?) ON CONFLICT (visit, words) DO UPDATE SET city = excluded.city').bind(visit, words, city, category).run());
+
 /** Saves a contact and gives back the member number. There is no visit number here, and only the day in India. */
 export async function saveMember(person: NonNullable<ReturnType<typeof checkMember>['person']>): Promise<number> {
   const today = "datetime(date('now', '+330 minutes'))"; // India is 330 minutes ahead

@@ -4,6 +4,7 @@ import Admin from '../../../layouts/Admin.astro';
 import Bars from '../../../components/admin/Bars.astro';
 import { count } from '../../../data/businesses';
 import { daysAgo } from '../../../data/days';
+import { categories } from '../../../data/categories';
 import { countContacts, readContacts, readData, type Search } from '../../../server/data';
 import { goTo, isMas, keepPrivate } from '../../../server/login';
 
@@ -39,12 +40,18 @@ const byCategory = addUp('category').map((c) => ({ ...c, more: d.live[c.name] ? 
 const byCity = addUp('city').map((c) => ({ ...c, name: c.name || 'City not told' })).slice(0, 12);
 const pairs = d.wishes.filter((w) => w.city).slice(0, 8);
 const what = (s: Search) => [s.words && `“${s.words}”`, s.category, s.city && `in ${s.city}`].filter(Boolean).join(' ');
-const deleted = Astro.url.searchParams.get('done') === 'deleted';
+const messages: Record<string, string> = {
+  deleted: 'The contact is deleted for ever.',
+  connected: 'Connected. Who types these words finds it now, at once.',
+  disconnected: 'Not connected any more.',
+  choose: 'Please tick the words first, then choose where they should lead.',
+};
+const done = Astro.url.searchParams.get('done') ?? '';
 ---
 
 <Admin title="Data | Admin" mas>
   <h1>What people want</h1>
-  {deleted && <p class="done" role="status">The contact is deleted for ever.</p>}
+  {done in messages && <p class:list={['done', done === 'choose' && 'bad']} role="status">{messages[done]}</p>}
   <nav class="tabs" aria-label="Which days">
     {times.map((t) => <a class="chip" href={`/admin/data?days=${t.days}`} aria-current={t.days === days ? 'page' : undefined}>{t.name}</a>)}
   </nav>
@@ -78,11 +85,47 @@ const deleted = Astro.url.searchParams.get('done') === 'deleted';
       {pairs.length > 0 && <><h3>Asked most</h3><ul class="plain-list">{pairs.map((p) => <li><span>{p.category} in {p.city}</span><b>{p.n}</b></li>)}</ul></>}
     </div></section>
 
-    <section class="sheet"><div class="in">
+    <section class="sheet" id="missing"><div class="in">
       <h2>Searches that found nothing</h2>
-      {d.nothing.length
-        ? <><p>These people wanted to buy, and we had nobody. Look for founders here first.</p><ul class="plain-list">{d.nothing.map((s) => <li><span>{what(s)}<small>last {daysAgo(s.last)}</small></span><b>{s.n}</b></li>)}</ul></>
-        : <p>Every search found something in this time.</p>}
+      {d.missing.length ? (
+        <form method="post" action="/admin/data/do">
+          <p>These people wanted to buy, and we had nobody. Look for founders here first. Do we have someone, but with other words? Then tick the words and connect them.</p>
+          <ul class="plain-list pick-words">
+            {d.missing.map((m) => (
+              <li>
+                {/* A category alone has no words, so there is nothing to connect */}
+                <label>
+                  {m.words ? <input type="checkbox" name="words" value={m.words} /> : <i></i>}
+                  <span>{m.words ? `“${m.words}”` : m.category}<small>{[(m.cities ?? '').replaceAll(',', ', '), m.asked && `${m.asked} asked us to find it`, `last ${daysAgo(m.last)}`].filter(Boolean).join(' · ')}</small></span>
+                  <b>{m.searched + m.asked}</b>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div class="q connect">
+            <label for="to">Show them</label>
+            <select id="to" name="to">
+              <option value="">Tap to choose</option>
+              {d.shops.length > 0 && <optgroup label="One business">{d.shops.map((b) => <option value={`business:${b.id}`}>{b.name}, {b.city}</option>)}</optgroup>}
+              <optgroup label="A whole category">{categories.map((c) => <option value={`category:${c.name}`}>{c.name}</option>)}</optgroup>
+            </select>
+            <button class="btn ink" name="action" value="connect">Connect the ticked words</button>
+          </div>
+        </form>
+      ) : <p>Every search found something in this time.</p>}
+      {d.links.length > 0 && (
+        <details>
+          <summary>{count(d.links.length, 'connection', 'connections')} you made</summary>
+          <ul class="plain-list">
+            {d.links.map((l) => (
+              <li>
+                <span>“{l.words}”<small>shows {l.category || l.name}</small></span>
+                <form method="post" action="/admin/data/do"><input type="hidden" name="words" value={l.words} /><button class="text" name="action" value="disconnect">Undo</button></form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div></section>
 
     <section class="sheet"><div class="in">

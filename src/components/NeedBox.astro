@@ -1,0 +1,74 @@
+---
+// "Tell us what you need": one tap, no name and no contact. It stands after every search,
+// and comes first when nothing fits. So there is never a dead end.
+import ShareButton from './ShareButton.astro';
+import '../styles/search.css';
+---
+
+<form class="lab need" id="need" novalidate>
+  <div class="in">
+    <h2 class="as-h3" data-title>Can’t find it?</h2>
+    <p data-line>Tell us what you need, and we look for a Muslim founder who makes it. No name, no number.</p>
+    <div class="need-row" data-ask>
+      <label><span class="vh">What you need</span><input name="words" maxlength="60" placeholder="Like: name plate for a new home" autocomplete="off" enterkeyhint="send" /></label>
+      <button class="btn">Find someone</button>
+    </div>
+    <p role="status" tabindex="-1"></p>
+    <div class="row" data-after hidden>
+      <ShareButton class="btn line" path="/list" text="Assalamu alaikum, you can list your business free on Halalpreneur:">I know a founder for this</ShareButton>
+    </div>
+  </div>
+</form>
+
+<script>
+  import { askInvite } from '../scripts/invite';
+  import { visitNumber } from '../scripts/visit';
+
+  const box = document.getElementById('need') as HTMLFormElement;
+  const words = box.elements.namedItem('words') as HTMLInputElement;
+  const part = (name: string) => box.querySelector<HTMLElement>(name)!;
+  const status = part('[role=status]');
+  const line = part('[data-line]').textContent;
+  const city = () => document.querySelector<HTMLInputElement>('#find-city')?.value ?? '';
+
+  // Explore fills the box after every search. Did you send the last one already? Then the box opens again.
+  box.addEventListener('fill', (event) => {
+    if (box.contains(document.activeElement)) return; // you are writing in it
+    const { words: text, title } = (event as CustomEvent<{ words: string; title: string }>).detail;
+    words.value = text;
+    part('[data-ask]').hidden = false;
+    part('[data-after]').hidden = true;
+    part('[data-title]').textContent = title;
+    part('[data-line]').textContent = line;
+    status.textContent = '';
+  });
+  box.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = part('button') as HTMLButtonElement;
+    const text = words.value.trim();
+    if (text.length < 2) {
+      status.textContent = 'Please write what you need, like “name plate”.';
+      return words.focus();
+    }
+    button.disabled = true;
+    let answer: { ok?: boolean; message?: string };
+    try {
+      answer = await fetch('/api/need', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visit: visitNumber(), words: text, city: city() }),
+      }).then((r) => r.json());
+    } catch {
+      answer = {};
+    }
+    button.disabled = false;
+    if (!answer.ok) return void (status.textContent = answer.message ?? 'It did not go through. Please check your internet and tap again.');
+    part('[data-ask]').hidden = true;
+    part('[data-after]').hidden = false;
+    part('[data-title]').textContent = 'JazakAllahu khairan, noted';
+    part('[data-line]').textContent = 'This is how we choose which founders to invite next.';
+    status.textContent = `You need “${text}”${city() ? ` in ${city()}` : ''}.`;
+    status.focus({ preventScroll: true });
+    status.blur(); // the next search may fill the box again
+    box.after(document.getElementById('invite')!); // the question comes right here, not far below
+    askInvite({ one: `someone for “${text}”`, city: city() });
+  });
+</script>

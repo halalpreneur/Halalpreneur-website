@@ -119,12 +119,21 @@ try {
   await second.goto(`${site}/explore`);
   await second.locator('[name=q]').pressSequentially('Spaceship', { delay: 60 });
   await until('a search that finds nothing is counted once, with small letters', (e) => one(e) && e[0].detail === 'spaceship' && e[0].results === 0, () => events('search'));
-  check('there people can tap what they need', await second.locator('#nothing #wishes').isVisible());
+  await second.fill('#need [name=words]', 'Call 98765 43210');
+  await second.tap('#need .btn');
+  await second.locator('#need [role=status]', { hasText: 'leave out phone numbers' }).waitFor();
+  check('a phone number is not taken', !sql('SELECT 1 FROM needs').length);
+  await second.fill('#need [name=words]', 'Spaceship');
+  await second.tap('#need .btn');
+  await second.locator('[data-after]').waitFor();
+  await until('one tap tells us what they need, without a name', (n) => one(n) && n[0].words === 'spaceship', () => sql('SELECT * FROM needs'));
+  check('then the invite asks about exactly this', (await second.locator('[data-question]').textContent()).includes('someone for “Spaceship”'), await second.locator('[data-question]').textContent());
   await second.fill('[name=q]', '');
-  await second.selectOption('[name=city]', 'Hyderabad');
+  await second.fill('#find-city', 'Hyderabad');
+  await second.press('#find-city', 'Enter');
   await until('a city alone is not a search', (e) => one(e), () => events('search'));
   await wait(2200);
-  check('a search brings the invite', (await second.locator('[data-question]').textContent()).includes('in Hyderabad?') && (await second.locator('[data-part=ask]').isVisible()));
+  check('the invite knows the city', (await second.locator('[data-question]').textContent()).includes('in Hyderabad?') && (await second.locator('[data-part=ask]').isVisible()));
   await second.tap('[data-part=ask] [data-no]');
   check('“No, thanks” closes it with one tap', !(await second.locator('[data-part=ask]').isVisible()));
   await second.goto(`${site}/b/crumbs-by-sana`);
@@ -166,7 +175,7 @@ await browser.close();
 
 title('A bad person who skips the pages');
 const visit = crypto.randomUUID();
-const everything = () => ['events', 'interests', 'contacts'].map((table) => sql(`SELECT COUNT(*) AS n FROM ${table}`)[0].n).join();
+const everything = () => ['events', 'interests', 'contacts', 'needs'].map((table) => sql(`SELECT COUNT(*) AS n FROM ${table}`)[0].n).join();
 const tryIt = async (name, path, data, status, more) => {
   const before = everything();
   const answer = await sendJson(site, path, data, more);
@@ -182,6 +191,9 @@ await tryIt('a phone number in the search', '/api/count', { kind: 'search', word
 await tryIt('an email in the search', '/api/count', { kind: 'search', words: 'me@example.com', results: 0, visit }, 200);
 await tryIt('a very long search', '/api/count', { kind: 'search', words: 'x'.repeat(61), results: 0, visit }, 400);
 await tryIt('an invented category', '/api/interest', { category: 'Gold', on: true, visit }, 400);
+await tryIt('a need without words', '/api/need', { words: ' ', visit }, 400);
+await tryIt('a need with an email', '/api/need', { words: 'me@example.com', visit }, 400);
+await tryIt('a very long need', '/api/need', { words: 'x'.repeat(61), visit }, 400);
 await tryIt('a contact without the tick', '/api/member', { ...person, agree: '' }, 400);
 await tryIt('a contact with a wrong email', '/api/member', { ...person, contact: 'x' }, 400);
 await tryIt('a contact in 1 second', '/api/member', { ...person, seconds: 1 }, 400);
@@ -196,7 +208,7 @@ const again = await sendJson(site, '/api/member', person).then((r) => r.json());
 check('the same contact again: no hint that it is here already', again.number === first.number + 1 && Object.keys(again).join() === Object.keys(first).join(), [first, again]);
 
 removeMadeUp();
-check('all test people are gone', !sql('SELECT 1 FROM contacts').length && liveBusinesses.length === 10);
+check('all test people are gone', !sql('SELECT 1 FROM contacts').length && liveBusinesses.length === 11);
 stop();
 console.log(bad ? `\n${bad} problem(s)` : '\nAll good: people can tell what they want, and nobody is followed.');
 process.exit(bad ? 1 : 0);

@@ -21,13 +21,6 @@
 #wish-other .btn{min-height:50px;font-size:17px;padding-inline:18px}
 .wish-card{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;font-weight:700}
 .wish-sec .invite{margin-top:clamp(28px,4vw,48px)}
-/* Inside the cream label of Explore */
-.nothing .wishes{align-self:stretch;--wish-head:var(--red)}
-.nothing .wish-list,.nothing .wish-cities{justify-content:center}
-.nothing .wish-note{margin-inline:auto}
-.nothing #wish-other{margin-inline:auto;text-align:left}
-.nothing #wish-other input{box-shadow:inset 0 0 0 2px var(--ink)}
-.nothing .wish[aria-pressed=true]{border-color:var(--ink)}
 
 /* ---------- The invite: a label with a card that looks out of its window ---------- */
 .invite{max-width:900px;scroll-margin-top:92px;--foc:var(--ink)}
@@ -87,7 +80,6 @@
 /* The cities move sideways with a finger, so the invite stays close */
 .wish-cities{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:4px 16px;scrollbar-width:none}
 .wish-cities .wish{flex:none}
-.nothing .wish-cities{justify-content:flex-start;margin-inline:0;padding-inline:3px}
 .invite [data-part=ask] .in{grid-template-columns:minmax(0,1fr);gap:18px;padding:18px}
 .peek{height:190px}
 .member{grid-template-columns:minmax(0,1fr)}

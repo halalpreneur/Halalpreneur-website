@@ -78,6 +78,7 @@ const wrong = Object.keys(errors).length;
           {errors[`product${n}`] && <p class="error">{errors[`product${n}`]}</p>}
         </fieldset>
       ))}
+      <Question name="searchWords" title="Which words do customers use to find this?" hint="With a comma between them. Hinglish and other names help the search. Everyone may see them." rows={3} {...q('searchWords')} />
       <Choices name="orderBy" title="People order by" options={orderWays.map((value) => ({ value, text: orderNames[value] }))} chosen={[v.orderBy]} error={errors.orderBy} />
       <Question name="orderTo" title="Public order number or link" must autocapitalize="none" {...q('orderTo')} />
       <Question name="howToOrder" title="How to order" rows={3} {...q('howToOrder')} />

@@ -214,6 +214,7 @@ check('a product without a price', (await errorOf('product1')).startsWith('Pleas
 await page.fill('#price1', '1200');
 await page.fill('#product2', 'Wedding cakes');
 await page.fill('#price2', 'Ask for price');
+await page.fill('#searchWords', 'birthday cake, janamdin ka cake');
 await page.fill('#offer', '10% off your first cake with code HP10');
 await photo('6-products');
 await next();
@@ -293,7 +294,7 @@ const b = rows[0] ?? {};
 check('sent twice, saved once', rows.length === 1, rows.length);
 check('same number in the database, status new', b.ref === ref && b.status === 'new', [b.ref, b.status]);
 check('private answers are in private places', b.private_whatsapp === '+919876543210' && b.private_email === 'test@example.com' && b.private_revenue === '₹50,000 to ₹1 lakh', b);
-check('public answers', b.order_to === '+919123456780' && b.since === 2022 && b.open_to_investors === 1 && b.sells_in === 'my city');
+check('public answers', b.search_words === 'birthday cake, janamdin ka cake' && b.order_to === '+919123456780' && b.since === 2022 && b.open_to_investors === 1 && b.sells_in === 'my city');
 check('all languages, and one empty line', b.about === 'I bake fresh cakes for birthdays and nikahs.\n\nنیا کیک 🎂 हर दिन. No eggs if you ask.', b.about);
 check('products', b.products === '[{"name":"Custom birthday cake, 1 kg","price":"₹1,200"},{"name":"Wedding cakes","price":"Ask for price"}]', b.products);
 check('links', JSON.parse(b.links ?? '[]').map((l) => l.url).join() === 'https://www.instagram.com/crumbsbysana/,https://crumbs.example.com/', b.links);

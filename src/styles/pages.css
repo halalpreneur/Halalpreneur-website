@@ -7,22 +7,14 @@
 .intro{margin-top:18px}
 .gap{margin-bottom:clamp(28px,3.4vw,44px)}
 
-/* ---------- Explore: filters and results ---------- */
-.bar{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end;margin-top:28px}
-.bar .field input,.bar .field select{height:52px}
-.bar .chip{min-height:52px}
-.chips{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
+/* ---------- Explore: categories and results. The search bar is in search.css ---------- */
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}
 .chip{min-height:46px;padding:6px 17px;border-radius:6px;border:2px solid var(--crm);background:none;color:var(--crm);font-weight:650;cursor:pointer}
 .chip:hover{border-color:var(--mus);color:var(--mus)}
 .chip[aria-pressed=true]{background:var(--crm);border-color:var(--crm);color:var(--ink)}
-.count{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:22px 0 10px;min-height:44px;font-weight:650;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px}
 .grid .lab{min-height:460px}
 .grid.first{margin-top:28px;grid-template-columns:minmax(0,560px)}
-.nothing{padding:40px 20px 44px;gap:16px}
-.nothing h2,.nothing b{color:var(--ink)}
-.nothing .row{justify-content:center}
-.nothing-art{width:min(60%,190px)}
 
 /* ---------- A big label with a cream panel next to it ---------- */
 .biz{display:grid;grid-template-columns:1.08fr 1fr;gap:18px;align-items:stretch}
@@ -96,14 +88,11 @@ details p{padding:0 0 20px}
 
 /* ---------- Tablet and phone ---------- */
 @media(max-width:1080px){
-.bar{grid-template-columns:1fr 1fr}
-.bar .field:first-child{grid-column:1/-1}
 .steps{grid-template-columns:1fr 1fr}
 .list a{grid-template-columns:72px 1fr auto}
 .list .wide{display:none}
 }
 @media(max-width:760px){
-.bar .chip{grid-column:1/-1}
 .biz,.biz.panel-first,.story{grid-template-columns:minmax(0,1fr)}
 .story .txt{padding-inline:16px}
 .biz .lab{min-height:420px}
@@ -117,6 +106,10 @@ details p{padding:0 0 20px}
 .orderbar{display:block;position:sticky;bottom:0;z-index:10;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--deep)}
 }
 
-/* ---------- Explore without a business, and the page of the member card ---------- */
-.wish-title{margin:clamp(48px,6vw,80px) 0 22px}
+/* ---------- The page of the member card ---------- */
+.filters{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;margin-bottom:26px}
+.filters .field{min-width:min(100%,280px)}
+.filters fieldset{border:0;margin:0;padding:0}
+.filters legend{font-weight:700;padding:0 0 6px}
+.filters .chips{margin:0}
 .page .invite{margin-top:clamp(28px,4vw,44px)}

@@ -37,7 +37,7 @@ const refs = await loadWaitingOnes(site, cookie);
 await loadMessages(site);
 loadVisitors();
 const [newOne, , scam, , liveOne] = refs;
-const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id'), sql('SELECT * FROM reports ORDER BY id'), sql('SELECT * FROM intro_requests ORDER BY id'), sql('SELECT * FROM contacts ORDER BY member_no')]);
+const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id'), sql('SELECT * FROM reports ORDER BY id'), sql('SELECT * FROM intro_requests ORDER BY id'), sql('SELECT * FROM contacts ORDER BY member_no'), sql('SELECT * FROM word_links')]);
 const row = (ref) => sql('SELECT * FROM businesses WHERE ref = ?', ref)[0];
 const liveRow = (ref) => sql('SELECT l.* FROM live_businesses l JOIN businesses b ON b.id = l.business_id WHERE b.ref = ?', ref)[0];
 
@@ -90,6 +90,7 @@ for (const [who, value] of Object.entries(falseLogins)) {
       look(method, path, await visit(method, path, value)))),
     ...actions.map(async (action) => look('POST', action, await send(site, '/admin/do', { ref: action === 'feature' ? liveOne : newOne, action, sure: 'yes', words: 'x', note: 'x', id: '1', photo: photo.slice(0, -4), 'fix-links': 'yes', ...allTicks }, value))),
     send(site, '/admin/data/do', { action: 'delete', number: '1' }, value).then((r) => look('POST', 'delete a contact', r)),
+    send(site, '/admin/data/do', { action: 'connect', words: 'x', to: 'category:Travel' }, value).then((r) => look('POST', 'connect words', r)),
     send(site, `/admin/${newOne}/edit`, { name: 'Hacked' }, value).then((r) => look('POST', 'edit', r)),
     ...['report', 'intro'].flatMap((type) => ['done', 'delete'].map(async (action) => look('POST', `messages ${action}`, await send(site, '/admin/messages/do', { type, action, id: String(messageId(type)) }, value)))),
   ]);
@@ -265,8 +266,24 @@ try {
   check('data: the steps', [line('Visitors'), line('Saw the invite'), line('Opened it'), line('Gave a contact'), line('WhatsApp'), line('Email')].join(' ') === '1,480 412 96 18 13 5', data.slice(0, 600));
   check('data: percentages', ['28% of all visitors', '23% of those who saw it', '1.2% of all visitors, 19% of those who opened it', '72% of all contacts'].every((text) => data.includes(text)));
   check('data: what they look for, and where', line('Food and drinks') === '118' && line('Hyderabad') === '102');
-  check('data: searches that found nothing', /“abaya” in Delhi\n+last today\n+23/.test(data) && data.indexOf('“cake”') > data.indexOf('Searches that worked'), data.slice(1500, 2600));
+  check('data: searches that found nothing', /“abaya”\n+Delhi · 6 asked us to find it · last today\n+29/.test(data) && data.indexOf('“cake”') > data.indexOf('Searches that worked'), data.slice(1500, 2600));
   check('data: nothing is wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.check('#missing [value=attar]');
+  await page.tap('#missing [value=connect]');
+  await page.waitForURL('**done=choose**');
+  check('connect: without a choice nothing happens', !sql('SELECT 1 FROM word_links').length);
+  await page.goto(`${site}/admin/data?days=0`);
+  await page.check('#missing [value=attar]');
+  await page.selectOption('#to', 'category:Beauty and personal care');
+  await page.tap('#missing [value=connect]');
+  await page.waitForURL('**done=connected**');
+  check('connect: the words lead to the category, and leave the list', JSON.stringify(sql('SELECT words, category, business_id FROM word_links')) === '[{"words":"attar","category":"Beauty and personal care","business_id":null}]' && !(await page.locator('#missing [type=checkbox][value=attar]').count()));
+  check('connect: Explore knows it at once', (await (await fetch(`${site}/explore`)).text()).includes('attar'));
+  await page.tap('#missing summary');
+  await page.tap('#missing [value=disconnect]');
+  await page.waitForURL('**done=disconnected**');
+  check('connect: undo', !sql('SELECT 1 FROM word_links').length);
+  await page.goto(`${site}/admin/data?days=0`);
   const [file] = await Promise.all([page.waitForEvent('download'), page.tap('text=Download all as CSV')]);
   const contacts = readFileSync(await file.path(), 'utf8').trim().split('\r\n');
   check('contacts: the CSV has all, and no number runs as a formula', contacts.length === 19 && contacts[1] === `"18","Ayesha Khan","Hyderabad","'+447700900501","","yes","${sql("SELECT date('now', '+330 minutes') AS d")[0].d}","10"`, contacts.slice(0, 2));

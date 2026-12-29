@@ -17,6 +17,8 @@
 
 - Step 7: the whole website checked on phone and laptop, polished and tested like a stranger would attack it. Link previews for WhatsApp and Instagram, `/sitemap.xml`, "Add to my phone", and the live build works with an empty database and no made-up businesses. `npm run test:live` proves it.
 
+- Step 8: finding a business is easy now. One search bar ("What do you need?" and "City") is the first thing on Home and Explore. It understands spelling mistakes, Hinglish and other words for the same thing. Results come in this order: in the city, delivers there or works online, close matches. Every label says why it is shown. When nothing fits, one tap tells us what is needed. Admin → Data connects words that found nothing with a business or category. Stage and "Open to investors" are filters on the investors page. `npm run test:search` proves it.
+
 ## ➡️ Next
 
 - Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
@@ -54,9 +56,9 @@ The database tables make themselves at the first visit.
 | `src/pages` | One file = one page. `index.astro` is Home. `b/[slug].astro` is the template for every business page |
 | `src/components` | Parts we use again: header, footer, business label. `home/` has the sections of Home |
 | `src/layouts` | The frame around every page |
-| `src/styles` | Colours, fonts, shapes. `global.css` for all pages, `home.css` only for Home, `pages.css` for all other pages |
+| `src/styles` | Colours, fonts, shapes. `global.css` for all pages, `search.css` for the search bar and results, `home.css` only for Home, `pages.css` for all other pages |
 | `src/data` | What we know about a business, categories, reminders, the order button, my links |
-| `src/scripts` | Code that runs on the visitor's phone: the search, the founder form, making photos small, saving the unfinished form |
+| `src/scripts` | Code that runs on the visitor's phone: the search bar, the founder form, making photos small, saving the unfinished form |
 | `src/pages/api` | Code that runs on the server. `list.ts` gets the founder form, `support.ts`, `report.ts` and `intro.ts` the other buttons |
 | `src/pages/admin` | The admin page. `do.ts` does what the buttons say, `login.ts` checks the key |
 | `src/pages/photo` | Gives the photos of live businesses to everyone |
@@ -65,7 +67,7 @@ The database tables make themselves at the first visit.
 | `migrations` | The database tables. Never change an old file, add a new one |
 | `src/art` | The drawings (cake, pot, scissors...) |
 | `public` | Photos, fonts and app icons, sent to the visitor as they are |
-| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` `test-people.mjs` and `test-live.mjs` test everything, `test-all.mjs` runs them all. `make-icons.mjs` draws the app icons and the link preview picture. `samples.mjs` loads or removes the made-up businesses |
+| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` `test-people.mjs`, `test-search.mjs` and `test-live.mjs` test everything, `test-all.mjs` runs them all. `make-icons.mjs` draws the app icons and the link preview picture. `samples.mjs` loads or removes the made-up businesses |
 | `test-data` | The made-up businesses, their photos, and the made-up numbers for the Data page (`visitors` in `made-up.mjs`). The website itself never uses this folder |
 | `design`, `my-content` | The finished design and MAS's own words. Not part of the website |
 
@@ -76,6 +78,11 @@ The database tables make themselves at the first visit.
 - **Tests: `npm test`** runs all of them in under a minute, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:website`, `test:form`, `test:admin`, `test:people` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
 - Update the preview: publish `preview/halalpreneur.html` as `index.html` to artifact slug `11391460-da0a-464f-9a33-85ad0c3c0771`.
 - The preview may offer files (capability `downloads`), so the card and the contacts CSV can really be saved there. "New visitor" in the bar forgets the member card, so the invite comes again.
+- **Search:** all thinking is in `src/data/search.ts` (`makeSearch` → near, reach, close, rest), and it runs on the phone. Words are in `src/data/words.ts`: to teach it a new word, add it there and add a line in `scripts/test-search.mjs`. Try one search: `npm run test:search -- "byriani" Indore`. Cities are in `src/data/india.ts`.
+- `src/scripts/search-bar.ts` makes the bar work on both pages, `city-box.ts` the city list. The chosen city stays in the phone (`localStorage` "city") and is not sent as "remembered".
+- A search counts as "found nothing" also when there were only close matches. So admin sees what is really missing.
+- "Tell us what you need" (`NeedBox.astro`) → `/api/need` → table `needs`. MAS's connections are in `word_links`, and Home and Explore read them with `forSearch()` in `live.ts`.
+- The founder's search words (`search_words`) are a PUBLIC answer.
 - **Counting:** `count()` in `src/scripts/visit.ts` → `/api/count` → table `events`. The visit number is new after 30 quiet minutes. A contact is saved without a visit number and with the day only, so nobody can connect the two. Keep it like this.
 - `src/server/count.ts` only writes, `src/server/data.ts` only reads and is only for admin. The test checks this.
 - The invite: other parts call `askInvite()` (`src/scripts/invite.ts`). `Invite.astro` itself decides if it may show (once in a visit, never for a member). One `<Invite />` on a page, not more.
@@ -85,8 +92,8 @@ The database tables make themselves at the first visit.
 - The Cloudflare settings file is `cloudflare.config.ts`. The new Astro adapter does not read `wrangler.jsonc`. Deploy command: `npm run deploy`.
 - Public pages get businesses only from `src/server/live.ts`. It reads only `live_businesses`, and gives `null` when the database does not answer. Then the page shows `Sorry.astro` with status 503.
 - Made-up businesses can't be live: `src` does not know them, the loader talks only to the test website, and a live build (`WORKERS_CI` or `LIVE=1`, `__TEST__` is false) refuses their send numbers.
-- The preview takes the pages from the running test website, with 0, 1, 5, 10 businesses and with no database. The bar at the top switches. In a page script use `location.search`, `history.replaceState`, `localStorage`, `navigator.share`: the preview replaces them.
-- **Speed:** Home and Explore send all live businesses to the phone. In my test 100 are fine. At about 150 businesses change Explore so that the server searches and sends one page at a time, because the free plan allows 10 ms for a page.
+- The preview takes the pages from the running test website, with 0, 1, 5, 11 businesses and with no database. The bar at the top switches. In a page script use `location.search`, `history.replaceState`, `localStorage`, `navigator.share`: the preview replaces them.
+- **Speed:** Home and Explore send all live businesses to the phone. In my test 100 are fine, and one search in 150 takes a few milliseconds. At about 150 businesses change Explore so that the server searches and sends one page at a time, because the free plan allows 10 ms for a page.
 - The colour of a label comes from the name of the business (`labelColour`), shape and drawing from the category. The founder form shows the same.
 - `supports` has one line for each browser. The count is also in `live_businesses.supports`, so a page does not have to count.
 - The founder's number (HP-…) is not public. That is why photo addresses are `/photo/<slug>/<name>-small`, without the number.

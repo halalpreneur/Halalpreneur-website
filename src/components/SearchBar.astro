@@ -1,0 +1,28 @@
+---
+// The one search bar. It is the first thing on Home and on Explore, always in the same place.
+// It looks like a printed ticket: "What do you need?", "City", and the yellow button.
+import type { Link } from '../data/search';
+import '../styles/search.css';
+
+interface Props {
+  links: Link[]; // words that MAS connected in admin
+}
+const { links } = Astro.props;
+---
+
+<div class="wrap finder">
+  <form class="lab crm" id="find" role="search" action="/explore" data-links={JSON.stringify(links)}>
+    <div class="in">
+      <div class="cell">
+        <label for="find-text">What do you need?</label>
+        <input id="find-text" name="q" type="search" placeholder="Gift for wife, biryani, kurta" maxlength="60" autocomplete="off" enterkeyhint="search" />
+      </div>
+      <div class="cell">
+        <label for="find-city">City</label>
+        <input id="find-city" name="city" placeholder="All of India" maxlength="40" autocapitalize="words" spellcheck="false" enterkeyhint="search" />
+      </div>
+      <button class="btn">Find</button>
+    </div>
+  </form>
+  <slot />
+</div>

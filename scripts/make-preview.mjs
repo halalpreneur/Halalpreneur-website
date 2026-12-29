@@ -78,7 +78,7 @@ const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
 const result = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Halalpreneur preview</title>
-<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can search, open every business page, tap I support this, and switch between 0, 1, 5 and 10 businesses at the top, or see the kind message when the database is away. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. You can tap what you are looking for, get a numbered member card in the size of an Instagram Story and save it. The Admin button opens the private admin page with a login, a list of new businesses, a checklist, and a data page with what people want. All businesses are made up and the forms only pretend to send.">
+<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can say what you need and your city in one search bar, with spelling mistakes or in Hinglish, and see why each business is shown. You can open every business page, tap I support this, and switch between 0, 1, 5 and 11 businesses at the top, or see the kind message when the database is away. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. You can tap what you are looking for, get a numbered member card in the size of an Instagram Story and save it. The Admin button opens the private admin page with a login, a list of new businesses, a checklist, and a data page with what people want. All businesses are made up and the forms only pretend to send.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${[...fonts].join('\n')}</style><style id="page-css"></style>
 <style>#switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 16px;background:#4A0D1A;color:#FFF3DC;font:600 14px/1.3 Anek,sans-serif}
@@ -87,7 +87,7 @@ const result = `<!DOCTYPE html>
 #say{flex-basis:100%;margin:0}
 #photo-big{width:min(900px,94vw)}#photo-big img{width:100%;border-radius:6px}</style></head>
 <body><div id="switch" role="group" aria-label="Only in this preview: how many businesses"><span>Businesses to show:</span>
-<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">10</button><button data-set="off">No database</button><button data-admin>Admin</button><button data-new>New visitor</button><p id="say" role="status" hidden></p></div>
+<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-admin>Admin</button><button data-new>New visitor</button><p id="say" role="status" hidden></p></div>
 <div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
 <script type="application/json" id="data">${json({ sets, admin, styles, photos, contactsFile })}</script>
 <script>{
@@ -130,7 +130,7 @@ const result = `<!DOCTYPE html>
       const note = document.querySelector('[data-support="' + slug + '"] .note').textContent;
       return Response.json({ count: Number(note.replace(/[^0-9]/g, '')) + 1 });
     }
-    if (url === '/api/count' || url === '/api/interest') return Response.json({ ok: true });
+    if (url === '/api/count' || url === '/api/interest' || url === '/api/need') return Response.json({ ok: true });
     if (url === '/api/member') {
       const { name, city } = JSON.parse(options.body);
       await new Promise((done) => setTimeout(done, 600));
@@ -196,7 +196,8 @@ const result = `<!DOCTYPE html>
     holder.innerHTML = body;
     for (const code of page.scripts) {
       const script = document.createElement('script');
-      script.textContent = '{(() => {' + code + '\\n})()}'; // runs at once, before a fast tap on Back
+      // "use strict" = the same rules as on the real website. Without it, two scripts can overwrite each other's names.
+      script.textContent = '{(() => {"use strict";' + code + '\\n})()}'; // runs at once, before a fast tap on Back
       holder.append(script);
     }
     if (isAdmin && find) for (const item of holder.querySelectorAll('.inbox li')) item.hidden = !item.textContent.toLowerCase().includes(find.toLowerCase());
@@ -258,6 +259,7 @@ const result = `<!DOCTYPE html>
     if (place) { event.preventDefault(); document.getElementById(place.hash.slice(1))?.scrollIntoView(); }
   });
   addEventListener('submit', (event) => {
+    if (event.defaultPrevented) return; // the page did it already
     const action = event.target.getAttribute('action');
     if (action?.startsWith('/admin/')) { event.preventDefault(); return adminSend(event.target, event.submitter); }
     if (action?.startsWith('/')) { event.preventDefault(); go(action + '?' + new URLSearchParams(new FormData(event.target))); }

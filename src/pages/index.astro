@@ -12,14 +12,14 @@ import FounderStory from '../components/home/FounderStory.astro';
 import LabelMaker from '../components/home/LabelMaker.astro';
 import PhoneAlerts from '../components/home/PhoneAlerts.astro';
 import Sorry from '../components/Sorry.astro';
-import { allLive, pageRules } from '../server/live';
+import { forSearch, pageRules } from '../server/live';
 import '../styles/home.css';
 
 export const prerender = false; // made fresh for every visit, so a new business shows at once
 
-const live = await allLive(); // newest first. null = the database does not answer
+const live = await forSearch(); // newest first. null = the database does not answer
 pageRules(Astro.response, !!live);
-const businesses = live ?? [];
+const businesses = live?.businesses ?? [];
 
 // Businesses that MAS featured come first, then the newest ones. The big story needs words from the founder.
 const featuredFirst = [...businesses].sort((a, b) => Number(b.featured) - Number(a.featured));
@@ -35,7 +35,7 @@ const people = businesses.filter((b) => b !== story).sort((a, b) => points(b) - 
 >
   {live ? (
     <>
-      <Hero businesses={businesses} />
+      <Hero businesses={businesses} links={live.links} />
       <CategorySheet businesses={businesses} />
       <section class="on-blu sec wish-sec">
         <div class="wrap">

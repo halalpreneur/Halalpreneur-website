@@ -51,13 +51,13 @@ for (const path of [`/photo/rahman-woodcraft/${waitingPhoto.split('/')[1]}-big`,
   check(`a photo that is not live stays closed: ${path.slice(0, 32)}…`, (await open(path)).status === 404);
 for (const path of ['/b/nothing-here', '/b/HP-234567', "/b/x'%20OR%201=1", '/b/%00', '/b/' + 'x'.repeat(500)]) check(`strange address ${path.slice(0, 24)}`, [400, 404].includes((await open(path)).status));
 
-title('All 10 made-up businesses');
+title('All 11 made-up businesses');
 const refs = await loadLiveOnes(site, cookie);
 await loadMessages(site);
 loadVisitors();
 const live = sql('SELECT * FROM live_businesses');
 const slugs = live.map((b) => b.slug);
-check('11 live businesses', slugs.length === 11, slugs);
+check('12 live businesses', slugs.length === 12, slugs);
 for (const slug of slugs) {
   const { status, text } = await open(`/b/${slug}`);
   const b = live.find((x) => x.slug === slug);
@@ -67,7 +67,7 @@ for (const slug of slugs) {
 }
 const home = (await open('/')).text;
 const supported = sql('SELECT COUNT(*) AS n FROM supports')[0].n;
-check('Ummah in numbers: real counts', new RegExp(`<b[^>]*>11</b> Muslim businesses in <b[^>]*>8</b>[\\s\\S]{0,60}supported <b[^>]*>${supported.toLocaleString('en-IN')}</b`).test(home));
+check('Ummah in numbers: real counts', new RegExp(`<b[^>]*>12</b> Muslim businesses in <b[^>]*>9</b>[\\s\\S]{0,60}supported <b[^>]*>${supported.toLocaleString('en-IN')}</b`).test(home));
 check('the featured founder has the big story', home.includes('See what Arif sells'));
 
 title('A visitor on a phone');
@@ -82,21 +82,50 @@ const phone = await newPhone();
 const errors = [];
 const watch = (p) => { p.on('pageerror', (e) => errors.push(e.message)); return p; };
 const tab = watch(await phone.newPage());
-const labels = () => tab.locator('#results a[data-search]:visible h3').allTextContents();
+const labels = () => tab.locator('#results a[data-find]:visible h3').allTextContents();
 try {
   await tab.goto(site);
   await tab.fill('#find-text', 'cakes');
-  await tab.tap('.find .btn');
+  await tab.tap('#find .btn');
   await tab.waitForURL('**/explore?q=cakes**');
   check('search from Home', (await labels()).join() === 'Crumbs by Sana', await labels());
-  for (const [q, wanted] of [['tutor', 'Math Mantra'], ['kurta', 'Noor Threads'], ['hyderabad biryani', 'Zaytoon Kitchen']]) {
+  for (const [q, wanted] of [['tutor', 'Math Mantra'], ['kurta', 'Noor Threads'], ['byriani', 'Zaytoon Kitchen']]) {
     await tab.fill('[name=q]', q);
     check(`search "${q}"`, (await labels()).join() === wanted, await labels());
   }
   await tab.fill('[name=q]', 'spaceship');
-  check('search that finds nothing: a kind answer', await tab.locator('#nothing').isVisible());
-  await tab.goto(`${site}/explore?category=Food and drinks&city=Mumbai&stage=Idea`);
-  check('filters from the address', (await labels()).join() === 'Dastarkhwan at Home', await labels());
+  check('search that finds nothing: one tap is enough to tell us', (await tab.inputValue('#need [name=words]')) === 'spaceship' && (await tab.locator('#need [data-ask] .btn').isVisible()));
+  check('and the page is never empty', (await tab.locator('#more-title').textContent()) === 'While you are here' && (await tab.locator('#more-labels .lab').count()) === 3);
+  await tab.goto(`${site}/explore?category=Food and drinks&city=Mumbai`);
+  check('category and city from the address', (await labels()).join() === 'Dastarkhwan at Home', await labels());
+  const strips = () => tab.locator('#results .why').allTextContents();
+  await tab.goto(`${site}/explore?q=resin based gifts&city=Indore`);
+  check('the label says why it is shown', (await strips()).join() === 'In Indore', await strips());
+  check('close matches come after it, with their reason', (await tab.locator('#more-labels .why').allTextContents()).includes('Gifts, delivers to Indore'));
+  await tab.goto(site);
+  check('Home remembers the city', (await tab.inputValue('#find-city')) === 'Indore' && (await tab.locator('#hero-labels .why').first().textContent()) === 'In Indore');
+  await tab.tap('#find-city');
+  await tab.locator('#find-city').pressSequentially('kisha');
+  await tab.tap('.cities li:has-text("Kishanganj")');
+  check('a city without any business can be chosen', (await tab.inputValue('#find-city')) === 'Kishanganj');
+  for (const [typed, wanted] of [['hydrabad', 'Hyderabad'], ['bangalore', 'Bengaluru'], ['Chota Gaon', 'Chota Gaon']]) {
+    await tab.fill('#find-city', typed);
+    await tab.locator('#find-text').focus();
+    check(`city “${typed}” becomes ${wanted}`, (await tab.inputValue('#find-city')) === wanted, await tab.inputValue('#find-city'));
+  }
+  await tab.fill('#find-text', 'cake in mumbai');
+  await tab.press('#find-text', 'Enter');
+  await tab.waitForURL('**/explore?**');
+  check('a city inside the words moves to the City box', (await tab.inputValue('#find-text')) === 'cake' && (await tab.inputValue('#find-city')) === 'Mumbai');
+  await tab.tap('#clear');
+  check('“Show everything” clears all', (await labels()).length === 12 && new URL(tab.url()).search === '' && (await tab.locator('#find [name=stage], #investors').count()) === 0);
+
+  await tab.goto(`${site}/investors#founders`);
+  const founders = () => tab.locator('.list a:visible h3').allTextContents();
+  const all = (await founders()).length;
+  await tab.tap('[data-stage=Building]');
+  check('investors: stage is a filter here now', all > 1 && (await founders()).join() === 'HisaabBox', await founders());
+  check('the old link still works', (await fetch(`${site}/explore?investors=yes`, { redirect: 'manual' })).headers.get('location') === '/investors#founders');
 
   await tab.goto(`${site}/b/crumbs-by-sana`);
   const support = tab.locator('.support');
@@ -208,7 +237,7 @@ for (const name of readFileSync('.dev.vars', 'utf8').matchAll(/^\w+=(.+)$/gm)) s
 for (const b of live) secrets.delete(b.order_to.replace(/\D/g, ''));
 // 2. Open every public address like a stranger, and follow every link. Look at the whole source, and at the headers.
 const seen = new Map();
-const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/member', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/api/count', '/api/interest', '/api/member', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
+const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/member', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/api/count', '/api/interest', '/api/need', '/api/member', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
 while (todo.length) {
   const path = todo.pop();
   if (seen.has(path)) continue;

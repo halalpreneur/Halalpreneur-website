@@ -26,6 +26,7 @@ const columns: [string, (b: Row & { notes: string[] }) => unknown][] = [
   ['About', (b) => b.about],
   ['Why', (b) => b.why],
   ['Products', (b) => b.products.map((p) => `${p.name}: ${p.price}`).join('\n')],
+  ['Search words', (b) => b.search_words],
   ['Offer', (b) => b.offer],
   ['Order by', (b) => b.order_by],
   ['Order number or link', (b) => b.order_to],

@@ -4,7 +4,7 @@ import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadVisitor
 
 export const words = 'WORDS-FROM-THE-FORM'; // the preview puts in what MAS ticked and wrote
 
-/** Both parts of the preview: the public pages with 0, 1, 5 and 10 businesses, and admin. */
+/** Both parts of the preview: the public pages with 0, 1, 5 and 11 businesses, and admin. */
 export async function readPages(finished) {
   // Only made-up businesses may be in the preview, never something else from the database
   if (sql(`SELECT COUNT(*) AS n FROM businesses WHERE NOT ${isMadeUp}`)[0].n) throw new Error('There are other businesses in the test database. The preview shows only made-up ones.');
@@ -13,7 +13,7 @@ export async function readPages(finished) {
   try {
     const cookie = await logIn(site);
     const sets = await readPublicPages(site, cookie, finished);
-    const data = await readDataPages(site, cookie); // now, because all 10 businesses are still there
+    const data = await readDataPages(site, cookie); // now, because all 11 businesses are still there
     removeMadeUp();
     return { sets, admin: { ...data.pages, ...(await readAdminPages(site, cookie)) }, contactsFile: data.contactsFile };
   } finally {

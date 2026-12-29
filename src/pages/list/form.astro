@@ -104,6 +104,7 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
                 <p class="error" id={`product${n}-error`} hidden></p>
               </fieldset>
             ))}
+            <Question name="searchWords" title="Which words do customers use to find you?" counter rows={3} hint="Write what people type or say when they need you, with a comma between. Hinglish is good. Example: birthday cake, eggless cake, janamdin ka cake, cake for nikah" />
             <Question name="offer" title="An offer for our visitors" hint="It brings the first orders. Example: 10% off your first cake with code HP10" />
           </section>
 

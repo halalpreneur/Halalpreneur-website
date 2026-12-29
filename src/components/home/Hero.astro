@@ -1,20 +1,23 @@
 ---
-// The first screen: our main line and the search on the left, the newest businesses on the right.
+// The first screen: the search bar on top, then our main line and the newest businesses.
 // With fewer than 4 businesses, a blank label invites the next founder.
+import SearchBar from '../SearchBar.astro';
 import BusinessLabel from '../BusinessLabel.astro';
 import OpenLabel from '../OpenLabel.astro';
 import type { Business } from '../../data/businesses';
 import { myLinks } from '../../data/my-links';
+import type { Link } from '../../data/search';
 
 interface Props {
   businesses: Business[]; // the first 4 are shown, the others wait for a search
+  links: Link[];
 }
-const { businesses } = Astro.props;
-const cities = [...new Set(businesses.map((b) => b.city))].sort();
+const { businesses, links } = Astro.props;
 const shown = businesses.slice(0, 4);
 ---
 
-<section class="wrap" aria-label="Find a business">
+<SearchBar links={links}><p class="hint-line" id="hint" aria-live="polite"></p></SearchBar>
+<section class="wrap" aria-label="Welcome">
   <div class="hero" data-labels={shown.length}>
     <div class="lab red big deal">
       <div class="in">
@@ -27,19 +30,7 @@ const shown = businesses.slice(0, 4);
         <div class="win arch pop">
           <i></i><img src="/photos/hero-cake.webp" alt="Pink layered cake with purple flowers" fetchpriority="high" />
         </div>
-        {shown.length > 0 ? (
-          // "Find" opens /explore?q=cake&city=Hyderabad
-          <form class="find" id="find" role="search" action="/explore">
-            <label>What do you need?<input id="find-text" name="q" type="search" placeholder="Cake, kurta, tutor" autocomplete="off" /></label>
-            <label>
-              City<select id="find-city" name="city">
-                <option value="">All of India</option>
-                {cities.map((city) => <option>{city}</option>)}
-              </select>
-            </label>
-            <button class="btn">Find</button>
-          </form>
-        ) : (
+        {shown.length === 0 && (
           <div class="opening">
             <p>We are opening now. The first founders are on their way.</p>
             <a class="btn" href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Follow on Instagram</a>
@@ -56,8 +47,8 @@ const shown = businesses.slice(0, 4);
     </div>
   </div>
 </section>
-<!-- A template is not shown. The search below takes labels from here: the newest 60. "Find" searches all of them. -->
-<template id="all-labels">{businesses.slice(0, 60).map((b) => <BusinessLabel business={b} />)}</template>
+<!-- A template is not shown. The search below takes labels from here. -->
+<template id="all-labels">{businesses.map((b) => <BusinessLabel business={b} />)}</template>
 <div class="wrap under">
   <p>
     {shown.length > 0
@@ -67,37 +58,41 @@ const shown = businesses.slice(0, 4);
 </div>
 
 <script>
-  // While you type, the labels change: matching businesses come first.
-  import { fitsWords } from '../../scripts/search';
+  // While you type, or when the phone knows your city, the labels change: what fits best comes first.
+  import type { Found } from '../../data/search';
+  import { inWords, searchBar, type Result } from '../../scripts/search-bar';
 
-  const form = document.getElementById('find');
   const row = document.getElementById('hero-labels')!;
-  const all = [
-    ...(document.getElementById('all-labels') as HTMLTemplateElement).content.querySelectorAll<HTMLAnchorElement>('a.lab'),
-  ];
+  const hint = document.getElementById('hint')!;
+  const all = [...(document.getElementById('all-labels') as HTMLTemplateElement).content.querySelectorAll<HTMLElement>('a.lab')];
+  const bar = searchBar(all, show);
 
-  // With 4 labels or fewer they are all on the screen already, so nothing has to change.
-  if (form && all.length > 4) {
-    const text = document.getElementById('find-text') as HTMLInputElement;
-    const city = document.getElementById('find-city') as HTMLSelectElement;
+  // Examples that show how to ask. Only those that find something on this website.
+  const examples = document.createElement('p');
+  const good = ['gift for wife', 'biryani', 'birthday cake', 'online tutor', 'kurta', 'soap'].filter((q) => bar.search({ text: q }).reach.length).slice(0, 4);
+  if (good.length) examples.append('Try:', ...good.map((q) => Object.assign(document.createElement('a'), { href: `/explore?q=${encodeURIComponent(q)}`, textContent: q })));
 
-    const update = () => {
-      const hits = all.filter((label) => fitsWords(label, text.value) && (!city.value || label.dataset.city === city.value));
-      const next = [...hits, ...all.filter((label) => !hits.includes(label))].slice(0, 4);
-      next.forEach((label, i) => {
-        const old = row.children[i] as HTMLAnchorElement;
-        if (old.getAttribute('href') === label.getAttribute('href')) return; // already there
-        const copy = label.cloneNode(true) as HTMLElement;
-        copy.classList.add('flip');
-        old.replaceWith(copy);
-      });
-    };
+  function show(result: Result) {
+    if (bar.text.value.trim()) hint.textContent = inWords(result) + (result.repaired ? ` We read it as “${result.repaired}”.` : '');
+    else hint.replaceChildren(...[...examples.childNodes].map((node) => node.cloneNode(true)));
 
-    text.addEventListener('input', update);
-    city.addEventListener('change', update);
-    // The browser may bring back old search words when you press Back.
-    addEventListener('pageshow', () => {
-      if (text.value || city.value) update();
+    // On the real page there are 4 places. With fewer businesses they are all on the screen already.
+    const order: Found[] = [...result.near, ...result.reach, ...result.close, ...result.rest];
+    const next = result.everything && !result.city ? all : order.map((found) => bar.label(found));
+    if (result.everything && !result.city) order.forEach((found) => bar.label(found));
+    next.slice(0, 4).forEach((label, i) => {
+      const old = row.children[i] as HTMLAnchorElement;
+      if (old.getAttribute('href') === label.getAttribute('href')) {
+        old.querySelector('.why')!.textContent = label.querySelector('.why')!.textContent;
+        return;
+      }
+      const copy = label.cloneNode(true) as HTMLElement;
+      copy.classList.add('flip');
+      old.replaceWith(copy);
     });
   }
+  // "pageshow" also comes when you press Back. Then the browser has your old words again.
+  addEventListener('pageshow', () => show(bar.ask()));
+  bar.start(new URLSearchParams());
+  show(bar.ask());
 </script>

@@ -145,3 +145,10 @@
 .admin-top{gap:4px 14px;font-size:16px}
 .admin-top .admin-home{font-size:23px}
 }
+
+/* ---------- Data: connect words that found nothing ---------- */
+.pick-words li{padding:0}
+.pick-words label{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;width:100%;padding:9px 0;min-height:52px;cursor:pointer}
+.pick-words input{width:28px;height:28px;margin:0;accent-color:var(--red)}
+.connect{margin-top:18px;display:grid;gap:10px}
+.connect select{width:100%}

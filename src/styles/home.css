@@ -1,7 +1,8 @@
 /* Styles only for the Home page. Copied from design/Halalpreneur_Website.html. */
 
-/* ---------- First screen: the big search label and 4 businesses ---------- */
-.hero{display:grid;grid-template-columns:1.62fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;height:clamp(700px,calc(100svh - 104px),880px)}
+/* ---------- First screen: the big label with our main line, and 4 businesses ---------- */
+.hero{display:grid;grid-template-columns:1.62fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;height:clamp(740px,calc(100svh - 250px),860px)}
+.hero .lab:not(.big) .win{min-height:110px}
 .hero .big{grid-row:span 2}
 .big .in{justify-content:space-between;padding:30px 30px 28px;gap:14px}
 .big .win{min-height:120px}
@@ -19,15 +20,6 @@
 .hero[data-labels="0"] .open{grid-area:1/2/3/4}
 .hero[data-labels="1"] .scroller .lab{grid-column:2/4}
 .hero[data-labels="2"] .open{grid-column:2/4}
-
-.find{align-self:stretch;display:grid;grid-template-columns:1.35fr 1fr auto;background:#fff;color:var(--ink);border-radius:6px;text-align:left}
-.find label{padding:9px 14px 7px;font-size:14px;font-weight:700;line-height:1.2;display:block}
-.find label+label{border-left:1px solid #d9c6c0}
-.find input,.find select{display:block;width:100%;border:0;background:none;padding:2px 0;height:28px;font-size:17px;font-weight:500;outline-offset:4px;--foc:var(--ink)}
-/* The boxes look 28px tall, but the area you can tap is 44px. */
-.find input,.find select{height:44px;margin-block:-8px;padding-block:10px}
-.find .btn{border-radius:0 6px 6px 0;padding:10px 24px;--foc:var(--ink)}
-.find ::placeholder{color:#7d5a5f;opacity:1}
 
 /* The labels are dealt like cards, and flip when the search changes them */
 @media(prefers-reduced-motion:no-preference){
@@ -91,17 +83,15 @@
 /* ---------- Tablet and phone ---------- */
 @media(max-width:1080px){
 .hero{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto}
-.hero .big{grid-column:1/-1;grid-row:auto;min-height:680px}
+.hero .big{grid-column:1/-1;grid-row:auto;min-height:600px}
 .hero .lab:not(.big){min-height:380px}
 .hero[data-labels] .scroller .lab{grid-area:auto}
 .hero[data-labels="0"] .open,.hero[data-labels="2"] .open{grid-column:1/-1}
 .faces{grid-template-columns:1fr 1fr}
 }
 @media(max-width:760px){
-.hero .big{min-height:680px}
+.hero .big{min-height:560px}
 .big .in{padding:24px 16px 18px}
-.find{grid-template-columns:1.3fr 1fr}
-.find .btn{grid-column:1/-1;border-radius:0 0 6px 6px}
 /* On a phone these rows move sideways with a finger */
 .scroller,.faces{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 8px;scrollbar-width:none}
 .scroller{grid-column:1/-1;padding-top:2px}
