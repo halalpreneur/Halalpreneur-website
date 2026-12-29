@@ -88,14 +88,15 @@ export function priceFrom(products: { price: string }[]): number {
   return real.length ? Math.min(...real) : 0;
 }
 
-// The only place in the whole website that writes to live_businesses.
+// The only place in the whole website that puts answers into live_businesses.
 // It takes the old copy away, and puts a new one only when the business is approved.
 // So a business that is not approved can never stay on the website.
 const copyToLive = (id: number, products: { price: string }[]) => [
   db('DELETE FROM live_businesses WHERE business_id = ?', id),
   db(
-    `INSERT INTO live_businesses (business_id, slug, checked_on, featured, price_from, ${publicColumns})
-     SELECT id, slug, checked_on, featured, ?, ${publicColumns} FROM businesses WHERE id = ? AND status = 'approved'`,
+    `INSERT INTO live_businesses (business_id, slug, checked_on, featured, price_from, supports, ${publicColumns})
+     SELECT id, slug, checked_on, featured, ?, (SELECT COUNT(*) FROM supports WHERE business_id = businesses.id), ${publicColumns}
+     FROM businesses WHERE id = ? AND status = 'approved'`,
     priceFrom(products), id,
   ),
 ];
@@ -109,14 +110,14 @@ async function change(b: Row, columns: Record<string, string | number | null>, p
   ]);
 }
 
-// "Crumbs by Sana" becomes "crumbs-by-sana". Is it taken? Then the city helps, then our own number.
+// "Crumbs by Sana" becomes "crumbs-by-sana". Is it taken? Then the city helps, then a random number.
+// The founder's own number (HP-…) is never in the address: only the founder and MAS know it.
 async function newSlug(b: Row): Promise<string> {
   const simple = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const number = b.ref.toLowerCase();
-  const name = simple(b.name); // empty for a name in Hindi, Urdu or Arabic letters
-  for (const slug of name ? [name, `${name}-${simple(b.city) || number}`] : [])
+  const name = simple(b.name) || simple(b.founder) || 'business'; // a name in Hindi, Urdu or Arabic letters gives nothing
+  for (const slug of [name, `${name}-${simple(b.city) || 'shop'}`])
     if (!(await db('SELECT 1 FROM businesses WHERE slug = ? AND id <> ?', slug, b.id).first())) return slug;
-  return name ? `${name}-${number}` : number;
+  return `${name}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
 export async function approve(b: Row) {

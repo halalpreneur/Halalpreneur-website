@@ -1,11 +1,8 @@
 // Proves that nobody can open or use admin without the login, and that every button works for MAS.
 // Run it with: npm run test:admin   (after npm run setup). It uses only made-up founders.
 import { createHmac } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
-import { rolldown } from 'rolldown'; // comes with Astro
-import { adminKey, allTicks, loadMadeUp, logIn, removeMadeUp, send, sql, startSite } from './local-site.mjs';
+import { adminKey, allTicks, browserTool, load, loadMessages, loadWaitingOnes, logIn, removeMadeUp, send, sql, startSite } from './local-site.mjs';
 
 let bad = 0;
 const check = (name, ok, more = '') => {
@@ -14,17 +11,6 @@ const check = (name, ok, more = '') => {
 };
 const title = (text) => console.log('\n' + text);
 
-// Reads one of our own code files. "cloudflare:workers" exists only on Cloudflare, so we pretend it.
-async function load(path) {
-  const pretend = {
-    name: 'pretend-cloudflare',
-    resolveId: (id) => (id === 'cloudflare:workers' ? id : null),
-    load: (id) => (id === 'cloudflare:workers' ? 'export const env = globalThis.testSettings;' : null),
-  };
-  const bundle = await rolldown({ input: path, plugins: [pretend] });
-  const { output } = await bundle.generate({ format: 'esm' });
-  return import('data:text/javascript;base64,' + Buffer.from(output[0].code).toString('base64'));
-}
 globalThis.testSettings = {};
 const [{ isMas }, { cell }, { priceFrom }] = await Promise.all(['src/server/login.ts', 'src/data/csv.ts', 'src/server/businesses.ts'].map(load));
 
@@ -46,11 +32,15 @@ for (const key of [undefined, '', 'short-key', 'x'.repeat(31)]) {
 
 const { site, stop } = await startSite(4334);
 const cookie = await logIn(site);
-const refs = await loadMadeUp(site, cookie);
+removeMadeUp();
+const refs = await loadWaitingOnes(site, cookie);
+await loadMessages(site);
 const [newOne, , scam, , liveOne] = refs;
-const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id')]);
+const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id'), sql('SELECT * FROM reports ORDER BY id'), sql('SELECT * FROM intro_requests ORDER BY id')]);
 const row = (ref) => sql('SELECT * FROM businesses WHERE ref = ?', ref)[0];
 const liveRow = (ref) => sql('SELECT l.* FROM live_businesses l JOIN businesses b ON b.id = l.business_id WHERE b.ref = ?', ref)[0];
+
+const messageId = (type) => sql(`SELECT id FROM ${type === 'report' ? 'reports' : 'intro_requests'} ORDER BY id DESC LIMIT 1`)[0]?.id;
 
 // ---------- 1. Strangers ----------
 title('A stranger: every admin address, with no login and with false logins');
@@ -72,7 +62,7 @@ const falseLogins = {
   'an old login with a new date': `${cookieName}=${tomorrow}.${signed(Date.now() - day, key).split('.')[1]}`,
   'the key itself as cookie': `${cookieName}=${key}`,
 };
-const secrets = ['Rukhsar', 'Bilal', '900101', '900105', 'rukhsar@example.com', '₹50,000', 'one box to test', 'Double Money'];
+const secrets = ['Rukhsar', 'Bilal', '900101', '900105', 'rukhsar@example.com', '₹50,000', 'one box to test', 'Double Money', 'haroon@example.com', 'did not answer for one week'];
 const actions = ['approve', 'fix', 'reject', 'remove', 'feature', 'unfeature', 'delete', 'note', 'note-delete', 'photo-remove', 'photo-first', 'photo-add'];
 const visit = (method, path, login) =>
   fetch(site + path, { method: method === 'POST' ? 'GET' : method, redirect: 'manual', headers: { cookie: login, origin: site, 'sec-fetch-mode': 'navigate' } });
@@ -99,6 +89,7 @@ for (const [who, value] of Object.entries(falseLogins)) {
       look(method, path, await visit(method, path, value)))),
     ...actions.map(async (action) => look('POST', action, await send(site, '/admin/do', { ref: action === 'feature' ? liveOne : newOne, action, sure: 'yes', words: 'x', note: 'x', id: '1', photo: photo.slice(0, -4), 'fix-links': 'yes', ...allTicks }, value))),
     send(site, `/admin/${newOne}/edit`, { name: 'Hacked' }, value).then((r) => look('POST', 'edit', r)),
+    ...['report', 'intro'].flatMap((type) => ['done', 'delete'].map(async (action) => look('POST', `messages ${action}`, await send(site, '/admin/messages/do', { type, action, id: String(messageId(type)) }, value)))),
   ]);
   check(`${who}: sees nothing, changes nothing`, !problems.length && everything() === before, problems);
 }
@@ -113,6 +104,7 @@ for (const [name, origin] of [['bad website', 'https://bad.example'], ['no addre
     send(site, '/admin/do', { ref: newOne, action: 'reject' }, cookie, { origin }),
     send(site, `/admin/${newOne}/edit`, { name: 'Hacked' }, cookie, { origin }),
     send(site, '/admin/login', { key }, '', { origin }),
+    send(site, '/admin/messages/do', { type: 'report', action: 'delete', id: String(messageId('report')) }, cookie, { origin }),
   ]);
   check(`${name}: stopped`, tries.every((r) => r.status === 403) && everything() === before, tries.map((r) => r.status));
 }
@@ -137,8 +129,7 @@ check('the key is in no public file', files.filter((f) => f.parentPath.includes(
 
 // ---------- 2. MAS on his phone ----------
 title('MAS on his phone');
-const { chromium } = createRequire(execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim() + '/')('playwright');
-const browser = await chromium.launch();
+const browser = await browserTool().launch();
 const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
 phone.setDefaultTimeout(8000);
 const page = await phone.newPage();
@@ -197,7 +188,7 @@ try {
   await page.selectOption('#place', 'logo');
   await page.setInputFiles('#new-photo', 'PROGRESS.md');
   check('a file that is no photo: refused', await page.locator('#photo-error', { hasText: 'not a photo' }).waitFor().then(() => true, () => false));
-  await page.setInputFiles('#new-photo', 'public/photos/sample-gift.jpg');
+  await page.setInputFiles('#new-photo', 'test-data/photos/sample-gift.jpg');
   check('add a logo', (await says('Photos updated')) && !!liveRow(newOne).logo);
   await openPart('Change photos');
   const second = JSON.parse(row(newOne).photos)[1];
@@ -248,6 +239,21 @@ try {
   check('download', download.suggestedFilename().endsWith('.csv') && csv.startsWith('\uFEFF"Number"') && csv.includes('نور Skin') && csv.includes('Call after Asr'));
   check('download: no cell can run as a formula', !/(^|,|\n)"?[=+@-]/m.test(csv.replace(/"(?:[^"]|"")*"/g, (c) => (/^"[\s]*[=+@-]/.test(c) ? c : '""'))));
 
+  await page.tap('text=new messages from visitors');
+  await page.waitForURL('**/admin/messages');
+  const cards = page.locator('.messages article');
+  check('messages: the investor request and the report', (await cards.count()) === 2 && (await cards.first().textContent()).includes('haroon@example.com') && (await cards.last().textContent()).includes('did not answer for one week'));
+  check('messages: nothing is wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/messages.png`, fullPage: true });
+  await cards.first().locator('text=Done').tap();
+  await page.locator('.is-done').waitFor();
+  check('messages: done', sql('SELECT status FROM intro_requests WHERE id = ?', messageId('intro'))[0].status === 'done');
+  const old = messageId('intro');
+  await page.locator('.is-done >> text=Delete for ever').tap();
+  await page.waitForFunction(() => document.querySelectorAll('.messages article').length === 1);
+  check('messages: delete', !sql('SELECT 1 FROM intro_requests WHERE id = ?', old).length);
+
+  await page.goto(`${site}/admin`);
   await page.tap('text=Log out');
   await page.waitForSelector('#key');
   await page.goto(`${site}/admin/${newOne}`);

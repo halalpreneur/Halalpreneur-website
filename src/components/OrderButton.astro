@@ -1,16 +1,14 @@
 ---
-// The one order button of a business. A made-up business has no number, so it opens a message.
-import type { Business } from '../data/businesses';
+// The one order button of a business.
+import type { FullBusiness } from '../data/businesses';
 import { orderButton } from '../data/order';
 
 interface Props {
-  business: Business;
+  business: FullBusiness;
 }
 const { business: b } = Astro.props;
 const { label, href } = orderButton(b);
-const look = ['btn full', b.orderBy === 'whatsapp' ? 'wa' : 'ink'];
 const newTab = href.startsWith('https://') && { target: '_blank', rel: 'noopener noreferrer' };
 ---
 
-{href && <a class:list={look} href={href} {...newTab}>{label}</a>}
-{!href && b.sample && <button class:list={look} data-opens="sample-order">{label}</button>}
+{href && <a class:list={['btn full', b.orderBy === 'whatsapp' ? 'wa' : 'ink']} href={href} {...newTab}>{label}</a>}

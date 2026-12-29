@@ -2,15 +2,22 @@
 // For investors ( /investors )
 import Layout from '../layouts/Layout.astro';
 import Art from '../components/Art.astro';
-import Message from '../components/Message.astro';
-import { getBusinesses } from '../data/businesses';
-import { categories } from '../data/categories';
+import FormExtras from '../components/FormExtras.astro';
+import Sorry from '../components/Sorry.astro';
+import { categories, categoryOf, labelColour } from '../data/categories';
+import { allLive, pageRules } from '../server/live';
 import '../styles/pages.css';
 
-const open = getBusinesses().filter((b) => b.openToInvestors);
+export const prerender = false; // made fresh for every visit
+
+const live = await allLive(); // null = the database does not answer
+pageRules(Astro.response, !!live);
+const open = (live ?? []).filter((b) => b.openToInvestors);
 ---
 
 <Layout title="For investors: meet Muslim founders early | Halalpreneur" description="Browse early Muslim businesses and ask for a private introduction to the founder.">
+  {!live && <Sorry />}
+  {live && <>
   <section class="wrap top-page">
     <div class="biz panel-first">
       <div class="panel">
@@ -40,8 +47,8 @@ const open = getBusinesses().filter((b) => b.openToInvestors);
           <div class="list">
             {open.map((b) => (
               <a href={`/b/${b.slug}`}>
-                <div class:list={['win', !b.photo && `obj ${b.colour}`]}>
-                  {b.photo ? <img src={b.photo} alt="" loading="lazy" style={b.photoPosition && `object-position:${b.photoPosition}`} /> : <Art name={b.art} />}
+                <div class:list={['win', !b.photo && `obj ${labelColour(b.name)}`]}>
+                  {b.photo ? <img src={`${b.photo}-small`} alt="" loading="lazy" /> : <Art name={categoryOf(b.category).art} />}
                 </div>
                 <h3>{b.name}</h3>
                 <span class="wide">{b.line}</span>
@@ -50,7 +57,6 @@ const open = getBusinesses().filter((b) => b.openToInvestors);
               </a>
             ))}
           </div>
-          {open.some((b) => b.sample) && <p class="note under-list">These businesses are made up, to test the website.</p>}
         </>
       ) : (
         <div class="stack">
@@ -90,10 +96,10 @@ const open = getBusinesses().filter((b) => b.openToInvestors);
         <h2>Ask for an introduction</h2>
         <p class="lead">Only I read this. A founder sees your name only when I ask them about you.</p>
       </div>
-      <form class="request" id="request-form">
+      <form class="request" data-send="/api/intro" data-thanks="JazakAllahu khairan. Your request is with me. I look at your LinkedIn page first, then I write to you by email.">
         <label class="field">Your name<input name="name" required maxlength="80" autocomplete="name" /></label>
         <label class="field">Email<input name="email" type="email" required maxlength="120" autocomplete="email" /></label>
-        <label class="field">Your LinkedIn page<input name="linkedin" type="url" required maxlength="200" pattern="https://.*" placeholder="https://www.linkedin.com/in/…" title="A link that starts with https://" /></label>
+        <label class="field">Your LinkedIn page<input name="linkedin" inputmode="url" autocapitalize="none" required maxlength="200" placeholder="linkedin.com/in/yourname" /></label>
         <label class="field">
           Who would you like to meet?<select name="business">
             <option value="">Any founder that fits me</option>
@@ -107,21 +113,15 @@ const open = getBusinesses().filter((b) => b.openToInvestors);
           </select>
         </label>
         <label class="field">Anything else I should know?<textarea name="note" rows="4" maxlength="400"></textarea></label>
-        <label class="tick"><input type="checkbox" required /><span>I am 18 or older and I agree to the <a href="/privacy">Privacy page</a>.</span></label>
+        <label class="tick"><input type="checkbox" name="agree" value="yes" required /><span>I am 18 or older and I agree to the <a href="/privacy">Privacy page</a>.</span></label>
+        <FormExtras />
         <button class="btn">Send my request</button>
       </form>
     </div>
   </section>
-
-  <Message id="request-message" title="This is a test">
-    <p>The form works, but it is not connected yet. Nothing was sent or saved.</p>
-  </Message>
+  </>}
 </Layout>
 
 <script>
-  // Step 5 will send this to the server. Until then we say clearly that nothing is sent.
-  document.getElementById('request-form')!.addEventListener('submit', (event) => {
-    event.preventDefault();
-    (document.getElementById('request-message') as HTMLDialogElement).showModal();
-  });
+  import '../scripts/small-form';
 </script>

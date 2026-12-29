@@ -1,0 +1,286 @@
+// Tests the public website: does it show what MAS approved, do all buttons work, and is every private answer really private?
+// Run it with: npm run test:website   (after npm run setup). It uses only made-up businesses.
+import { execSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
+import { liveBusinesses, waitingFounders } from '../test-data/made-up.mjs';
+import { approve, browserTool, load, loadLiveOnes, loadMessages, loadWaitingOnes, logIn, removeMadeUp, send, sendJson, sql, startSite } from './local-site.mjs';
+
+let bad = 0;
+const check = (name, ok, more = '') => {
+  if (!ok) bad++;
+  console.log(`${ok ? '  ok ' : 'FAIL '} ${name}${ok ? '' : ' ' + JSON.stringify(more)}`);
+};
+const title = (text) => console.log('\n' + text);
+
+removeMadeUp();
+if (sql('SELECT COUNT(*) AS n FROM businesses')[0].n) throw new Error('There are other businesses in the test database. Run "npm run setup" first.');
+const { site, stop } = await startSite(4337);
+const cookie = await logIn(site);
+const open = async (path) => {
+  const answer = await fetch(site + path, { headers: { 'sec-fetch-mode': 'navigate' } });
+  return { status: answer.status, headers: answer.headers, text: await answer.text() };
+};
+const shows = async (word) => Object.fromEntries(await Promise.all(['/', '/explore', '/investors'].map(async (path) => [path, (await open(path)).text.includes(word)])));
+const act = (ref, action, more = {}) => send(site, '/admin/do', { ref, action, ...more }, cookie);
+
+title('With no business');
+for (const path of ['/', '/explore', '/investors', '/list']) check(`${path} works`, (await open(path)).status === 200);
+
+title('Before and after MAS approves');
+const waiting = await loadWaitingOnes(site, cookie);
+const bilal = { ref: waiting[4], name: 'Rahman Woodcraft', page: '/b/rahman-woodcraft' };
+await act(bilal.ref, 'remove');
+const nowhere = async () => Object.values(await shows(bilal.name)).every((seen) => !seen) && (await open(bilal.page)).status === 404;
+check('not approved: nowhere', await nowhere());
+await approve(site, cookie, bilal.ref);
+const everywhere = await shows(bilal.name);
+const page = await open(bilal.page);
+check('approved: at once on Home, Explore and For investors', Object.values(everywhere).every(Boolean), everywhere);
+check('approved: its own page works', page.status === 200 && page.text.includes('>Rahman Woodcraft</h1>'));
+const photo = page.text.match(/\/photo\/rahman-woodcraft\/[\w-]+/)[0];
+const picture = await open(photo);
+check('its photo shows, and the phone may keep it', picture.status === 200 && picture.headers.get('content-type') === 'image/jpeg' && picture.headers.get('cache-control').includes('max-age=2592000'));
+check('the browser always asks again for a page', page.headers.get('cache-control') === 'no-cache');
+for (const [action, more] of [['remove', {}], ['fix', { words: 'x' }]]) {
+  await act(bilal.ref, action, more);
+  check(`${action}: gone at once, also the photo`, (await nowhere()) && (await open(photo)).status === 404);
+  await approve(site, cookie, bilal.ref);
+}
+const waitingPhoto = JSON.parse(sql('SELECT photos FROM businesses WHERE ref = ?', waiting[0])[0].photos)[0];
+for (const path of [`/photo/rahman-woodcraft/${waitingPhoto.split('/')[1]}-big`, `/photo/${waitingPhoto}-big`, '/photo/rahman-woodcraft/last-email-preview'])
+  check(`a photo that is not live stays closed: ${path.slice(0, 32)}…`, (await open(path)).status === 404);
+for (const path of ['/b/nothing-here', '/b/HP-234567', "/b/x'%20OR%201=1", '/b/%00', '/b/' + 'x'.repeat(500)]) check(`strange address ${path.slice(0, 24)}`, [400, 404].includes((await open(path)).status));
+
+title('All 10 made-up businesses');
+const refs = await loadLiveOnes(site, cookie);
+await loadMessages(site);
+const live = sql('SELECT * FROM live_businesses');
+const slugs = live.map((b) => b.slug);
+check('11 live businesses', slugs.length === 11, slugs);
+for (const slug of slugs) {
+  const { status, text } = await open(`/b/${slug}`);
+  const b = live.find((x) => x.slug === slug);
+  const wanted = { whatsapp: `https://wa.me/${b.order_to.slice(1)}?text=Assalamu%20alaikum`, phone: `tel:${b.order_to}` }[b.order_by] ?? b.order_to;
+  const button = [...text.matchAll(/<a class="btn full[^>]*>/g)].map(([tag]) => tag);
+  check(`${slug}: order by ${b.order_by}`, status === 200 && button.length === 2 && button.every((tag) => tag.includes(`href="${wanted}`) && (b.order_by === 'phone' || tag.includes('rel="noopener noreferrer"'))), button);
+}
+const home = (await open('/')).text;
+const supported = sql('SELECT COUNT(*) AS n FROM supports')[0].n;
+check('Ummah in numbers: real counts', new RegExp(`<b[^>]*>11</b> Muslim businesses in <b[^>]*>8</b>[\\s\\S]{0,60}supported <b[^>]*>${supported.toLocaleString('en-IN')}</b`).test(home));
+check('the featured founder has the big story', home.includes('See what Arif sells'));
+
+title('A visitor on a phone');
+const browser = await browserTool().launch();
+const newPhone = async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  context.setDefaultTimeout(8000);
+  await context.addInitScript(() => (navigator.share = async (what) => void (window.shared = what)));
+  return context;
+};
+const phone = await newPhone();
+const errors = [];
+const watch = (p) => { p.on('pageerror', (e) => errors.push(e.message)); return p; };
+const tab = watch(await phone.newPage());
+const labels = () => tab.locator('#results a[data-search]:visible h3').allTextContents();
+try {
+  await tab.goto(site);
+  await tab.fill('#find-text', 'cakes');
+  await tab.tap('.find .btn');
+  await tab.waitForURL('**/explore?q=cakes**');
+  check('search from Home', (await labels()).join() === 'Crumbs by Sana', await labels());
+  for (const [q, wanted] of [['tutor', 'Math Mantra'], ['kurta', 'Noor Threads'], ['hyderabad biryani', 'Zaytoon Kitchen']]) {
+    await tab.fill('[name=q]', q);
+    check(`search "${q}"`, (await labels()).join() === wanted, await labels());
+  }
+  await tab.fill('[name=q]', 'spaceship');
+  check('search that finds nothing: a kind answer', await tab.locator('#nothing').isVisible());
+  await tab.goto(`${site}/explore?category=Food and drinks&city=Mumbai&stage=Idea`);
+  check('filters from the address', (await labels()).join() === 'Dastarkhwan at Home', await labels());
+
+  await tab.goto(`${site}/b/crumbs-by-sana`);
+  const support = tab.locator('.support');
+  check('support: the real count', (await support.textContent()).includes('214 people support Sana'));
+  await support.locator('button').dblclick();
+  await tab.locator('.support', { hasText: '215 people support Sana' }).waitFor();
+  check('support: one more', true);
+  await tab.reload();
+  check('support: after a reload the match stays lit', (await support.textContent()).includes('You support this') && (await support.textContent()).includes('215 people'));
+  await tab.evaluate(() => localStorage.removeItem('supported')); // the page forgets, the server does not
+  await tab.reload();
+  await support.locator('button').tap();
+  await tab.locator('.support button[aria-pressed=true]').waitFor();
+  check('support: this browser counts only once', (await support.textContent()).includes('215 people'), await support.textContent());
+  const secondPhone = await newPhone();
+  const other = watch(await secondPhone.newPage());
+  await other.goto(`${site}/b/crumbs-by-sana`);
+  await other.tap('.support button');
+  await other.locator('.support', { hasText: '216 people' }).waitFor();
+  check('support: another browser counts too', true);
+  await secondPhone.close();
+
+  await tab.tap('button:text("Share this page")');
+  check('share: message and link', await tab.evaluate(() => window.shared?.url === `${location.origin}/b/crumbs-by-sana` && window.shared.text.startsWith('Assalamu alaikum, look at Crumbs by Sana')));
+
+  await tab.tap('button:text("Report this page")');
+  await tab.fill('[name=message]', 'The price is <b>not</b> right');
+  await tab.waitForTimeout(3000); // faster than 3 seconds looks like a robot
+  await tab.tap('text=Send report');
+  await tab.locator('dialog .sent').waitFor();
+  const report = sql('SELECT r.message, l.slug FROM reports r JOIN live_businesses l USING (business_id) ORDER BY r.id DESC LIMIT 1')[0];
+  check('report: MAS gets it', report.slug === 'crumbs-by-sana' && report.message === 'The price is <b>not</b> right', report);
+
+  await tab.goto(`${site}/investors#request`);
+  const fill = { name: 'Test Investor', email: 'test@example.com', linkedin: 'instagram.com/wrong', note: 'Food, please' };
+  for (const [key, value] of Object.entries(fill)) await tab.fill(`[name=${key}]`, value);
+  await tab.selectOption('[name=business]', 'glow-ritual');
+  await tab.locator('[name=agree]').check();
+  await tab.waitForTimeout(5000);
+  await tab.tap('text=Send my request');
+  await tab.locator('.problem', { hasText: 'LinkedIn' }).waitFor();
+  check('investor: a wrong link gets a clear answer, and the words stay', (await tab.inputValue('[name=note]')) === 'Food, please');
+  await tab.fill('[name=linkedin]', 'linkedin.com/in/test');
+  await tab.tap('text=Send my request');
+  await tab.locator('.sent').waitFor();
+  const request = sql('SELECT i.*, l.slug FROM intro_requests i JOIN live_businesses l USING (business_id) ORDER BY i.id DESC LIMIT 1')[0];
+  check('investor: MAS gets it', request.slug === 'glow-ritual' && request.email === 'test@example.com' && request.linkedin === 'https://linkedin.com/in/test', request);
+
+  for (const path of ['/', '/explore', '/b/zaytoon-kitchen', '/investors']) {
+    await tab.goto(site + path);
+    check(`${path}: nothing is wider than the phone`, await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+} catch (error) {
+  check('the test stopped here', false, error.message);
+}
+check('no errors in the browser', !errors.length, errors);
+
+title('A bad person who skips the pages');
+const id = crypto.randomUUID();
+const count = (table) => sql(`SELECT COUNT(*) AS n FROM ${table}`)[0].n;
+const total = () => ['supports', 'reports', 'intro_requests'].map(count).join();
+const start = total();
+const tryIt = async (name, path, data, status, more) => {
+  const answer = await sendJson(site, path, data, more);
+  check(`${name}: ${status}`, answer.status === status && total() === start, [answer.status, await answer.text()]);
+};
+const intro = { name: 'X', email: 'x@example.com', linkedin: 'linkedin.com/in/x', agree: 'yes', seconds: 60 };
+const words = { slug: 'glow-ritual', message: 'This is wrong', seconds: 60 };
+await tryIt('support without a browser number', '/api/support', { slug: 'glow-ritual' }, 400);
+await tryIt('support for a business that is not live', '/api/support', { slug: 'rukhsars-tiffin', browser: id }, 404);
+await tryIt('support from another website', '/api/support', { slug: 'glow-ritual', browser: id }, 403, { origin: 'https://bad.example' });
+await tryIt('report: too fast', '/api/report', { ...words, seconds: 1 }, 400);
+await tryIt('report: the trap field', '/api/report', { ...words, 'leave-empty': 'x' }, 400);
+await tryIt('report: too long', '/api/report', { ...words, message: 'x'.repeat(601) }, 400);
+await tryIt('report: a business that is not live', '/api/report', { ...words, slug: 'rukhsars-tiffin' }, 404);
+await tryIt('investor: no tick', '/api/intro', { ...intro, agree: '' }, 400);
+await tryIt('investor: wrong email', '/api/intro', { ...intro, email: 'x' }, 400);
+await tryIt('investor: a founder who said no', '/api/intro', { ...intro, business: 'zaytoon-kitchen' }, 400);
+await tryIt('not a form at all', '/api/intro', [1, 2], 400);
+await tryIt('a very long message', '/api/report', { ...words, message: 'x'.repeat(20_000) }, 413);
+const many = [];
+for (let i = 0; i < 12; i++) many.push((await sendJson(site, '/api/report', { ...words, seconds: 1 }, { 'cf-connecting-ip': 'one-robot' })).status);
+check('more than 10 in a minute are stopped', many.at(-1) === 429, many);
+
+title('Is every private answer private?');
+// 1. Take every private thing out of the database
+const rows = sql('SELECT * FROM businesses');
+const isLive = (b) => b.status === 'approved';
+const secrets = new Map(); // the secret -> what it is
+const secret = (what, text) => text && String(text).length > 3 && secrets.set(String(text), what);
+for (const b of rows) {
+  secret('private WhatsApp', b.private_whatsapp.replace(/\D/g, ''));
+  secret('private email', b.private_email);
+  secret('revenue', b.private_revenue);
+  secret('founder number', b.ref);
+  secret('send number', b.send_id);
+  secret('message to founder', b.to_founder);
+  secret('time it was sent', b.agreed_at);
+  if (!isLive(b)) for (const key of ['name', 'founder', 'line', 'about', 'order_to', 'slug']) secret(`not live: ${key}`, b[key]);
+}
+for (const n of sql('SELECT note FROM admin_notes')) secret('note', n.note);
+for (const r of sql('SELECT message FROM reports')) secret('report', r.message);
+for (const r of sql('SELECT * FROM intro_requests')) for (const key of ['name', 'email', 'linkedin', 'note']) secret(`investor ${key}`, r[key]);
+for (const s of sql("SELECT browser_id FROM supports WHERE browser_id NOT LIKE 'made-up%'")) secret('browser number', s.browser_id);
+for (const name of readFileSync('.dev.vars', 'utf8').matchAll(/^\w+=(.+)$/gm)) secret('setting', name[1].trim());
+// Some made-up founders use one number for both. That number is public then.
+for (const b of live) secrets.delete(b.order_to.replace(/\D/g, ''));
+// 2. Open every public address like a stranger, and follow every link. Look at the whole source, and at the headers.
+const seen = new Map();
+const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
+while (todo.length) {
+  const path = todo.pop();
+  if (seen.has(path)) continue;
+  const { text, headers } = await open(path);
+  seen.set(path, JSON.stringify([...headers]) + text);
+  for (const [, link] of text.matchAll(/(?:href|src|action)="(\/[^"#]*)"/g)) if (!link.startsWith('/admin') && !seen.has(link)) todo.push(link.replaceAll('&amp;', '&'));
+}
+for (const f of readdirSync('.cloudflare/output/v1/workers/default/assets', { recursive: true, withFileTypes: true })) if (f.isFile()) seen.set(`file ${f.name}`, readFileSync(`${f.parentPath}/${f.name}`, 'latin1'));
+for (const answer of [await sendJson(site, '/api/support', { slug: 'glow-ritual', browser: id }), await sendJson(site, '/api/report', words), await sendJson(site, '/api/intro', intro)]) seen.set(`answer of ${answer.url}`, await answer.text());
+const found = [];
+// The founder form shows all income steps as choices, so there the words alone say nothing about a founder.
+const onlyChoice = (path, what) => what === 'revenue' && /list\/form|form\.(html|astro)/.test(path);
+for (const [path, text] of seen) for (const [value, what] of secrets) if (!onlyChoice(path, what) && (text.includes(value) || text.includes(encodeURIComponent(value)))) found.push(`${what} in ${path}`);
+check(`${secrets.size} private things, ${seen.size} pages and files: not one is public`, !found.length && secrets.size > 60 && seen.size > 50, found);
+check('the test itself works: it does find a public answer', [...seen.values()].some((text) => text.includes('447700900210')));
+const columns = sql("SELECT name FROM pragma_table_info('live_businesses')").map((c) => c.name);
+check('the public table has no place for a private answer', !columns.some((c) => /private|ref|note|to_founder|agreed|send_id/.test(c)), columns);
+// 3. The code: public pages may not even use the private reader
+const code = readdirSync('src', { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(astro|ts)$/.test(f.name)).map((f) => `${f.parentPath}/${f.name}`);
+const wrong = code.filter((f) => !/\/admin\/|server\/(businesses|messages)\.ts|layouts\/Admin/.test(f) && /server\/(businesses|messages)'/.test(readFileSync(f, 'utf8')));
+check('only admin uses the private readers', !wrong.length, wrong);
+
+title('The database does not answer');
+sql('ALTER TABLE live_businesses RENAME TO live_businesses_away');
+try {
+  for (const path of ['/', '/explore', '/investors', '/b/glow-ritual']) {
+    const { status, text, headers } = await open(path);
+    check(`${path}: a kind message`, status === 503 && text.includes('One moment, please') && text.includes('</html>') && headers.has('retry-after') && !/SQLITE|D1_ERROR|no such table/.test(text), status);
+  }
+  check('/list still works', (await open('/list')).text.includes('Start your listing'));
+  for (const [path, data] of [['/api/support', { slug: 'glow-ritual', browser: id }], ['/api/report', words], ['/api/intro', { ...intro, business: 'glow-ritual' }]]) {
+    const answer = await sendJson(site, path, data);
+    const text = await answer.text();
+    check(`${path}: says it is not saved`, answer.status === 503 && text.includes('not saved') && !text.includes('SQL'), text);
+  }
+  await tab.goto(`${site}/explore?q=cake`);
+  if (process.env.SHOTS) await tab.screenshot({ path: `${process.env.SHOTS}/sorry.png` });
+  sql('ALTER TABLE live_businesses_away RENAME TO live_businesses');
+  await tab.tap('a:text("Try again")');
+  await tab.locator('#results').waitFor();
+  check('“Try again” brings the list back, with the same search', (await labels()).join() === 'Crumbs by Sana');
+} finally {
+  if (sql("SELECT 1 FROM sqlite_master WHERE name = 'live_businesses_away'").length) sql('ALTER TABLE live_businesses_away RENAME TO live_businesses');
+}
+const never = () => ({ bind: never, all: () => new Promise(() => {}) });
+globalThis.testSettings = { DB: { prepare: never } };
+const { allLive } = await load('src/server/live.ts');
+const begin = Date.now();
+const quiet = console.error;
+console.error = () => {};
+check('a database that never answers: the page waits 6 seconds, not for ever', (await allLive()) === null && Date.now() - begin < 7000);
+console.error = quiet;
+
+await browser.close();
+removeMadeUp();
+check('remove takes all made-up businesses out', count('businesses') === 0 && count('live_businesses') === 0 && count('supports') === 0);
+stop();
+
+title('The live website');
+const build = (more) => execSync('npm run build', { env: { ...process.env, ...more }, stdio: 'ignore' });
+build({ LIVE: '1' });
+try {
+  const files = readdirSync('.cloudflare/output', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`);
+  const names = [...liveBusinesses, ...waitingFounders].flatMap((b) => [b.name, b.founder]);
+  const inside = files.flatMap((f) => names.filter((name) => readFileSync(f, 'utf8').includes(name)).map((name) => `${name} in ${f}`));
+  check(`no made-up name in ${files.length} files`, !inside.length, inside);
+  const real = await startSite(4338);
+  const form = new FormData();
+  form.set('answers', JSON.stringify({ ...liveBusinesses[0], sendId: '00000000-0000-4000-8000-000000000001' }));
+  const answer = await fetch(real.site + '/api/list', { method: 'POST', body: form, headers: { origin: real.site } });
+  check('it refuses made-up businesses', answer.status === 400 && count('businesses') === 0, answer.status);
+  check('the test pages are not there', (await fetch(real.site + '/test/email')).status === 404);
+  real.stop();
+} finally {
+  build({});
+}
+console.log(bad ? `\n${bad} problem(s)` : '\nAll good: the website shows only what MAS approved, and nothing private.');
+process.exit(bad ? 1 : 0);

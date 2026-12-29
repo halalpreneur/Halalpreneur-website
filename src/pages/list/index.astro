@@ -3,10 +3,13 @@
 import Layout from '../../layouts/Layout.astro';
 import Reminder from '../../components/Reminder.astro';
 import Contact from '../../components/Contact.astro';
-import { getBusinesses } from '../../data/businesses';
+import { exampleSlug, pageRules } from '../../server/live';
 import '../../styles/pages.css';
 
-const example = getBusinesses()[0]; // the newest business, as an example page
+export const prerender = false; // made fresh for every visit
+
+const example = await exampleSlug(); // a featured business, or the newest. None yet? Then the button is hidden
+pageRules(Astro.response);
 ---
 
 <Layout title="For Muslim founders: list your business free | Halalpreneur" description="Get a free page with your photos, prices and one order button. For Muslim founders at any stage.">
@@ -25,7 +28,7 @@ const example = getBusinesses()[0]; // the newest business, as an example page
         </p>
         <div class="row">
           <a class="btn ink" href="/list/form">Start your listing</a>
-          {example && <a class="btn line" href={`/b/${example.slug}`}>See an example page</a>}
+          {example && <a class="btn line" href={`/b/${example}`}>See an example page</a>}
         </div>
         <p class="note">About 10 minutes, on your phone. For Muslim-owned businesses. You must be 18 or older.</p>
       </div>

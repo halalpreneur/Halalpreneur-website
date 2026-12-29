@@ -129,6 +129,8 @@ export const readPrice = (text: string) =>
 const hasPhone = (text: string) => /(?<![\d,.])(?:\+?\d[\s-]?){9,12}\d(?![\d,])/.test(text);
 const hasEmail = (text: string) => /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(text);
 
+export const isEmail = (text: string) => /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>".]{2,}$/.test(text);
+
 export interface Listing {
   founder: string; whatsapp: string; email: string; revenue: string;
   name: string; line: string; category: string; city: string; region: string;
@@ -166,7 +168,7 @@ export function checkListing(raw: Record<string, unknown>) {
 
   const whatsapp = readPhone(t.whatsapp);
   if (t.whatsapp && !whatsapp) errors.whatsapp ??= 'Please check this number. If it is not Indian, start with + and the country code, like +971.';
-  if (t.email && !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>".]{2,}$/.test(t.email)) errors.email ??= 'Please check this email. It should look like name@gmail.com.';
+  if (t.email && !isEmail(t.email)) errors.email ??= 'Please check this email. It should look like name@gmail.com.';
   const thisYear = new Date().getFullYear();
   if (t.since && !(/^\d{4}$/.test(t.since) && +t.since >= 1900 && +t.since <= thisYear)) errors.since ??= `Please write a year with 4 numbers, up to ${thisYear}.`;
 

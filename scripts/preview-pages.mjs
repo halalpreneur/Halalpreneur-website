@@ -1,0 +1,94 @@
+// Takes the real pages out of the test website, filled with made-up businesses, for the preview link.
+import { waitingFounders, liveBusinesses } from '../test-data/made-up.mjs';
+import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
+
+export const words = 'WORDS-FROM-THE-FORM'; // the preview puts in what MAS ticked and wrote
+
+/** Both parts of the preview: the public pages with 0, 1, 5 and 10 businesses, and admin. */
+export async function readPages(finished) {
+  // Only made-up businesses may be in the preview, never something else from the database
+  if (sql(`SELECT COUNT(*) AS n FROM businesses WHERE NOT ${isMadeUp}`)[0].n) throw new Error('There are other businesses in the test database. The preview shows only made-up ones.');
+  removeMadeUp();
+  const { site, stop } = await startSite(4334);
+  try {
+    const cookie = await logIn(site);
+    const sets = await readPublicPages(site, cookie, finished);
+    removeMadeUp();
+    return { sets, admin: await readAdminPages(site, cookie) };
+  } finally {
+    removeMadeUp();
+    stop();
+  }
+}
+
+// "finished" = the addresses of pages that are the same for everyone, like /about
+async function readPublicPages(site, cookie, finished) {
+  const refs = await sendLiveOnes(site);
+  const read = async () => {
+    const live = sql('SELECT slug, name, photos, founder_photo FROM live_businesses');
+    const pages = {};
+    for (const address of ['/', '/explore', '/investors', '/list', ...finished, ...live.map((b) => `/b/${b.slug}`)]) {
+      let html = await fetch(site + address).then((r) => r.text());
+      // Back to the names of the photo files, because the preview has those
+      for (const row of live) {
+        const { photos, face } = liveBusinesses.find((b) => b.name === row.name);
+        const put = (saved, file) => (html = html.replaceAll(new RegExp(`/photo/${row.slug}/${saved.split('/')[1]}-(big|small)`, 'g'), `/photos/${file}`));
+        JSON.parse(row.photos).forEach((saved, i) => put(saved, photos[i]));
+        if (face) put(row.founder_photo, face);
+      }
+      pages[address] = html;
+    }
+    return pages;
+  };
+  // Approve them one by one, like MAS does, and look at the website in between
+  const sets = { 0: await read() };
+  for (const [i, ref] of refs.entries()) {
+    await approveLiveOne(site, cookie, ref, i);
+    if (i === 0) sets[1] = await read();
+    if (i === 4) sets[5] = await read();
+  }
+  sets.all = await read();
+  // And once while the database does not answer
+  const live = Object.keys(sets.all).filter((address) => address.startsWith('/b/'));
+  sql('ALTER TABLE live_businesses RENAME TO live_businesses_away');
+  try {
+    sets.off = { ...sets.all };
+    for (const address of ['/', '/explore', '/investors', '/list', ...live]) sets.off[address] = await fetch(site + address).then((r) => r.text());
+  } finally {
+    sql('ALTER TABLE live_businesses_away RENAME TO live_businesses');
+  }
+  return sets;
+}
+
+// It also taps the buttons and keeps the page that comes after, so the preview can show it.
+async function readAdminPages(site, cookie) {
+  const refs = await loadWaitingOnes(site, cookie);
+  await loadMessages(site);
+  const rows = sql(`SELECT ref, status, photos FROM businesses WHERE ${isMadeUp}`);
+  const pages = {};
+  const keep = async (address, path, login = cookie) => {
+    let html = await fetch(site + path, { headers: { cookie: login } }).then((r) => r.text());
+    // The photos came from public/photos, and the preview has those already
+    for (const row of rows)
+      JSON.parse(row.photos).forEach((name, i) => (html = html.replaceAll(new RegExp(`/admin/photo/${name}-(big|small)`, 'g'), `/photos/${waitingFounders[refs.indexOf(row.ref)].photos[i]}`)));
+    html = html.replaceAll(site, 'https://example.com').replaceAll(encodeURIComponent(site), encodeURIComponent('https://example.com'));
+    if (html.includes(adminKey())) throw new Error('The admin key is in a page!');
+    pages[address] = html;
+  };
+
+  await keep('/admin/login', '/admin', '');
+  for (const status of ['new', 'needs a fix', 'approved', 'rejected', 'removed', 'all']) await keep(`/admin/show/${status.replaceAll(' ', '-')}`, `/admin?show=${status}`);
+  await keep('/admin/messages', '/admin/messages');
+  for (const { ref, status } of rows) {
+    await keep(`/admin/${ref}`, `/admin/${ref}`);
+    await keep(`/admin/${ref}/edit`, `/admin/${ref}/edit`);
+    await keep(`/admin/${ref}/saved`, `/admin/${ref}?done=saved`);
+    const old = sql('SELECT status, slug, checked_on, to_founder FROM businesses WHERE ref = ?', ref)[0];
+    for (const action of status === 'approved' ? ['fix', 'remove', 'feature'] : ['approve', 'fix', 'reject', 'remove']) {
+      const answer = await send(site, '/admin/do', { ref, action, words, ...allTicks }, cookie);
+      await keep(`/admin/${ref}/${action}`, answer.headers.get('location'));
+      sql('UPDATE businesses SET status = ?, slug = ?, checked_on = ?, to_founder = ?, featured = 0 WHERE ref = ?', ...Object.values(old), ref);
+    }
+  }
+  return pages;
+}

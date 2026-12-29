@@ -9,25 +9,36 @@ import HowICheck from '../components/home/HowICheck.astro';
 import FounderStory from '../components/home/FounderStory.astro';
 import LabelMaker from '../components/home/LabelMaker.astro';
 import PhoneAlerts from '../components/home/PhoneAlerts.astro';
-import { getBusinesses } from '../data/businesses';
+import Sorry from '../components/Sorry.astro';
+import { allLive, pageRules } from '../server/live';
 import '../styles/home.css';
 
-const businesses = getBusinesses(); // newest first
+export const prerender = false; // made fresh for every visit, so a new business shows at once
 
-// Chosen founders come first, then the newest ones. With fewer than 4 founders we skip this part.
-const chosen = businesses.filter((b) => b.showOnHome === 'people');
-const people = [...chosen, ...businesses.filter((b) => !b.showOnHome)].slice(0, 4);
-const story = businesses.find((b) => b.showOnHome === 'story') ?? businesses[0];
+const live = await allLive(); // newest first. null = the database does not answer
+pageRules(Astro.response, !!live);
+const businesses = live ?? [];
+
+// Businesses that MAS featured come first, then the newest ones. The big story needs words from the founder.
+const featuredFirst = [...businesses].sort((a, b) => Number(b.featured) - Number(a.featured));
+const story = featuredFirst.find((b) => b.story);
+// "Meet the people": a founder with a photo comes before one without. With fewer than 4 we skip this part.
+const points = (b: (typeof businesses)[number]) => (b.featured ? 2 : 0) + (b.founderPhoto ? 1 : 0);
+const people = businesses.filter((b) => b !== story).sort((a, b) => points(b) - points(a)).slice(0, 4);
 ---
 
 <Layout
   title="Halalpreneur: Buy from the ummah. Build the ummah."
   description="Find Muslim founders in your city and order from them directly."
 >
-  <Hero businesses={businesses} />
-  <CategorySheet businesses={businesses} />
-  {people.length === 4 && <People people={people} />}
-  <UmmahNumbers businesses={businesses} />
+  {live ? (
+    <>
+      <Hero businesses={businesses} />
+      <CategorySheet businesses={businesses} />
+      {people.length === 4 && <People people={people} />}
+      <UmmahNumbers businesses={businesses} />
+    </>
+  ) : <Sorry />}
   <HowICheck />
   {story && <FounderStory business={story} />}
   <LabelMaker />

@@ -1,0 +1,9 @@
+---
+// The last safety net: people see this page when our code makes a mistake we did not expect.
+import Layout from '../layouts/Layout.astro';
+import Sorry from '../components/Sorry.astro';
+---
+
+<Layout title="One moment, please | Halalpreneur" description="Please try again in a minute." hideFromGoogle>
+  <Sorry />
+</Layout>

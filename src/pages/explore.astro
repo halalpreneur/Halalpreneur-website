@@ -6,18 +6,24 @@ import BusinessLabel from '../components/BusinessLabel.astro';
 import OpenLabel from '../components/OpenLabel.astro';
 import ShareButton from '../components/ShareButton.astro';
 import Art from '../components/Art.astro';
-import { getBusinesses } from '../data/businesses';
+import Sorry from '../components/Sorry.astro';
 import { categories } from '../data/categories';
+import { allLive, pageRules } from '../server/live';
 import '../styles/pages.css';
 
-const businesses = getBusinesses();
+export const prerender = false; // made fresh for every visit
+
+const live = await allLive(); // null = the database does not answer
+pageRules(Astro.response, !!live);
+const businesses = live ?? [];
 const total = businesses.length;
 const cities = [...new Set(businesses.map((b) => b.city))].sort();
 const few = total < 5; // with only a few businesses, filters would be silly
 ---
 
 <Layout title="Explore Muslim businesses | Halalpreneur" description="Search Muslim businesses by city, category and stage, and order directly from the founder.">
-  <section class="wrap page" id="explore" data-samples={businesses.some((b) => b.sample) ? 'yes' : 'no'}>
+  {!live && <Sorry />}
+  {live && <section class="wrap page" id="explore">
     {total === 0 ? (
       <>
         <h1>The first labels are on their way</h1>
@@ -74,15 +80,15 @@ const few = total < 5; // with only a few businesses, filters would be silly
         </div>
       </>
     )}
-  </section>
+  </section>}
 </Layout>
 
 <script>
   import { fitsWords } from '../scripts/search';
 
-  const page = document.getElementById('explore')!;
-  const form = page.querySelector('form');
-  if (form) {
+  const page = document.getElementById('explore');
+  const form = page?.querySelector('form');
+  if (page && form) {
     const text = form.elements.namedItem('q') as HTMLInputElement;
     const city = form.elements.namedItem('city') as HTMLSelectElement;
     const stage = form.elements.namedItem('stage') as HTMLSelectElement;
@@ -129,8 +135,7 @@ const few = total < 5; // with only a few businesses, filters would be silly
         .filter(Boolean)
         .join(', ');
       const filtered = Boolean(what || city.value);
-      byId('count').textContent =
-        `${found} ${found === 1 ? 'business' : 'businesses'}` + (page.dataset.samples === 'yes' ? ' (made up, for testing)' : '');
+      byId('count').textContent = `${found} ${found === 1 ? 'business' : 'businesses'}`;
       byId('clear').hidden = !filtered;
       byId('results').hidden = found === 0;
       byId('nothing').hidden = found > 0;

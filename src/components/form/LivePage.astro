@@ -10,7 +10,7 @@ import { categories } from '../../data/categories';
     <div class="in">
       <div class="edge"><span data-show="city"></span><span data-show="since"></span></div>
       <div class="win arch obj" data-window>
-        {categories.map((c) => <Fragment><span data-art={c.name} data-colour={c.colour} data-shape={c.window} hidden><Art name={c.art} /></span></Fragment>)}
+        {categories.map((c) => <Fragment><span data-art={c.name} data-shape={c.window} hidden><Art name={c.art} /></span></Fragment>)}
         <img alt="" data-main-photo hidden />
       </div>
       <p class="what strong" data-show="proof"></p>

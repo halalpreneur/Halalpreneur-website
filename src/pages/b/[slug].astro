@@ -1,154 +1,153 @@
 ---
 // The page of one business ( /b/crumbs-by-sana ).
-// This one file is the template for every business: Astro uses it once for each of them.
+// This one file is the template for every business. The answers come from the database at every visit.
 import Layout from '../../layouts/Layout.astro';
 import Art from '../../components/Art.astro';
 import BusinessLabel from '../../components/BusinessLabel.astro';
-import Message from '../../components/Message.astro';
+import NotHere from '../../components/NotHere.astro';
 import OrderButton from '../../components/OrderButton.astro';
 import Reminder from '../../components/Reminder.astro';
+import ReportForm from '../../components/ReportForm.astro';
 import ShareButton from '../../components/ShareButton.astro';
+import Sorry from '../../components/Sorry.astro';
 import SupportButton from '../../components/SupportButton.astro';
-import { firstName, getBusinesses, priceText, type Business } from '../../data/businesses';
-import { orderMessage, safeLink } from '../../data/order';
+import { firstName, priceText } from '../../data/businesses';
+import { categoryOf, labelColour } from '../../data/categories';
+import { safeLink } from '../../data/order';
+import { oneLive, pageRules } from '../../server/live';
 import '../../styles/pages.css';
 
-export function getStaticPaths() {
-  return getBusinesses().map((business) => ({ params: { slug: business.slug }, props: { business } }));
-}
-interface Props {
-  business: Business;
-}
-const { business: b } = Astro.props;
-const first = firstName(b);
-const checked = new Date(b.checkedOn).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const links = b.links.map((l) => ({ ...l, url: safeLink(l.url) })).filter((l) => l.url || b.sample);
+export const prerender = false; // made fresh for every visit
 
-// Similar businesses: same category first, then same city, then the newest
-const points = (x: Business) => (x.category === b.category ? 2 : 0) + (x.city === b.city ? 1 : 0);
-const similar = getBusinesses().filter((x) => x.slug !== b.slug).sort((x, y) => points(y) - points(x)).slice(0, 3);
+const found = await oneLive(Astro.params.slug!); // null = the database does not answer
+pageRules(Astro.response, !!found);
+const b = found?.business; // empty = not approved, removed, or never existed. We do not say which one
+if (found && !b) Astro.response.status = 404;
+
+const similar = found?.similar ?? [];
+const category = categoryOf(b?.category ?? '');
+const colour = labelColour(b?.name ?? '');
+const first = b ? firstName(b) : '';
+const checked = b && new Date(b.checkedOn).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const links = (b?.links ?? []).map((l) => ({ ...l, url: safeLink(l.url) })).filter((l) => l.url);
+const by = b && `${b.line.replace(/\.$/, '')}. By ${b.founder}`;
 ---
 
-<Layout title={`${b.name}, ${b.city} | Halalpreneur`} description={`${b.line}. By ${b.founder}, a Muslim founder in ${b.city}.`} hideFromGoogle={b.sample}>
-  <section class="wrap top-page">
-    <div class="biz">
-      <div class:list={['lab', b.colour]}>
-        <div class="in">
-          <div class="edge"><span>{b.city}</span><span>since {b.since}</span></div>
-          <div class:list={['win', b.window, !b.photo && 'obj']}>
-            {b.photo ? <img src={b.photo} alt={b.line} style={b.photoPosition && `object-position:${b.photoPosition}`} /> : <Art name={b.art} />}
+{!b ? (
+  <Layout title={found ? 'Page not found | Halalpreneur' : 'One moment, please | Halalpreneur'} description="Halalpreneur, the home of Muslim businesses." hideFromGoogle>
+    {found ? <NotHere /> : <Sorry />}
+  </Layout>
+) : (
+  <Layout title={`${b.name}, ${b.city} | Halalpreneur`} description={`${by}, a Muslim founder in ${b.city}.`}>
+    <section class="wrap top-page">
+      <div class="biz">
+        <div class:list={['lab', colour]}>
+          <div class="in">
+            <div class="edge"><span>{b.city}</span><span>{b.since ? `since ${b.since}` : 'new'}</span></div>
+            <div class:list={['win', category.window, !b.photo && 'obj']}>
+              {b.photo ? <img src={`${b.photo}-big`} alt={b.line} fetchpriority="high" /> : <Art name={category.art} />}
+            </div>
+            {b.proof && <p class="what strong">{b.proof}</p>}
           </div>
-          {b.proof && <p class="what strong">{b.proof}</p>}
+        </div>
+        <div class="panel">
+          <div class="with-logo">
+            {b.logo && <img src={`${b.logo}-small`} alt={`Logo of ${b.name}`} />}
+            <h1>{b.name}</h1>
+          </div>
+          <p class="lead">{by}.</p>
+          <dl class="facts">
+            <dt>Owner</dt><dd>Muslim, as told by the founder</dd>
+            <dt>Price</dt><dd>{priceText(b)}</dd>
+            <dt>Based in</dt><dd>{b.city}, {b.region}</dd>
+            <dt>Sells</dt><dd>{b.sellsIn === 'my city' ? `in ${b.city}` : b.sellsIn}</dd>
+            <dt>Stage</dt><dd>{b.stage}</dd>
+          </dl>
+          {b.offer && <p class="offer">{b.offer}</p>}
+          <div class="order" id="order">
+            <OrderButton business={b} />
+            <p class="note">You pay the business directly.</p>
+          </div>
+          <SupportButton business={b} />
         </div>
       </div>
-      <div class="panel">
-        <h1>{b.name}</h1>
-        <p class="lead">{b.line}. By {b.founder}.</p>
-        <dl class="facts">
-          <dt>Owner</dt><dd>Muslim, as told by the founder</dd>
-          <dt>Price</dt><dd>{priceText(b)}</dd>
-          <dt>Sells</dt><dd>{b.sellsIn === 'my city' ? `in ${b.city}` : b.sellsIn}</dd>
-          <dt>Stage</dt><dd>{b.stage}</dd>
-        </dl>
-        {b.offer && <p class="offer">{b.offer}</p>}
-        <div class="order" id="order">
-          <OrderButton business={b} />
-          <p class="note">You pay the business directly.</p>
-        </div>
-        <SupportButton business={b} />
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="sec">
-    <div class="wrap duo top-aligned">
-      <div class="stack">
-        <h2>What {first} sells</h2>
-        {b.about && <p class="lead lines">{b.about}</p>}
-        <p class="lead lines">{b.howToOrder}</p>
-        {b.morePhotos && (
-          <div class:list={['photos', b.morePhotos.length > 1 && 'pairs']}>
-            {b.morePhotos.map((photo, i) => <img src={photo} alt={`${b.name}, photo ${i + 2}`} loading="lazy" />)}
-          </div>
+    <section class="sec">
+      <div class:list={['wrap', b.products.length > 0 && 'duo top-aligned']}>
+        <div class="stack">
+          <h2>What {first} sells</h2>
+          <p class="lead lines">{b.about}</p>
+          {b.howToOrder && <p class="lead lines"><b>How to order:</b> {b.howToOrder}</p>}
+          {b.morePhotos.length > 0 && (
+            <div class:list={['photos', b.morePhotos.length > 1 && 'pairs']}>
+              {b.morePhotos.map((photo, i) => <img src={`${photo}-big`} alt={`${b.name}, photo ${i + 2}`} loading="lazy" />)}
+            </div>
+          )}
+        </div>
+        {b.products.length > 0 && <ul class="price">{b.products.map((p) => <li><span>{p.name}</span><span>{p.price}</span></li>)}</ul>}
+      </div>
+    </section>
+
+    {(b.story || links.length > 0 || b.lookingFor.length > 0 || b.founderPhoto) && (
+      <section class="on-crm story">
+        <div class="pic">
+          {b.founderPhoto ? (
+            <img src={`${b.founderPhoto}-big`} alt={b.founder} loading="lazy" />
+          ) : (
+            <div class:list={['win plate obj', colour === 'crm' ? 'mus' : colour]}><Art name={category.art} /></div>
+          )}
+        </div>
+        <div class="txt stack">
+          <h2>{b.story ? `Why ${first} started` : `Meet ${first}`}</h2>
+          {b.story && <p class="lead lines">{b.story}</p>}
+          {b.lookingFor.length > 0 && <p><b>Looking for:</b> {b.lookingFor.join(', ')}</p>}
+          {links.length > 0 && (
+            <ul class="links" aria-label={`Links of ${b.name}`}>
+              {links.map((l) => <li><a class="btn line" href={l.url} target="_blank" rel="noopener noreferrer">{l.name}</a></li>)}
+            </ul>
+          )}
+        </div>
+      </section>
+    )}
+
+    <section class="on-mus sec">
+      <div class="wrap duo flipd">
+        <div class="stack">
+          <h2>Send {first} one customer</h2>
+          <p class="lead">Share this page with one friend who needs it. For a small business, one new customer matters.</p>
+          <ShareButton path={`/b/${b.slug}`} text={`Assalamu alaikum, look at ${b.name} from ${b.city}. ${b.line.replace(/\.$/, '')}.`}>Share this page</ShareButton>
+        </div>
+        <Reminder name="brother" />
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="wrap">
+        {similar.length > 0 && (
+          <>
+            <h2 class="gap">You may also like</h2>
+            <div class="grid">{similar.map((x) => <BusinessLabel business={x} />)}</div>
+          </>
         )}
+        <div class:list={['notice', similar.length > 0 && 'line-above']}>
+          <p>
+            This page is written by the founder. Halalpreneur checked it on {checked}, but does not verify claims, certify
+            halal status, handle payments or give investment advice.
+          </p>
+          <button class="text" data-opens="report-business">Report this page</button>
+        </div>
       </div>
-      <ul class="price">{b.products.map((p) => <li><span>{p.name}</span><span>{p.price}</span></li>)}</ul>
-    </div>
-  </section>
+    </section>
 
-  <section class="on-crm story">
-    <div class="pic">
-      {b.founderPhoto ? (
-        <img src={b.founderPhoto} alt={b.founder} loading="lazy" />
-      ) : (
-        <div class:list={['win plate obj', b.colour === 'crm' ? 'mus' : b.colour]}><Art name={b.art} /></div>
-      )}
-    </div>
-    <div class="txt stack">
-      <h2>Why {first} started</h2>
-      <p class="lead lines">{b.story}</p>
-      {b.lookingFor?.length && <p><b>Looking for:</b> {b.lookingFor.join(', ')}</p>}
-      {links.length > 0 && (
-        <ul class="links" aria-label={`Links of ${b.name}`}>
-          {links.map((l) => (
-            <li>
-              {l.url ? (
-                <a class="btn line" href={l.url} target="_blank" rel="noopener noreferrer">{l.name}</a>
-              ) : (
-                <button class="btn line" data-opens="sample-link">{l.name}</button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  </section>
-
-  <section class="on-mus sec">
-    <div class="wrap duo flipd">
-      <div class="stack">
-        <h2>Send {first} one customer</h2>
-        <p class="lead">Share this page with one friend who needs it. For a small business, one new customer matters.</p>
-        <ShareButton text={`Assalamu alaikum, look at ${b.name} from ${b.city}. ${b.line}.`}>Share this page</ShareButton>
-      </div>
-      <Reminder name="brother" />
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="wrap">
-      {similar.length > 0 && (
-        <>
-          <h2 class="gap">You may also like</h2>
-          <div class="grid">{similar.map((x) => <BusinessLabel business={x} />)}</div>
-        </>
-      )}
-      <div class:list={['notice', similar.length > 0 && 'line-above']}>
-        <p>
-          This page is written by the founder. Halalpreneur checked it on {checked}, but does not verify claims, certify
-          halal status, handle payments or give investment advice.
-          {b.sample && ' (This business is made up, to test the website.)'}
-        </p>
-        <button class="text" data-opens="report-message">Report this page</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- On a phone the order button stays at the bottom, when the big one is not on the screen. -->
-  <div class="orderbar" id="orderbar" hidden><OrderButton business={b} /></div>
-
-  {b.sample && (
-    <>
-      <Message id="sample-order" title={b.orderBy === 'whatsapp' ? 'WhatsApp opens with this message' : 'This opens the real thing'}>
-        {b.orderBy === 'whatsapp' && <p class="msg">{orderMessage(b)}</p>}
-        <p>{b.name} is made up, so there is no real {b.orderBy === 'whatsapp' || b.orderBy === 'phone' ? 'number' : 'link'} yet.</p>
-      </Message>
-      <Message id="sample-link" title="No real link yet"><p>{b.name} is made up. On a real page this opens the founder’s own link.</p></Message>
-    </>
-  )}
-</Layout>
+    <!-- On a phone the order button stays at the bottom, when the big one is not on the screen. -->
+    <div class="orderbar" id="orderbar" hidden><OrderButton business={b} /></div>
+    <ReportForm slug={b.slug} name={b.name} />
+  </Layout>
+)}
 
 <script>
-  const bar = document.getElementById('orderbar')!;
-  new IntersectionObserver(([order]) => (bar.hidden = order.isIntersecting)).observe(document.getElementById('order')!);
+  const bar = document.getElementById('orderbar');
+  const order = document.getElementById('order');
+  if (bar && order) new IntersectionObserver(([big]) => (bar.hidden = big.isIntersecting)).observe(order);
 </script>

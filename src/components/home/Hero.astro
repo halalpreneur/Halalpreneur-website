@@ -50,21 +50,20 @@ const shown = businesses.slice(0, 4);
     <h2 class="vh">Newest businesses</h2>
     <div class="scroller" id="hero-labels">
       {shown.map((b, i) => (
-        <BusinessLabel business={b} class="deal" style={`animation-delay:${120 + i * 90}ms`} />
+        <BusinessLabel business={b} now class="deal" style={`animation-delay:${120 + i * 90}ms`} />
       ))}
       {shown.length < 4 && <OpenLabel class="deal" title={shown.length ? undefined : 'Be the first founder here'} />}
     </div>
   </div>
 </section>
-<!-- A template is not shown. The search below takes labels from here. -->
-<template id="all-labels">{businesses.map((b) => <BusinessLabel business={b} />)}</template>
+<!-- A template is not shown. The search below takes labels from here: the newest 60. "Find" searches all of them. -->
+<template id="all-labels">{businesses.slice(0, 60).map((b) => <BusinessLabel business={b} />)}</template>
 <div class="wrap under">
   <p>
     {shown.length > 0
       ? 'Every founder here tells us their business is Muslim-owned. I check each one by hand before you see it.'
       : 'Only Muslim-owned businesses, and I check each one by hand before you see it.'}
   </p>
-  {businesses.some((b) => b.sample) && <p class="note">The businesses you see now are made up, to test the website.</p>}
 </div>
 
 <script>

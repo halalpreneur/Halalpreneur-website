@@ -6,6 +6,7 @@ declare namespace Cloudflare {
     PHOTOS: KVNamespace;
     FORM_LIMIT: RateLimit;
     LOGIN_LIMIT: RateLimit;
+    SUPPORT_LIMIT: RateLimit;
     // These can be missing. The website must work without them.
     SITE_URL?: string;
     NOTIFY_EMAIL?: string;
@@ -15,3 +16,6 @@ declare namespace Cloudflare {
     TURNSTILE_SECRET_KEY?: string;
   }
 }
+
+// True in our tests, false on the live website. Set in astro.config.mjs.
+declare const __TEST__: boolean;

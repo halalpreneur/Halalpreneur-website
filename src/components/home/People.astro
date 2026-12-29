@@ -1,6 +1,7 @@
 ---
 // "Meet the people behind the labels": 4 founders with their own label colour.
 import Art from '../Art.astro';
+import { categoryOf } from '../../data/categories';
 import { firstName, type Business, type Colour } from '../../data/businesses';
 
 interface Props {
@@ -20,10 +21,10 @@ const colours: Colour[] = ['mus', 'red', 'pnk', 'blu'];
         <a class:list={['lab', colours[i]]} href={`/b/${b.slug}`}>
           <div class="in">
             {b.founderPhoto ? (
-              <div class="win plate"><img src={b.founderPhoto} alt={b.founder} style="object-position:50% 15%" loading="lazy" /></div>
+              <div class="win plate"><img src={`${b.founderPhoto}-small`} alt={b.founder} style="object-position:50% 15%" loading="lazy" /></div>
             ) : (
               // This founder has not sent a photo, so we show a drawing
-              <div class="win plate obj"><Art name={b.art} /></div>
+              <div class="win plate obj"><Art name={categoryOf(b.category).art} /></div>
             )}
             <h3>{firstName(b)}</h3>
             <p class="what">{b.name}, {b.city}</p>

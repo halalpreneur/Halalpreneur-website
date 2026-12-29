@@ -129,7 +129,7 @@ const allPhotos = [
           <dt>Place</dt><dd>{b.city}, {b.region}</dd>
           <dt>Sells</dt><dd>{b.sells_in}</dd>
           <dt>Stage</dt><dd>{b.stage}{b.since && `, since ${b.since}`}</dd>
-          {live && <><dt>Page</dt><dd><a href={`/b/${b.slug}`} target="_blank">/b/{b.slug}</a><small>Checked on {b.checked_on}. The page itself starts to show in step 5.</small></dd></>}
+          {live && <><dt>Page</dt><dd><a href={`/b/${b.slug}`} target="_blank">/b/{b.slug}</a><small>Checked on {b.checked_on}.</small></dd></>}
         </dl>
         <a class="btn ink" href={`/admin/${ref}/edit`}>Edit answers</a>
       </div></section>
@@ -170,7 +170,7 @@ const allPhotos = [
         )}
         {live && <h2>Change the listing</h2>}
         {live && (
-          <Do ref_={ref} action={b.featured ? 'unfeature' : 'feature'}><button class="btn line">{b.featured ? 'Stop featuring' : 'Feature it'}</button></Do>
+          <Do ref_={ref} action={b.featured ? 'unfeature' : 'feature'}><p class="hint">Featured businesses come first on Home, in the big story and in “Meet the people”.</p><button class="btn line">{b.featured ? 'Stop featuring' : 'Feature it'}</button></Do>
         )}
         <details>
           <summary>Needs a fix</summary>

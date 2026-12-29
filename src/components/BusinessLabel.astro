@@ -1,20 +1,23 @@
 ---
 // One matchbox label for one business. Used on Home, Explore and the business page.
 import Art from './Art.astro';
+import { categoryOf, labelColour } from '../data/categories';
 import { priceText, type Business } from '../data/businesses';
 
 interface Props {
   business: Business;
+  now?: boolean; // load the photo at once. All others wait until they are nearly on the screen
   class?: string;
   style?: string;
 }
-const { business: b, class: extra = '', style } = Astro.props;
+const { business: b, now, class: extra = '', style } = Astro.props;
+const category = categoryOf(b.category);
 // The words a visitor can find this business with
-const searchText = [b.name, b.founder, b.line, b.category, b.searchWords, b.city].join(' ').toLowerCase();
+const searchText = [b.name, b.founder, b.line, b.category, category.words, ...b.products.map((p) => p.name), b.city, b.region].join(' ').toLowerCase();
 ---
 
 <a
-  class:list={['lab', b.colour, extra]}
+  class:list={['lab', labelColour(b.name), extra]}
   style={style}
   href={`/b/${b.slug}`}
   data-search={searchText}
@@ -25,12 +28,8 @@ const searchText = [b.name, b.founder, b.line, b.category, b.searchWords, b.city
 >
   <div class="in">
     <div class="edge"><span>{b.city}</span><span>{priceText(b)}</span></div>
-    <div class:list={['win', b.window, !b.photo && 'obj']}>
-      {b.photo ? (
-        <img src={b.photo} alt="" style={b.photoPosition && `object-position:${b.photoPosition}`} />
-      ) : (
-        <Art name={b.art} />
-      )}
+    <div class:list={['win', category.window, !b.photo && 'obj']}>
+      {b.photo ? <img src={`${b.photo}-small`} alt="" loading={now ? undefined : 'lazy'} /> : <Art name={category.art} />}
     </div>
     <h3>{b.name}</h3>
     <p class="what">{b.line}</p>

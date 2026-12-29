@@ -1,0 +1,20 @@
+---
+// A kind message when our database does not answer. Home, Explore, investors and business pages show it.
+import Art from './Art.astro';
+import { myLinks } from '../data/my-links';
+---
+
+<section class="on-crm sec">
+  <div class="wrap duo">
+    <div class="lab pnk" style="min-height:clamp(300px,40vw,460px)"><div class="in"><div class="win oval obj"><Art name="matchbox" /></div></div></div>
+    <div class="stack">
+      <h1>One moment, please</h1>
+      <p class="lead">I can’t open the list of businesses right now. The problem is on my side, and nothing is lost. Please try again in a minute.</p>
+      <div class="row">
+        <!-- An empty address opens the same page again -->
+        <a class="btn ink" href="">Try again</a>
+        <a class="btn line" href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Follow on Instagram</a>
+      </div>
+    </div>
+  </div>
+</section>
