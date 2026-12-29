@@ -18,5 +18,9 @@ export default defineConfig({
   // We have no visitor login, so we do not need sessions (they would use the free storage).
   session: false,
   devToolbar: { enabled: false },
-  vite: { define: { __TEST__: JSON.stringify(test) } },
+  vite: {
+    define: { __TEST__: JSON.stringify(test) },
+    // Every script is its own file, never inside the page. So the browser may refuse all other scripts (src/data/safety.ts).
+    build: { assetsInlineLimit: (file) => (/\.[cm]?[jt]s$|astro/.test(file) ? false : undefined) },
+  },
 });

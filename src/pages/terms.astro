@@ -3,6 +3,8 @@
 import Layout from '../layouts/Layout.astro';
 import Contact from '../components/Contact.astro';
 import '../styles/pages.css';
+
+export const prerender = false; // the link preview needs our full address, and only the server knows it
 ---
 
 <Layout title="Terms | Halalpreneur" description="The rules for using Halalpreneur, for customers, founders and investors.">

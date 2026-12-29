@@ -17,7 +17,7 @@ import { myLinks } from '../../data/my-links';
           <a class="btn ink" href={myLinks.whatsappChannel} target="_blank" rel="noopener noreferrer">Join the WhatsApp Channel</a>
         )}
         <a class="btn ink" href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Follow @halal_preneur1</a>
-        <button class="btn line" data-opens="install-message">Add to my phone</button>
+        <button class="btn line" id="install">Add to my phone</button>
       </div>
     </div>
     <div class="lab crm">
@@ -32,7 +32,53 @@ import { myLinks } from '../../data/my-links';
 </section>
 
 <Message id="install-message" title="Add Halalpreneur to your phone">
-  <p><b>Android:</b> open the menu of Chrome, then tap “Add to Home screen”.</p>
-  <p><b>iPhone:</b> tap Share, then “Add to Home Screen”.</p>
-  <p>This works once the website is on its own web address.</p>
+  <div class="install">
+    <!-- Inside Instagram there is no "Add to Home Screen", so people must open the real browser first -->
+    <p data-for="instagram" hidden>You are inside Instagram now. First tap the three dots at the top and open this page in your browser. Then:</p>
+    <div data-for="iphone">
+      <b>iPhone</b>
+      <ol>
+        <li>Open this page in Safari.</li>
+        <li>Tap Share, the square with an arrow. On some iPhones it is behind the three dots.</li>
+        <li>Tap “Add to Home Screen”, then “Add”.</li>
+      </ol>
+    </div>
+    <div data-for="android">
+      <b>Android</b>
+      <ol>
+        <li>Open this page in Chrome.</li>
+        <li>Tap the three dots at the top.</li>
+        <li>Tap “Add to Home screen” or “Install app”.</li>
+      </ol>
+    </div>
+  </div>
 </Message>
+
+<script>
+  // On most Android phones the browser can add the website with one tap. It tells us with this event.
+  let browserAsks: (Event & { prompt(): void }) | undefined;
+  addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault(); // not now: only when the visitor taps our button
+    browserAsks = event as Event & { prompt(): void };
+  });
+
+  const button = document.getElementById('install')!;
+  const box = document.getElementById('install-message') as HTMLDialogElement;
+  const phone = navigator.userAgent;
+  const part = (name: string) => box.querySelector<HTMLElement>(`[data-for="${name}"]`)!;
+  // Show only the steps for this phone. On a computer both stay.
+  if (/iPhone|iPad/.test(phone)) part('android').hidden = true;
+  else if (/Android/.test(phone)) part('iphone').hidden = true;
+  part('instagram').hidden = !/Instagram/.test(phone);
+  // Opened from the home screen already? Then the button is not needed.
+  button.hidden = matchMedia('(display-mode: standalone)').matches;
+
+  button.addEventListener('click', () => {
+    if (!browserAsks) return box.showModal();
+    browserAsks.prompt();
+    browserAsks = undefined; // the browser allows it only once
+  });
+  box.addEventListener('click', (event) => {
+    if (event.target === box) box.close(); // a tap on the dark area
+  });
+</script>

@@ -11,9 +11,11 @@ interface Props {
   title: string;
   description: string;
   hideFromGoogle?: boolean;
+  photo?: string; // the picture of the link preview, like /photo/crumbs-by-sana/…-big
 }
-const { title, description, hideFromGoogle } = Astro.props;
+const { title, description, hideFromGoogle, photo } = Astro.props;
 const page = Astro.url.pathname.replace(/(\.html|\/)$/, '') || '/'; // /about.html and /about/ are both the page /about
+const { site } = Astro.locals; // our full address. Empty on the few pages that are made when we build
 ---
 
 <!doctype html>
@@ -26,6 +28,24 @@ const page = Astro.url.pathname.replace(/(\.html|\/)$/, '') || '/'; // /about.ht
     <meta name="theme-color" content="#117A50" />
     {hideFromGoogle && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Halalpreneur" />
+    <!-- The link preview: what WhatsApp, Instagram and others show when someone shares this page -->
+    {site && !hideFromGoogle && (
+      <>
+        <link rel="canonical" href={site + page} />
+        <meta property="og:site_name" content="Halalpreneur" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={site + page} />
+        <meta property="og:title" content={title.replace(' | Halalpreneur', '')} />
+        <meta property="og:description" content={description} />
+        <meta property="og:image" content={site + (photo ?? '/icons/share.jpg')} />
+        {!photo && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
+        <meta property="og:image:alt" content={photo ? title.replace(' | Halalpreneur', '') : 'Halalpreneur. Buy from the ummah. Build the ummah.'} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
     <link rel="preload" href="/fonts/rozha.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin />
   </head>

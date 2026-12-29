@@ -1,6 +1,7 @@
 // Log in and log out ( /admin/login ).
 import type { APIRoute } from 'astro';
 import { adminIsOn, fromHere, goTo, loginCookie, logoutCookie, notTooManyTries, plain, rightKey } from '../../server/login';
+import { atMost } from '../../server/answer';
 import { isRef } from '../../data/listing';
 
 export const prerender = false;
@@ -9,8 +10,8 @@ export const GET: APIRoute = () => goTo('/admin');
 
 export const POST: APIRoute = async ({ request }) => {
   if (!fromHere(request)) return plain(403, 'This did not come from the admin page.');
-  if (Number(request.headers.get('content-length')) > 5_000) return plain(413, 'This is too long.');
-  const form = await request.formData();
+  const form = await atMost(request, 5_000).formData().catch(() => null);
+  if (!form) return plain(413, 'This is too long.');
   if (form.get('out')) return goTo('/admin', logoutCookie);
 
   const open = String(form.get('open') ?? '');

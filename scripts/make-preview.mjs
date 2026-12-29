@@ -65,7 +65,7 @@ const files = readdirSync(built, { recursive: true, withFileTypes: true })
   .map((f) => '/' + relative(built, join(f.parentPath, f.name)));
 
 // Most pages need the server and the database, so we start the website and take the pages from there.
-const finished = files.filter((f) => f.endsWith('.html')).map((f) => f.replace(/\.html$/, '')); // /about.html -> /about
+const finished = files.filter((f) => f.endsWith('.html')).map((f) => f.replace(/\.html$/, '')); // /404.html -> /404
 const pages = await readPages(finished);
 const sets = {};
 for (const [name, all] of Object.entries(pages.sets)) sets[name] = await pack(all);

@@ -33,7 +33,7 @@ while (todo.length) {
 
   for (const [, , raw] of html.matchAll(/\s(href|src|action)="([^"]*)"/g)) {
     checked++;
-    const url = raw.replaceAll('&amp;', '&').replaceAll('&#38;', '&');
+    const url = raw.replaceAll('&amp;', '&').replaceAll('&#38;', '&').replace(new RegExp(`^${site}(?=/)`), ''); // our own full address, for Google
     if (/^https:\/\//.test(url)) outside.add(url.split('?')[0]);
     else if (url === '' || /^(tel:\+|mailto:)/.test(url)) continue; // empty = the same page again
     else if (url.startsWith('#')) hasId(url.slice(1)) || wrong(`no place called ${url}`);

@@ -2,7 +2,7 @@
 import type { APIRoute } from 'astro';
 import { env, waitUntil } from 'cloudflare:workers';
 import { checkListing, maxPhotos, promises, type Listing } from '../../data/listing';
-import { answer } from '../../server/answer';
+import { answer, atMost } from '../../server/answer';
 import { tellMas } from '../../server/notify';
 import { deletePhotos, readPhoto, savePhoto, type Photo } from '../../server/photos';
 import { notTooMany, robotCheck } from '../../server/spam';
@@ -23,7 +23,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     let form: FormData;
     let raw: Record<string, unknown>;
     try {
-      form = await request.formData();
+      form = await atMost(request, maxBytes).formData();
       raw = JSON.parse(String(form.get('answers')));
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not a form');
     } catch {

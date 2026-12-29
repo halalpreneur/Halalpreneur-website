@@ -5,6 +5,8 @@ import Reminder from '../components/Reminder.astro';
 import Contact from '../components/Contact.astro';
 import { aboutMe, myLinks } from '../data/my-links';
 import '../styles/pages.css';
+
+export const prerender = false; // the link preview needs our full address, and only the server knows it
 ---
 
 <Layout title="About | Halalpreneur" description="Halalpreneur is a home for Muslim businesses, built and checked by hand by MAS.">
@@ -25,7 +27,7 @@ import '../styles/pages.css';
         <div class="in">
           <div class="edge"><span>@halal_preneur1</span><span>Hyderabad</span></div>
           <div class="win arch pop"><i></i><img src="/photos/mas.webp" alt="MAS, founder of Halalpreneur, speaking on stage" /></div>
-          <h3>MAS</h3>
+          <h2 class="as-h3">MAS</h2>
           <p class="what">Founder of Halalpreneur</p>
         </div>
       </div>

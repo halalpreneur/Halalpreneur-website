@@ -4,6 +4,8 @@
 import Layout from '../layouts/Layout.astro';
 import Invite from '../components/Invite.astro';
 import '../styles/pages.css';
+
+export const prerender = false; // the link preview needs our full address, and only the server knows it
 ---
 
 <Layout title="Your member card | Halalpreneur" description="Get your own numbered Halalpreneur member card and share it on your Story.">
