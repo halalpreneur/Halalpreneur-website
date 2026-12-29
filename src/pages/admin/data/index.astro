@@ -1,0 +1,142 @@
+---
+// Data ( /admin/data ): what people want, and how many are ready to give a contact.
+import Admin from '../../../layouts/Admin.astro';
+import Bars from '../../../components/admin/Bars.astro';
+import { count } from '../../../data/businesses';
+import { daysAgo } from '../../../data/days';
+import { countContacts, readContacts, readData, type Search } from '../../../server/data';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+
+const times = [{ days: 7, name: 'Last 7 days' }, { days: 30, name: 'Last 30 days' }, { days: 0, name: 'Since the start' }];
+const asked = Number(Astro.url.searchParams.get('days') ?? 30);
+const days = times.some((t) => t.days === asked) ? asked : 30;
+const [d, contacts, allContacts] = await Promise.all([readData(days), readContacts(30), countContacts()]);
+
+const percent = (part: number, all: number) => {
+  if (!all) return '0%';
+  const n = (part / all) * 100;
+  return `${n > 0 && n < 10 ? n.toFixed(1).replace('.0', '') : Math.round(n)}%`;
+};
+const steps = [
+  { name: 'Visitors', n: d.visitors },
+  { name: 'Saw the invite', n: d.seen, more: `${percent(d.seen, d.visitors)} of all visitors` },
+  { name: 'Opened it', n: d.opened, more: `${percent(d.opened, d.visitors)} of all visitors, ${percent(d.opened, d.seen)} of those who saw it` },
+  { name: 'Gave a contact', n: d.contacts, more: `${percent(d.contacts, d.visitors)} of all visitors, ${percent(d.contacts, d.opened)} of those who opened it` },
+];
+
+// Adds the taps together: once for each category, once for each city
+const addUp = (key: 'category' | 'city') => {
+  const sums = new Map<string, number>();
+  for (const w of d.wishes) sums.set(w[key], (sums.get(w[key]) ?? 0) + w.n);
+  return [...sums].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n);
+};
+const byCategory = addUp('category').map((c) => ({ ...c, more: d.live[c.name] ? `${count(d.live[c.name], 'business', 'businesses')} on the website` : 'No business on the website yet' }));
+const byCity = addUp('city').map((c) => ({ ...c, name: c.name || 'City not told' })).slice(0, 12);
+const pairs = d.wishes.filter((w) => w.city).slice(0, 8);
+const what = (s: Search) => [s.words && `“${s.words}”`, s.category, s.city && `in ${s.city}`].filter(Boolean).join(' ');
+const deleted = Astro.url.searchParams.get('done') === 'deleted';
+---
+
+<Admin title="Data | Admin" mas>
+  <h1>What people want</h1>
+  {deleted && <p class="done" role="status">The contact is deleted for ever.</p>}
+  <nav class="tabs" aria-label="Which days">
+    {times.map((t) => <a class="chip" href={`/admin/data?days=${t.days}`} aria-current={t.days === days ? 'page' : undefined}>{t.name}</a>)}
+  </nav>
+
+  <div class="data">
+    <section class="sheet wide"><div class="in">
+      <h2>Are people ready?</h2>
+      {d.visitors ? (
+        <>
+          <p class="lead">
+            {d.contacts
+              ? <>Of 100 visitors, about <b>{percent(d.contacts, d.visitors).replace('%', '')}</b> gave a contact. {d.whatsapp === d.email ? 'WhatsApp and email are equal.' : <><b>{percent(Math.max(d.whatsapp, d.email), d.contacts)}</b> of them chose {d.whatsapp > d.email ? 'WhatsApp' : 'email'}.</>}</>
+              : 'Nobody gave a contact in this time.'}
+          </p>
+          <Bars rows={steps} most={d.visitors} />
+          <h3>What they gave</h3>
+          <Bars rows={[{ name: 'WhatsApp', n: d.whatsapp, more: percent(d.whatsapp, d.contacts) + ' of all contacts' }, { name: 'Email', n: d.email, more: percent(d.email, d.contacts) + ' of all contacts' }]} most={d.contacts} />
+          <p class="note">{count(d.cards, 'visitor', 'visitors')} saved or shared the member card. A person who comes back later counts as a new visitor.</p>
+        </>
+      ) : <p>No visitors in this time.</p>}
+    </div></section>
+
+    <section class="sheet"><div class="in">
+      <h2>What they look for</h2>
+      {byCategory.length ? <Bars rows={byCategory} /> : <p>Nobody tapped a category in this time.</p>}
+    </div></section>
+
+    <section class="sheet"><div class="in">
+      <h2>In which cities</h2>
+      {byCity.length ? <Bars rows={byCity} /> : <p>No city yet.</p>}
+      {pairs.length > 0 && <><h3>Asked most</h3><ul class="plain-list">{pairs.map((p) => <li><span>{p.category} in {p.city}</span><b>{p.n}</b></li>)}</ul></>}
+    </div></section>
+
+    <section class="sheet"><div class="in">
+      <h2>Searches that found nothing</h2>
+      {d.nothing.length
+        ? <><p>These people wanted to buy, and we had nobody. Look for founders here first.</p><ul class="plain-list">{d.nothing.map((s) => <li><span>{what(s)}<small>last {daysAgo(s.last)}</small></span><b>{s.n}</b></li>)}</ul></>
+        : <p>Every search found something in this time.</p>}
+    </div></section>
+
+    <section class="sheet"><div class="in">
+      <h2>Searches that worked</h2>
+      {d.found.length ? <ul class="plain-list">{d.found.map((s) => <li><span>{what(s)}</span><b>{s.n}</b></li>)}</ul> : <p>No search in this time.</p>}
+    </div></section>
+
+    <section class="sheet wide"><div class="in">
+      <h2>Each business</h2>
+      {d.businesses.length ? (
+        <table>
+          <thead><tr><th scope="col">Business</th><th scope="col">Opened</th><th scope="col">Order taps</th><th scope="col">Shared</th><th scope="col">Supports</th></tr></thead>
+          <tbody>
+            {d.businesses.map((b) => (
+              <tr>
+                <th scope="row"><a href={`/admin/${b.ref}`}>{b.name}</a></th>
+                <td data-name="Opened">{b.opens}</td>
+                <td data-name="Order taps">{b.orders}{b.opens > 0 && <small>{percent(b.orders, b.opens)}</small>}</td>
+                <td data-name="Shared">{b.shares}</td>
+                <td data-name="Supports">{b.supports}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p>No business is on the website yet.</p>}
+      <p class="note">One visitor counts once for each business in a visit. An order tap means that the person went to WhatsApp, the phone or the shop. We can’t see if they bought.</p>
+    </div></section>
+
+    <section class="sheet private-part wide" id="contacts"><div class="in">
+      <h2>{count(allContacts, 'contact', 'contacts')}</h2>
+      {allContacts > 0 ? (
+        <>
+          <p>Write only to people with “wants updates”. Keep the file for yourself.</p>
+          <a class="btn ink" href="/admin/data/contacts.csv" download>Download all as CSV</a>
+          <ul class="people">
+            {contacts.map((c) => (
+              <li>
+                <p><b>{c.name}, {c.city}</b><span>no. {c.member_no}</span></p>
+                <p>{c.whatsapp ? <a href={`https://wa.me/${c.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{c.whatsapp}</a> : <a href={`mailto:${c.email}`}>{c.email}</a>}</p>
+                <p><span>{c.wants_updates ? <b>Wants updates</b> : 'No updates, please'}, {daysAgo(c.created_at)}{c.same_as && `. Same contact as no. ${c.same_as}`}</span></p>
+                <details>
+                  <summary>Delete</summary>
+                  <form method="post" action="/admin/data/do">
+                    <input type="hidden" name="number" value={c.member_no} />
+                    <button class="btn danger" name="action" value="delete">Delete no. {c.member_no} for ever</button>
+                  </form>
+                </details>
+              </li>
+            ))}
+          </ul>
+          {allContacts > contacts.length && <p class="note">Here you see the newest {contacts.length}. The CSV file has all.</p>}
+        </>
+      ) : <p>Nobody has left a contact yet.</p>}
+    </div></section>
+  </div>
+  <p class="note">Your own visits are not counted while you are logged in here.</p>
+</Admin>

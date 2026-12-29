@@ -1,0 +1,251 @@
+---
+// The invite: "Want to know when we add this in your city?" It is part of the page and never covers it.
+// It comes only after the visitor tapped, supported or searched, at most once in a visit, and one tap closes it.
+//   closed label  ->  "Yes, tell me"  ->  the form  ->  the member card
+import { cities } from '../data/cities';
+import { looks } from '../scripts/draw-card';
+import FormExtras from './FormExtras.astro';
+import '../styles/invite.css';
+
+interface Props {
+  open?: boolean; // the page /member starts with the form, or with the card when there is one
+}
+const { open } = Astro.props;
+---
+
+<section class:list={['invite', open && 'is-page']} id="invite" aria-label="Your invitation" data-open={open ? 'yes' : undefined} hidden={!open}>
+  <!-- 1. The question -->
+  <div class="lab mus" data-part="ask" hidden={open}>
+    <div class="in">
+      <div class="win plate blu peek" aria-hidden="true"><canvas></canvas></div>
+      <div class="invite-words">
+        <h3 data-question>Want to know when we add this in your city?</h3>
+        <p>Leave your WhatsApp number or your email, whichever you like. As a thank you, you get your own member card today.</p>
+        <div class="row">
+          <button class="btn ink" type="button" data-yes>Yes, tell me</button>
+          <button class="text" type="button" data-no>No, thanks</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. The form -->
+  <div class="lab mus" data-part="form" hidden={!open}>
+    <form class="in invite-form" novalidate>
+      <h3 tabindex="-1">{open ? 'Get your member card' : 'Assalamu alaikum, who are you?'}</h3>
+      <label class="field" data-field="name">Your name<input name="name" maxlength="40" autocomplete="name" autocapitalize="words" /></label>
+      <label class="field" data-field="city">Your city<input name="city" maxlength="40" list="invite-cities" autocomplete="address-level2" /></label>
+      <fieldset data-field="by">
+        <legend>Where can we write to you?</legend>
+        <div class="ways">
+          <label><input type="radio" name="by" value="whatsapp" /><span>WhatsApp</span></label>
+          <label><input type="radio" name="by" value="email" /><span>Email</span></label>
+        </div>
+      </fieldset>
+      <label class="field" data-field="contact" hidden><span data-contact-title></span><input name="contact" /></label>
+      <label class="tick"><input type="checkbox" name="updates" value="yes" /><span>Send me updates</span></label>
+      <label class="tick" data-field="agree"><input type="checkbox" name="agree" value="yes" /><span>I am 18 or older and I agree to the <a href="/privacy">Privacy page</a>.</span></label>
+      <FormExtras />
+      <button class="btn ink" data-submit>Get my member card</button>
+      <p class="note">Only we see your contact. We never show it, sell it or share it.</p>
+      {!open && <button class="text" type="button" data-no>Not now</button>}
+    </form>
+  </div>
+  <datalist id="invite-cities">{cities.map((city) => <option value={city} />)}</datalist>
+
+  <!-- 3. The card -->
+  <div class="member" data-part="card" hidden>
+    <div class="member-card"><canvas aria-hidden="true"></canvas><img alt="" hidden /></div>
+    <div class="member-side">
+      <h3 tabindex="-1" data-hello></h3>
+      <p data-promise></p>
+      <fieldset class="inks">
+        <legend>Choose your colour</legend>
+        {Object.entries(looks).map(([key, look]) => <input type="radio" name="colour" value={key} aria-label={look.name} style={`--b:${look.paper}`} />)}
+      </fieldset>
+      <button class="btn" type="button" data-share-card hidden>Share my card</button>
+      <a class="btn line" data-save-card download="halalpreneur-member-card.png">Save the picture</a>
+      <p class="note">It has the size of an Instagram Story. If a button does nothing, press and hold the card, then save it.</p>
+    </div>
+  </div>
+  <p class="invite-bye" data-part="bye" tabindex="-1" hidden>No problem. If you want a member card later, you find it at the end of every page.</p>
+</section>
+
+<script>
+  import { checkMember, foundingMembers, type Member } from '../data/member';
+  import { drawCard, fontsReady, lookOf } from '../scripts/draw-card';
+  import { humanCheck } from '../scripts/human-check';
+  import { savedMember, saveMember } from '../scripts/invite';
+  import { alreadyInvited, count, nowInvited } from '../scripts/visit';
+
+  const invite = document.getElementById('invite')!;
+  const $ = <T extends HTMLElement>(what: string) => invite.querySelector<T>(what)!;
+  const show = (part: string) => {
+    for (const el of invite.querySelectorAll<HTMLElement>('[data-part]')) el.hidden = el.dataset.part !== part;
+    invite.hidden = false;
+  };
+  const form = $<HTMLFormElement>('form');
+  const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+
+  // ---------- 1. The question ----------
+  let seen = false;
+  let opened = false;
+  const countSeen = () => {
+    if (!seen) count('invite-seen');
+    seen = true;
+    nowInvited();
+  };
+  const countOpened = () => {
+    countSeen();
+    if (!opened) count('invite-opened');
+    opened = true;
+  };
+  invite.addEventListener('invite', (event) => {
+    const { one, city } = (event as CustomEvent<{ one?: string; city?: string }>).detail;
+    if (city && !opened) input('city').value = city;
+    $('[data-question]').textContent = `Want to know when we add ${one || 'more Muslim businesses'} in ${city || 'your city'}?`;
+    if (!invite.hidden || savedMember() || alreadyInvited()) return;
+    show('ask');
+    void fontsReady().then(() => drawCard($('.peek canvas'), { number: 0, name: '', city: '', year: 0, colour: 'red' }));
+    // "Seen" counts only when it is really on the screen
+    new IntersectionObserver(([it], watcher) => {
+      if (!it.isIntersecting) return;
+      watcher.disconnect();
+      countSeen();
+    }, { threshold: 0.4 }).observe($('[data-part=ask]'));
+  });
+  $('[data-yes]').addEventListener('click', () => {
+    countOpened();
+    show('form');
+    $('form h3').focus({ preventScroll: true });
+    $('[data-part=form]').scrollIntoView({ block: 'nearest' });
+  });
+  for (const no of invite.querySelectorAll('[data-no]'))
+    no.addEventListener('click', () => {
+      nowInvited();
+      show('bye');
+      $('[data-part=bye]').focus();
+    });
+
+  // ---------- 2. The form ----------
+  const problem = $('[role=alert]');
+  const human = humanCheck($('[data-human]'));
+  const start = Date.now();
+  form.addEventListener('focusin', () => {
+    countOpened(); // on the page /member there is no "Yes" button
+    void human.ask();
+  }, { once: true });
+  form.addEventListener('change', (event) => {
+    if ((event.target as HTMLInputElement).name !== 'by') return;
+    const email = input('by').value === 'email';
+    const contact = input('contact');
+    $('[data-contact-title]').textContent = email ? 'Your email' : 'Your WhatsApp number';
+    // So the phone opens the right keyboard and offers the right answer
+    Object.assign(contact, { type: email ? 'email' : 'tel', autocomplete: email ? 'email' : 'tel', placeholder: email ? 'name@gmail.com' : '98765 43210', value: '' });
+    $('[data-field=contact]').hidden = false;
+    problem.textContent = '';
+  });
+  const wrong = (message: string, field = '') => {
+    problem.textContent = message;
+    for (const el of form.querySelectorAll<HTMLElement>('[data-field]')) el.classList.toggle('wrong', el.dataset.field === field);
+    const place = field && form.querySelector<HTMLElement>(`[data-field=${field}]`);
+    if (place) {
+      place.append(problem); // the message stands next to the question
+      place.querySelector('input')!.focus();
+    }
+  };
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = $<HTMLButtonElement>('[data-submit]');
+    if (button.disabled) return;
+    const answers = Object.fromEntries(new FormData(form));
+    const { field, message } = checkMember(answers);
+    if (field) return wrong(message, field);
+    wrong('');
+    button.disabled = true;
+    button.textContent = 'Lighting your match…';
+    await human.ask();
+    let result: { number?: number; name?: string; city?: string; message?: string; field?: string; again?: boolean };
+    try {
+      const answer = await fetch('/api/member', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(30_000),
+        body: JSON.stringify({ ...answers, seconds: (Date.now() - start) / 1000, human: human.token() }),
+      });
+      result = await answer.json();
+    } catch {
+      result = { message: 'It did not go through. Please check your internet and tap again. Your words are still here.' };
+    }
+    button.disabled = false;
+    button.textContent = 'Get my member card';
+    if (!result.number) {
+      if (result.again) human.again();
+      return wrong(result.message ?? 'It did not go through. Please try again in a few minutes.', result.field);
+    }
+    const member = { number: result.number, name: result.name!, city: result.city!, year: new Date().getFullYear() };
+    saveMember(member);
+    nowInvited();
+    form.reset(); // the contact does not stay on the page
+    void showCard(member, true);
+  });
+
+  // ---------- 3. The card ----------
+  async function showCard(member: Member, isNew = false) {
+    show('card');
+    const canvas = $<HTMLCanvasElement>('.member-card canvas');
+    const picture = $<HTMLImageElement>('.member-card img');
+    const share = $('[data-share-card]');
+    let file: File | undefined;
+    $('[data-hello]').textContent = `${isNew ? 'JazakAllahu khairan' : 'Assalamu alaikum'}, ${member.name.split(' ')[0]}. You are member no. ${member.number.toLocaleString('en-IN')}.`;
+    $('[data-promise]').textContent = member.number <= foundingMembers
+      ? `You are one of the first ${foundingMembers}, so you are a founding member. Share your card, so a friend lights the next match.`
+      : 'Your match is lit. Share your card, so a friend lights the next one.';
+    picture.alt = `Member card of ${member.name}, ${member.city}. Ummah member no. ${member.number}.`;
+
+    // Turns the drawing into a real picture, so press and hold works too
+    const finish = () => {
+      drawCard(canvas, member);
+      $<HTMLAnchorElement>('[data-save-card]').href = picture.src = canvas.toDataURL('image/png');
+      picture.hidden = false;
+      canvas.hidden = true;
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        file = new File([blob], 'halalpreneur-member-card.png', { type: 'image/png' });
+        share.hidden = !navigator.canShare?.({ files: [file] }); // some browsers can't share a picture
+      });
+    };
+    share.addEventListener('click', async () => {
+      if (!file) return;
+      try {
+        await navigator.share({ files: [file], text: `I am Ummah member no. ${member.number} on Halalpreneur, the home of Muslim businesses. Join us: ${location.origin}` });
+        count('share', { card: true });
+      } catch {} // the menu was closed
+    });
+    $('[data-save-card]').addEventListener('click', () => count('share', { card: true }));
+
+    const inks = $('.inks');
+    inks.querySelector<HTMLInputElement>(`[value=${lookOf(member)}]`)!.checked = true;
+    inks.addEventListener('change', (event) => {
+      member.colour = (event.target as HTMLInputElement).value;
+      saveMember(member);
+      finish();
+    });
+
+    await fontsReady();
+    if (isNew) {
+      $('[data-hello]').focus({ preventScroll: true });
+      invite.scrollIntoView({ block: 'start' });
+    }
+    if (!isNew || matchMedia('(prefers-reduced-motion:reduce)').matches) return finish();
+    // The matches come one by one, then the top one catches fire
+    const begin = performance.now();
+    const step = (time: number) => {
+      const progress = Math.max(0, time - begin) / 1300;
+      if (progress >= 1 || !picture.hidden) return finish();
+      drawCard(canvas, member, progress);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  const mine = savedMember();
+  if (invite.dataset.open && mine) void showCard(mine);
+</script>

@@ -13,16 +13,18 @@
 
 - Step 5: the whole website reads from the database. A business shows as soon as MAS approves it, and is gone when he removes it. Support (once per browser, real count), order button, share, report and investor request work. Admin has a page **Messages** with the reports and investor requests. When the database does not answer, a kind message comes. `npm run test:website` proves all this, and that nothing private is public.
 
+- Step 6: learning about people without login. "What are you looking for?" on Home and on Explore when nothing is found, the invite, the member card (also at `/member`), all counts, and the page **Data** in admin with a CSV of the contacts. `npm run test:people` proves it.
+
 ## ➡️ Next
 
-- Step 6: "What are you looking for?", the invite, the member card, the counts and the Data page in admin.
+- Step 7: link previews, "Add to my phone", and going online.
 
 ## 🐞 Not ready yet (they say so on the website)
 
 - The preview link has no server. Forms, support, order buttons and admin only pretend there, and say so.
 - The email needs MAS's Resend key. Until then the email is kept as a preview.
 - MAS gets no email for a report or an investor request. He sees "new messages" at the top of admin.
-- Order taps, shares and searches are not counted yet (step 6).
+- Updates to members are not sent by the website. MAS downloads the contacts and writes to them himself.
 - "Add to my phone" only explains how (step 7).
 
 ## 🗂️ Folders
@@ -42,16 +44,22 @@
 | `migrations` | The database tables. Never change an old file, add a new one |
 | `src/art` | The drawings (cake, pot, scissors...) |
 | `public` | Photos and fonts, sent to the visitor as they are |
-| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs` and `test-admin.mjs` test everything. `samples.mjs` loads or removes the made-up businesses |
-| `test-data` | The made-up businesses and their photos. The website itself never uses this folder |
+| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` and `test-people.mjs` test everything. `samples.mjs` loads or removes the made-up businesses |
+| `test-data` | The made-up businesses, their photos, and the made-up numbers for the Data page (`visitors` in `made-up.mjs`). The website itself never uses this folder |
 | `design`, `my-content` | The finished design and MAS's own words. Not part of the website |
 
 ## 🛠️ Notes for Claude
 
 - Start again with one command: `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
 - **Made-up businesses:** `npm run samples` loads them, `npm run samples:remove` takes them out. They go in through the real form and the real Approve button. The tests and the preview remove them at the end, so load them again after.
-- Tests: `npm run check` (links), `npm run test:website` (30 seconds), `npm run test:form`, `npm run test:admin` (10 to 15 seconds). Build first, and run them one after the other: they use the same database.
+- Tests: `npm run check` (links), `npm run test:website` (30 seconds), `npm run test:form`, `npm run test:admin`, `npm run test:people` (10 to 20 seconds). Build first, and run them one after the other: they use the same database. Faster: copy the project (without `node_modules`, link that) once for each test, give each copy other ports, and run them together.
 - Update the preview: publish `preview/halalpreneur.html` as `index.html` to artifact slug `11391460-da0a-464f-9a33-85ad0c3c0771`.
+- The preview may offer files (capability `downloads`), so the card and the contacts CSV can really be saved there. "New visitor" in the bar forgets the member card, so the invite comes again.
+- **Counting:** `count()` in `src/scripts/visit.ts` → `/api/count` → table `events`. The visit number is new after 30 quiet minutes. A contact is saved without a visit number and with the day only, so nobody can connect the two. Keep it like this.
+- `src/server/count.ts` only writes, `src/server/data.ts` only reads and is only for admin. The test checks this.
+- The invite: other parts call `askInvite()` (`src/scripts/invite.ts`). `Invite.astro` itself decides if it may show (once in a visit, never for a member). One `<Invite />` on a page, not more.
+- The member card is drawn by the phone: `src/scripts/draw-card.ts`. The colours are in `looks`.
+- When the same contact joins again it gets a new number, and admin says "Same contact as no. …". The website never tells it, because then anyone could test who is a member.
 - `npm run build` writes to `.cloudflare/output/`, not `dist/`. Run `npx astro preview stop` before building again.
 - The Cloudflare settings file is `cloudflare.config.ts`. The new Astro adapter does not read `wrangler.jsonc`. Deploy command: `npm run deploy`.
 - Public pages get businesses only from `src/server/live.ts`. It reads only `live_businesses`, and gives `null` when the database does not answer. Then the page shows `Sorry.astro` with status 503.

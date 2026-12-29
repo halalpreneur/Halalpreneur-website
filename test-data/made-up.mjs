@@ -51,3 +51,53 @@ export const reports = [
 export const introRequests = [
   { name: 'Haroon Malik', email: 'haroon@example.com', linkedin: 'https://www.linkedin.com/in/example', business: 'rahman-woodcraft', category: 'Gifts and home', note: 'I sell home goods in Dubai. I would like to help a small workshop grow.' },
 ];
+
+// ---------- MADE-UP NUMBERS for the page Data in admin ----------
+// Change a number here, run "npm run samples", and the Data page shows it.
+// The loader spreads them over the last 45 days. So "Since the start" shows exactly these numbers.
+export const visitors = {
+  visits: 1480, // how many people came
+  inviteSeen: 412,
+  inviteOpened: 96, // how many gave a contact = the list "contacts" below
+  cardsShared: 11,
+
+  // business: [opened, order taps, shared]
+  businesses: {
+    'Zaytoon Kitchen': [318, 47, 12], 'Crumbs by Sana': [276, 39, 21], 'Noor Threads': [204, 18, 9], 'Lakdi Studio': [171, 11, 14], 'Glow Ritual': [122, 9, 3],
+    'Math Mantra': [88, 13, 2], 'Safar Trails': [74, 6, 5], 'HisaabBox': [41, 3, 0],
+  },
+  // "What are you looking for?": [category, city, how many people tapped it]
+  wishes: [
+    ['Food and drinks', 'Hyderabad', 46], ['Food and drinks', 'Mumbai', 31], ['Food and drinks', 'Bengaluru', 22], ['Food and drinks', '', 19],
+    ['Fashion and clothing', 'Hyderabad', 24], ['Fashion and clothing', 'Delhi', 27], ['Fashion and clothing', 'Lucknow', 12],
+    ['Health and fitness', 'Hyderabad', 21], ['Health and fitness', 'Mumbai', 17], ['Services', 'Bengaluru', 18], ['Services', 'Hyderabad', 11],
+    ['Education', 'Delhi', 14], ['Education', 'Patna', 9], ['Beauty and personal care', 'Mumbai', 13], ['Travel', 'Chennai', 8], ['Gifts and home', 'Pune', 7], ['Other', '', 6],
+  ],
+  // [what they typed, category, city, how many businesses it found, how many people searched it]
+  searches: [
+    ['abaya', '', 'Delhi', 0, 23], ['halal gym', '', 'Hyderabad', 0, 17], ['mehndi artist', '', '', 0, 14], ['wedding photographer', '', 'Mumbai', 0, 11],
+    ['burger', '', 'Bengaluru', 0, 9], ['', 'Travel', 'Chennai', 0, 6], ['attar', '', '', 0, 6], ['plumber', '', 'Pune', 0, 3],
+    ['cake', '', 'Hyderabad', 1, 38], ['biryani', '', '', 1, 29], ['kurta', '', '', 1, 16], ['soap', '', 'Lucknow', 1, 7],
+  ],
+  // People who left a contact. "days" = how many days ago. All numbers and emails belong to nobody.
+  contacts: [
+    { days: 0, name: 'Ayesha Khan', city: 'Hyderabad', whatsapp: '+447700900501', updates: true },
+    { days: 1, name: 'Tariq Naseem', city: 'Delhi', whatsapp: '+447700900502', updates: true },
+    { days: 1, name: 'Fatima Sheikh', city: 'Mumbai', email: 'fatima@example.com', updates: true },
+    { days: 3, name: 'Yusuf Ali', city: 'Bengaluru', whatsapp: '+447700900503', updates: false },
+    { days: 4, name: 'Maryam Siddiqui', city: 'Lucknow', whatsapp: '+447700900504', updates: true },
+    { days: 6, name: 'Hamza Patel', city: 'Surat', whatsapp: '+447700900505', updates: true },
+    { days: 8, name: 'Khadija Begum', city: 'Hyderabad', whatsapp: '+447700900506', updates: true },
+    { days: 9, name: 'Omar Farooq', city: 'Pune', email: 'omar@example.com', updates: true },
+    { days: 12, name: 'Ayesha K.', city: 'Hyderabad', whatsapp: '+447700900501', updates: false }, // the same number again
+    { days: 15, name: 'Salman Ansari', city: 'Mumbai', whatsapp: '+447700900507', updates: true },
+    { days: 17, name: 'Nida Parveen', city: 'Patna', whatsapp: '+447700900508', updates: true },
+    { days: 21, name: 'Bilal Hussain', city: 'Kolkata', email: 'bilal@example.com', updates: false },
+    { days: 24, name: 'Sumaiya Rahman', city: 'Chennai', whatsapp: '+447700900509', updates: true },
+    { days: 28, name: 'Zaid Mirza', city: 'Hyderabad', whatsapp: '+447700900510', updates: true },
+    { days: 33, name: 'Hafsa Shaikh', city: 'Aurangabad', whatsapp: '+447700900511', updates: true },
+    { days: 36, name: 'Irfan Lone', city: 'Srinagar', email: 'irfan@example.com', updates: true },
+    { days: 40, name: 'Rehana Syed', city: 'Bengaluru', whatsapp: '+447700900512', updates: true },
+    { days: 44, name: 'Danish Raza', city: 'Meerut', email: 'danish@example.com', updates: true },
+  ],
+};

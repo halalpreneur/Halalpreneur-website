@@ -1,0 +1,97 @@
+/* "What are you looking for?", the invite and the member card. */
+
+/* ---------- One tap: every wish lights a match ---------- */
+.wish-list{display:flex;flex-wrap:wrap;gap:10px}
+.wish{display:inline-flex;align-items:center;gap:9px;min-height:50px;padding:6px 16px 6px 13px;border:2px solid currentColor;border-radius:6px;background:none;color:inherit;font-weight:700;font-size:18px;line-height:1.2;cursor:pointer}
+.wish svg{width:16px;height:23px;overflow:visible;transform:rotate(14deg)}
+.wish .stick{fill:currentColor}
+.wish .head{fill:var(--wish-head,var(--pnk))}
+.wish .flame{fill:var(--red);stroke:var(--ink);stroke-width:1.5;transform:scale(0);transform-origin:12px 20px}
+.wish[aria-pressed=true] .flame{transform:none;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.wish[aria-pressed=true]{background:var(--mus);border-color:var(--mus);color:var(--ink)}
+.wish[aria-pressed=true] .head{fill:var(--ink)}
+@media(hover:hover){.wish:hover{background:var(--crm);border-color:var(--crm);color:var(--ink)}.wish[aria-pressed=true]:hover{background:var(--mus);border-color:var(--mus)}}
+.wish-note{font-weight:650;font-size:19px;line-height:1.35;margin-top:22px}
+.wish-note:empty{display:none}
+.wish-cities{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.wish-cities .wish{padding-inline:16px}
+#wish-other{margin-top:14px;max-width:420px}
+#wish-other span{display:flex;gap:10px;margin-top:6px}
+#wish-other input{margin:0;height:50px}
+#wish-other .btn{min-height:50px;font-size:17px;padding-inline:18px}
+.wish-card{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;font-weight:700}
+.wish-sec .invite{margin-top:clamp(28px,4vw,48px)}
+/* Inside the cream label of Explore */
+.nothing .wishes{align-self:stretch;--wish-head:var(--red)}
+.nothing .wish-list,.nothing .wish-cities{justify-content:center}
+.nothing .wish-note{margin-inline:auto}
+.nothing #wish-other{margin-inline:auto;text-align:left}
+.nothing #wish-other input{box-shadow:inset 0 0 0 2px var(--ink)}
+.nothing .wish[aria-pressed=true]{border-color:var(--ink)}
+
+/* ---------- The invite: a label with a card that looks out of its window ---------- */
+.invite{max-width:900px;scroll-margin-top:92px;--foc:var(--ink)}
+.invite .lab .in{padding:20px}
+.invite h3{font-size:clamp(28px,2.7vw,38px);margin:0;outline:0}
+.invite [data-part=ask] .in{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:28px;align-items:center;text-align:left;padding:24px}
+.invite-words{display:grid;gap:14px}
+.invite-words .row{gap:6px 24px}
+.peek{--f:var(--ink);height:250px;min-height:0;background:var(--blu)}
+.peek canvas{position:absolute;left:50%;top:22px;width:190px;margin-left:-95px;border-radius:6px;transform:rotate(-3deg)}
+@media(prefers-reduced-motion:no-preference){
+.invite [data-part=ask]{animation:invite-in .5s cubic-bezier(.16,1,.3,1)}
+.peek canvas{animation:peek .8s .15s cubic-bezier(.16,1,.3,1) backwards}
+@keyframes invite-in{from{transform:translateY(24px) rotate(-1deg)}}
+@keyframes peek{from{transform:translateY(240px) rotate(4deg)}}
+}
+.invite-bye{font-weight:650;outline:0}
+
+.invite .invite-form{align-items:stretch;text-align:left;gap:18px;padding:clamp(24px,4vw,40px) clamp(18px,4vw,40px)}
+.invite-form fieldset{border:0;margin:0;padding:0}
+.invite-form legend{font-weight:700;padding:0 0 6px}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ways label{position:relative;cursor:pointer}
+.ways input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ways span{display:grid;place-items:center;min-height:56px;border:2px solid var(--ink);border-radius:6px;font-weight:750;font-size:18px}
+.ways :checked+span{background:var(--ink);color:var(--mus)}
+.ways :focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
+.invite .tick{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;min-height:44px;font-weight:600;line-height:1.35;cursor:pointer}
+.invite .tick input{width:28px;height:28px;margin:0;accent-color:var(--ink)}
+.invite .problem{font-weight:700;line-height:1.35;color:#8A1F10}
+.invite .problem:empty{display:none}
+.field .problem,fieldset .problem{margin-top:8px}
+.tick .problem{grid-column:1/-1}
+.wrong>input,.wrong .ways span{box-shadow:0 0 0 3px #8A1F10}
+.invite-form>.btn:disabled{opacity:.75;cursor:progress}
+.invite-form>.text{justify-self:start;align-self:start}
+
+/* ---------- The member card ---------- */
+.member{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.member-card{border-radius:12px;overflow:hidden;aspect-ratio:9/16;background:var(--ink)}
+.member-card>*{display:block;width:100%;height:100%}
+.member-side{display:grid;gap:18px;justify-items:start;--foc:currentColor}
+.member-side h3{font-size:clamp(32px,3.4vw,46px)}
+.inks{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.inks legend{font-weight:700;padding:0 0 8px}
+.inks input{appearance:none;width:46px;height:46px;margin:0;border:2px solid var(--ink);outline:1px solid var(--crm);border-radius:6px;background:var(--b);cursor:pointer}
+.inks input:checked{box-shadow:inset 0 0 0 4px var(--b),inset 0 0 0 7px var(--ink),inset 0 0 0 9px var(--crm)}
+.inks input:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+/* In the cream panel of a business there is less room */
+.panel .invite [data-part=ask] .in{grid-template-columns:minmax(0,1fr)}
+.panel .peek{height:190px}
+.panel .member{grid-template-columns:minmax(0,1fr)}
+.panel .member-card{width:min(100%,320px)}
+.panel .member-side .btn:not(.line){background:var(--ink);color:var(--crm)}
+
+@media(max-width:760px){
+/* The cities move sideways with a finger, so the invite stays close */
+.wish-cities{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:4px 16px;scrollbar-width:none}
+.wish-cities .wish{flex:none}
+.nothing .wish-cities{justify-content:flex-start;margin-inline:0;padding-inline:3px}
+.invite [data-part=ask] .in{grid-template-columns:minmax(0,1fr);gap:18px;padding:18px}
+.peek{height:190px}
+.member{grid-template-columns:minmax(0,1fr)}
+.member-card{width:min(100%,340px);margin-inline:auto}
+.member-side,.invite-words{justify-items:stretch}
+.member-side .btn{width:100%}
+}

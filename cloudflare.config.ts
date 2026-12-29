@@ -29,6 +29,8 @@ export default defineConfig({
       FORM_LIMIT: bindings.rateLimit({ namespace: '1001', simple: { limit: 10, period: 60 } }),
       // "I support this": 30 in a minute. Many phones can share one connection, so this must not be too low
       SUPPORT_LIMIT: bindings.rateLimit({ namespace: '1003', simple: { limit: 30, period: 60 } }),
+      // The counts and "What are you looking for?": small messages, often many from one connection
+      COUNT_LIMIT: bindings.rateLimit({ namespace: '1004', simple: { limit: 150, period: 60 } }),
       // Stops one connection from trying the admin key more than 5 times in a minute
       LOGIN_LIMIT: bindings.rateLimit({ namespace: '1002', simple: { limit: 5, period: 60 } }),
     },

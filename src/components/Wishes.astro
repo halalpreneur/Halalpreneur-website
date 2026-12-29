@@ -1,0 +1,92 @@
+---
+// "What are you looking for?": one tap tells MAS what is missing. No name, no contact.
+// The city comes after the first tap, so that one tap is always enough.
+import { categories } from '../data/categories';
+import { cities } from '../data/cities';
+import '../styles/invite.css';
+---
+
+<div class="wishes" id="wishes">
+  <div class="wish-list" role="group" aria-label="Categories">
+    {categories.map((c) => (
+      <button class="wish" type="button" data-wish={c.name} data-one={c.one} aria-pressed="false">
+        <svg viewBox="0 0 24 34" aria-hidden="true"
+          ><path class="flame" d="M12 0C19 7 21 12 19 17C17 22 7 22 5 17C3 12 9 8 12 0Z"></path><rect class="stick" x="10" y="15" width="4" height="19"></rect><rect class="head" x="7.5" y="10" width="9" height="11" rx="4.5"></rect></svg
+        >{c.name === 'Other' ? 'Something else' : c.short}
+      </button>
+    ))}
+  </div>
+  <p class="wish-note" id="wish-note" role="status"></p>
+  <div id="wish-where" hidden>
+    <div class="wish-cities" role="group" aria-label="Your city">
+      {cities.slice(0, 8).map((city) => <button class="wish" type="button" data-wish-city={city} aria-pressed="false">{city}</button>)}
+    </div>
+    <form id="wish-other"><label class="field">Another city<span><input name="city" list="all-cities" maxlength="40" autocomplete="address-level2" enterkeyhint="done" /><button class="btn line">Done</button></span></label></form>
+    <a class="wish-card" href="/member" hidden>See your member card</a>
+  </div>
+</div>
+<datalist id="all-cities">{cities.map((city) => <option value={city} />)}</datalist>
+
+<script>
+  import { send } from '../scripts/visit';
+  import { askInvite, savedMember } from '../scripts/invite';
+
+  const box = document.getElementById('wishes')!;
+  const note = document.getElementById('wish-note')!;
+  const where = document.getElementById('wish-where')!;
+  const other = document.getElementById('wish-other') as HTMLFormElement;
+  const typed = other.elements.namedItem('city') as HTMLInputElement;
+  const wishes = [...box.querySelectorAll<HTMLButtonElement>('[data-wish]')];
+  const towns = [...box.querySelectorAll<HTMLButtonElement>('[data-wish-city]')];
+  const isOn = (button: HTMLElement) => button.getAttribute('aria-pressed') === 'true';
+  const set = (button: HTMLElement, on: boolean) => button.setAttribute('aria-pressed', String(on));
+  const problem = 'It did not go through. Please check your internet and tap again.';
+  let city = '';
+
+  function showCity(name: string) {
+    city = name;
+    for (const town of towns) set(town, town.dataset.wishCity === name);
+    if (!towns.some(isOn)) typed.value = name;
+    else typed.value = '';
+  }
+  function say(latest?: HTMLElement) {
+    const on = wishes.filter(isOn);
+    const names = on.map((wish) => wish.textContent!.trim());
+    where.hidden = !on.length;
+    if (!on.length) return void (note.textContent = '');
+    note.textContent = city
+      ? `Noted: ${names.join(', ')} in ${city}. This helps us choose which founders to invite next.`
+      : 'JazakAllahu khairan, noted. Which city are you in?';
+    box.querySelector<HTMLElement>('.wish-card')!.hidden = !savedMember();
+    askInvite({ one: (latest ?? on.at(-1)!).dataset.one, city });
+  }
+
+  for (const wish of wishes)
+    wish.addEventListener('click', async () => {
+      // On Explore the visitor may have chosen a city already
+      if (!city) showCity(document.querySelector<HTMLSelectElement>('#explore [name=city]')?.value ?? '');
+      const on = !isOn(wish);
+      set(wish, on);
+      say(on ? wish : undefined);
+      if (await send('/api/interest', { category: wish.dataset.wish, on, city })) return;
+      set(wish, !on);
+      say();
+      note.textContent = problem;
+    });
+
+  async function chooseCity(name: string) {
+    const before = city;
+    showCity(name);
+    say();
+    if (await send('/api/interest', { city })) return;
+    showCity(before);
+    say();
+    note.textContent = problem;
+  }
+  for (const town of towns) town.addEventListener('click', () => chooseCity(town.dataset.wishCity!));
+  other.addEventListener('submit', (event) => {
+    event.preventDefault();
+    typed.blur(); // closes the keyboard, and that sends the city (see "change")
+  });
+  typed.addEventListener('change', () => typed.value.trim() && chooseCity(typed.value.trim()));
+</script>

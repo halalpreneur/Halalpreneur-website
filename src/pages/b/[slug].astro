@@ -4,6 +4,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Art from '../../components/Art.astro';
 import BusinessLabel from '../../components/BusinessLabel.astro';
+import Invite from '../../components/Invite.astro';
 import NotHere from '../../components/NotHere.astro';
 import OrderButton from '../../components/OrderButton.astro';
 import Reminder from '../../components/Reminder.astro';
@@ -69,6 +70,7 @@ const by = b && `${b.line.replace(/\.$/, '')}. By ${b.founder}`;
             <p class="note">You pay the business directly.</p>
           </div>
           <SupportButton business={b} />
+          <Invite />
         </div>
       </div>
     </section>

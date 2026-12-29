@@ -11,8 +11,11 @@ const { text, path = '', class: extra = 'btn ink' } = Astro.props;
 <button class={extra} data-share={text} data-path={path}><slot /></button>
 
 <script>
+  import { count } from '../scripts/visit';
+
   document.querySelectorAll<HTMLElement>('[data-share]').forEach((button) => {
     button.addEventListener('click', async () => {
+      count('share', { slug: button.dataset.path!.match(/^\/b\/([^/]+)$/)?.[1] });
       const url = new URL(button.dataset.path || location.href, location.href).href;
       try {
         if (navigator.share) return await navigator.share({ text: button.dataset.share, url });

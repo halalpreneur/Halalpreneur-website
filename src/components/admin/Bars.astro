@@ -1,0 +1,18 @@
+---
+// A simple chart: one line for each thing, with a bar and the number. The longest bar is the most.
+interface Props {
+  rows: { name: string; n: number; more?: string }[];
+  most?: number; // the number of a full bar. Empty = the biggest number here
+}
+const { rows, most = Math.max(...Astro.props.rows.map((r) => r.n), 1) } = Astro.props;
+---
+
+<ol class="bars">
+  {rows.map((r) => (
+    <li>
+      <p><b>{r.name}</b><b>{r.n.toLocaleString('en-IN')}</b></p>
+      <i style={`width:${(r.n / (most || 1)) * 100}%`} aria-hidden="true"></i>
+      {r.more && <small>{r.more}</small>}
+    </li>
+  ))}
+</ol>

@@ -2,7 +2,7 @@
 // Run it with: npm run test:admin   (after npm run setup). It uses only made-up founders.
 import { createHmac } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { adminKey, allTicks, browserTool, load, loadMessages, loadWaitingOnes, logIn, removeMadeUp, send, sql, startSite } from './local-site.mjs';
+import { adminKey, allTicks, browserTool, load, loadMessages, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sql, startSite } from './local-site.mjs';
 
 let bad = 0;
 const check = (name, ok, more = '') => {
@@ -35,8 +35,9 @@ const cookie = await logIn(site);
 removeMadeUp();
 const refs = await loadWaitingOnes(site, cookie);
 await loadMessages(site);
+loadVisitors();
 const [newOne, , scam, , liveOne] = refs;
-const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id'), sql('SELECT * FROM reports ORDER BY id'), sql('SELECT * FROM intro_requests ORDER BY id')]);
+const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id'), sql('SELECT * FROM reports ORDER BY id'), sql('SELECT * FROM intro_requests ORDER BY id'), sql('SELECT * FROM contacts ORDER BY member_no')]);
 const row = (ref) => sql('SELECT * FROM businesses WHERE ref = ?', ref)[0];
 const liveRow = (ref) => sql('SELECT l.* FROM live_businesses l JOIN businesses b ON b.id = l.business_id WHERE b.ref = ?', ref)[0];
 
@@ -62,7 +63,7 @@ const falseLogins = {
   'an old login with a new date': `${cookieName}=${tomorrow}.${signed(Date.now() - day, key).split('.')[1]}`,
   'the key itself as cookie': `${cookieName}=${key}`,
 };
-const secrets = ['Rukhsar', 'Bilal', '900101', '900105', 'rukhsar@example.com', '₹50,000', 'one box to test', 'Double Money', 'haroon@example.com', 'did not answer for one week'];
+const secrets = ['Rukhsar', 'Bilal', '900101', '900105', 'rukhsar@example.com', '₹50,000', 'one box to test', 'Double Money', 'haroon@example.com', 'did not answer for one week', '900501', 'fatima@example.com', 'Maryam Siddiqui', 'halal gym'];
 const actions = ['approve', 'fix', 'reject', 'remove', 'feature', 'unfeature', 'delete', 'note', 'note-delete', 'photo-remove', 'photo-first', 'photo-add'];
 const visit = (method, path, login) =>
   fetch(site + path, { method: method === 'POST' ? 'GET' : method, redirect: 'manual', headers: { cookie: login, origin: site, 'sec-fetch-mode': 'navigate' } });
@@ -88,6 +89,7 @@ for (const [who, value] of Object.entries(falseLogins)) {
     ...addresses.flatMap((path) => ['GET', 'HEAD', 'PUT', 'DELETE'].map(async (method) =>
       look(method, path, await visit(method, path, value)))),
     ...actions.map(async (action) => look('POST', action, await send(site, '/admin/do', { ref: action === 'feature' ? liveOne : newOne, action, sure: 'yes', words: 'x', note: 'x', id: '1', photo: photo.slice(0, -4), 'fix-links': 'yes', ...allTicks }, value))),
+    send(site, '/admin/data/do', { action: 'delete', number: '1' }, value).then((r) => look('POST', 'delete a contact', r)),
     send(site, `/admin/${newOne}/edit`, { name: 'Hacked' }, value).then((r) => look('POST', 'edit', r)),
     ...['report', 'intro'].flatMap((type) => ['done', 'delete'].map(async (action) => look('POST', `messages ${action}`, await send(site, '/admin/messages/do', { type, action, id: String(messageId(type)) }, value)))),
   ]);
@@ -103,6 +105,7 @@ for (const [name, origin] of [['bad website', 'https://bad.example'], ['no addre
   const tries = await Promise.all([
     send(site, '/admin/do', { ref: newOne, action: 'reject' }, cookie, { origin }),
     send(site, `/admin/${newOne}/edit`, { name: 'Hacked' }, cookie, { origin }),
+    send(site, '/admin/data/do', { action: 'delete', number: '1' }, cookie, { origin }),
     send(site, '/admin/login', { key }, '', { origin }),
     send(site, '/admin/messages/do', { type: 'report', action: 'delete', id: String(messageId('report')) }, cookie, { origin }),
   ]);
@@ -252,6 +255,29 @@ try {
   await page.locator('.is-done >> text=Delete for ever').tap();
   await page.waitForFunction(() => document.querySelectorAll('.messages article').length === 1);
   check('messages: delete', !sql('SELECT 1 FROM intro_requests WHERE id = ?', old).length);
+
+  await page.tap('.admin-top >> text=Data');
+  await page.waitForURL('**/admin/data');
+  await page.tap('text=Since the start');
+  await page.waitForURL('**/admin/data?days=0');
+  const data = await page.locator('main').innerText();
+  const line = (name) => data.match(new RegExp(`${name}\\n+([\\d,]+)\\n`))?.[1];
+  check('data: the steps', [line('Visitors'), line('Saw the invite'), line('Opened it'), line('Gave a contact'), line('WhatsApp'), line('Email')].join(' ') === '1,480 412 96 18 13 5', data.slice(0, 600));
+  check('data: percentages', ['28% of all visitors', '23% of those who saw it', '1.2% of all visitors, 19% of those who opened it', '72% of all contacts'].every((text) => data.includes(text)));
+  check('data: what they look for, and where', line('Food and drinks') === '118' && line('Hyderabad') === '102');
+  check('data: searches that found nothing', /“abaya” in Delhi\n+last today\n+23/.test(data) && data.indexOf('“cake”') > data.indexOf('Searches that worked'), data.slice(1500, 2600));
+  check('data: nothing is wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const [file] = await Promise.all([page.waitForEvent('download'), page.tap('text=Download all as CSV')]);
+  const contacts = readFileSync(await file.path(), 'utf8').trim().split('\r\n');
+  check('contacts: the CSV has all, and no number runs as a formula', contacts.length === 19 && contacts[1] === `"18","Ayesha Khan","Hyderabad","'+447700900501","","yes","${sql("SELECT date('now', '+330 minutes') AS d")[0].d}","10"`, contacts.slice(0, 2));
+  await page.locator('.people li', { hasText: 'Tariq Naseem' }).locator('summary').tap();
+  await page.tap('text=Delete no. 16 for ever');
+  await page.waitForURL('**/admin/data?done=deleted');
+  check('contacts: delete', !sql('SELECT 1 FROM contacts WHERE member_no = 16').length && sql('SELECT COUNT(*) AS n FROM contacts')[0].n === 17);
+  await page.goto(`${site}/admin/data?days=0`);
+  check('data: the steps stay right after a delete', (await page.locator('main').innerText()).includes('1.2% of all visitors'));
+  await page.goto(`${site}/admin/data?days=7`);
+  check('data: 7 days show less', !(await page.locator('main').innerText()).includes('1,480'));
 
   await page.goto(`${site}/admin`);
   await page.tap('text=Log out');
