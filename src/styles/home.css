@@ -7,17 +7,15 @@
 .big .in{justify-content:space-between;padding:30px 30px 28px;gap:14px}
 .big .win{min-height:120px}
 .big .win.pop{width:min(100%,460px)}
-.big h1{font-size:clamp(42px,4.1vw,60px);line-height:.98}
-.big h1 span{display:block}
+.big .our-line{font-size:clamp(42px,4.1vw,60px);line-height:.98}
+.big .our-line span{display:block}
 .big .say{display:grid;gap:14px;justify-items:center}
 .big .lead{max-width:36ch;line-height:1.4;text-wrap:balance}
-.opening{display:grid;gap:14px;justify-items:center}
 .scroller{display:contents}
 .under{padding-top:18px;padding-bottom:44px}
 .under p{font-weight:650}
 .under .note{margin-top:4px;font-weight:500}
 /* With 1, 2 or 3 businesses the blank label fills the space that is left */
-.hero[data-labels="0"] .open{grid-area:1/2/3/4}
 .hero[data-labels="1"] .scroller .lab{grid-column:2/4}
 .hero[data-labels="2"] .open{grid-column:2/4}
 
@@ -86,7 +84,7 @@
 .hero .big{grid-column:1/-1;grid-row:auto;min-height:600px}
 .hero .lab:not(.big){min-height:380px}
 .hero[data-labels] .scroller .lab{grid-area:auto}
-.hero[data-labels="0"] .open,.hero[data-labels="2"] .open{grid-column:1/-1}
+.hero[data-labels="2"] .open{grid-column:1/-1}
 .faces{grid-template-columns:1fr 1fr}
 }
 @media(max-width:760px){
@@ -99,7 +97,24 @@
 .faces .lab{flex:0 0 74%;scroll-snap-align:center}
 .sheet{grid-template-columns:1fr 1fr}
 .me .in{min-height:520px}
-.hero[data-labels="0"] .scroller .lab{flex-basis:100%}
 .ummah>.duo,.maker{grid-template-columns:minmax(0,1fr)}
 .maker .lab{min-height:480px}
+}
+
+/* ---------- The first weeks: Home speaks to founders first ---------- */
+.opening-top{padding-top:18px;padding-bottom:clamp(28px,4vw,56px)}
+.opening-top .in{padding:clamp(28px,4vw,60px) clamp(18px,4vw,56px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;text-align:left}
+.opening-top .say{display:grid;gap:20px;justify-items:start}
+.opening-top h1{font-size:clamp(46px,6vw,92px);line-height:.96;text-wrap:balance}
+.opening-top .what{text-align:left}
+.fifty div{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(12px,1.6vw,20px) 4px}
+.fifty i{position:relative;justify-self:center;width:9px;height:clamp(44px,5vw,64px);border-radius:5px 5px 0 0;background:var(--crm);border:2px solid var(--ink);border-top:13px solid var(--ink)}
+.fifty .lit{border-top-color:var(--red)}
+.fifty .lit:before{content:"";position:absolute;left:50%;top:-27px;width:14px;height:18px;margin-left:-7px;background:var(--red);clip-path:path("M7 0C12 6 14 9 13 13C12 17 9 18 7 18C5 18 2 17 1 13C0 9 4 7 7 0Z")}
+.fifty p{margin-top:18px;font-weight:700}
+.motto-line{margin-top:20px;font:400 clamp(24px,2.6vw,38px)/1.15 Rozha,serif;max-width:none}
+.look-inside{margin-bottom:18px}
+@media(max-width:860px){
+.opening-top .in{grid-template-columns:minmax(0,1fr)}
+.opening-top .btn{width:100%}
 }

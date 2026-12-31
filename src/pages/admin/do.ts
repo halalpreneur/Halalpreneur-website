@@ -4,6 +4,7 @@ import { checks } from '../../data/checks';
 import { clean, isRef } from '../../data/listing';
 import { addNote, addPhoto, approve, deleteForEver, deleteNote, firstPhoto, readBusiness, removePhoto, setFeatured, setStatus, isPhotoPlace } from '../../server/businesses';
 import { goTo, plain, stopStrangers } from '../../server/login';
+import { dropPacket, usePacket } from '../../server/more';
 import { changeRateLink } from '../../server/ratings-admin';
 import { readPhoto } from '../../server/photos';
 
@@ -56,6 +57,11 @@ export const POST: APIRoute = async ({ request }) => {
     case 'note-delete':
       await deleteNote(b, Number(form.get('id')));
       return done('note', '#notes');
+    case 'more-use':
+      return done((await usePacket(b)) ? 'more-used' : 'more-wrong', '#decide');
+    case 'more-drop':
+      await dropPacket(b);
+      return done('more-dropped');
     case 'rate-link':
       await changeRateLink(b.id);
       return done('rate-link');

@@ -7,8 +7,9 @@ import { dayText, daysAgo } from '../../../data/days';
 import { checks } from '../../../data/checks';
 import { buyingFacts, isRef, maxPhotos } from '../../../data/listing';
 import { orderButton, safeLink } from '../../../data/order';
-import { founderMessage, rateMessage, statusNames, whatsapp, type MessageKind } from '../../../data/review';
-import { nextNew, readBusiness, readNotes } from '../../../server/businesses';
+import { founderMessage, rateMessage, statusNames, titleOf, whatsapp, type MessageKind } from '../../../data/review';
+import { asForm, nextNew, readBusiness, readNotes } from '../../../server/businesses';
+import { readPacket } from '../../../server/more';
 import { rateCode } from '../../../server/ratings-admin';
 import { goTo, isMas, keepPrivate } from '../../../server/login';
 
@@ -20,13 +21,15 @@ keepPrivate(Astro.response.headers);
 
 const b = isRef(ref) ? await readBusiness(ref) : null;
 if (!b) return goTo('/admin');
-const [notes, next, code] = await Promise.all([readNotes(b.id), nextNew(ref), rateCode(b.id)]);
+const [notes, next, code, packet] = await Promise.all([readNotes(b.id), nextNew(ref), rateCode(b.id), readPacket(b.id)]);
+const old = asForm(b); // to show what is different in the packet
 
 const first = b.founder.split(' ')[0];
 const live = b.status === 'approved';
 const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
 const page = `${site}/b/${b.slug}`;
 const rateLink = code && b.stage !== 'Idea' ? `${site}/rate/${code}` : ''; // an idea has no customers yet
+const moreLink = b.more_code ? `${site}/list/more/${b.more_code}` : '';
 const order = orderButton({ orderBy: b.order_by, orderTo: b.order_to, name: b.name, stage: b.stage });
 const small = (name: string) => `/admin/photo/${name}-small`;
 const big = (name: string) => `/admin/photo/${name}-big`;
@@ -37,17 +40,19 @@ const fits: { kind: MessageKind; title: string } | undefined = {
   'needs a fix': { kind: 'fix' as const, title: 'something needs a fix' },
   rejected: { kind: 'no' as const, title: 'sorry, not this time' },
 }[b.status];
-const message = fits ? founderMessage(fits.kind, b, page, rateLink) : '';
+const message = fits ? founderMessage(fits.kind, b, page, { rate: rateLink, more: moreLink }) : '';
 
 const asked = Astro.url.searchParams.get('done') ?? '';
 const good: Record<string, string> = {
   approved: 'Approved.', checked: 'Checked again. The page shows today’s date.', fix: 'Saved as “Needs a fix”.', rejected: 'Rejected.', removed: 'Taken off the website.',
   feature: 'Featured.', unfeature: 'Not featured any more.', saved: live ? 'Saved. The public page has the new answers too.' : 'Saved.',
+  'more-used': live ? 'The new answers are on the page. Please check it again.' : 'The new answers are in the listing.', 'more-dropped': 'Deleted. The listing is as before.',
   note: 'Notes updated.', 'rate-link': 'The old rating link is dead. Now send the founder the new one.', photo: 'Photos updated.',
 };
 const bad: Record<string, string> = {
   ticks: 'Please tick all 6 points before you approve.', empty: 'Please tick or write what needs a fix.',
   'not-live': 'Only a live business can be featured.', 'not-deleted': 'Not deleted. Please tick the box first.',
+  'more-wrong': 'These answers do not fit any more. Please copy what you need with “Edit answers”, then delete them here.',
   'no-photo': 'This photo could not be saved. Is there still room?',
 };
 const decided = ['approved', 'fix', 'rejected', 'removed'].includes(asked);
@@ -128,7 +133,7 @@ const allPhotos = [
           <dd>{b.search_words || 'Nothing written. You can add words with “Edit answers”.'}</dd>
           <dt>Links</dt>
           <dd>{b.links.length ? <ul>{b.links.map((l) => <li>{safeLink(l.url) ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.name}</a> : l.name}<small>{l.url}</small></li>)}</ul> : 'No links'}</dd>
-          <dt>About</dt><dd class="lines">{b.about}</dd>
+          <dt>About</dt><dd class="lines">{b.about || 'Nothing written. The page shows the one line.'}</dd>
           {b.why && <><dt>Why {first} started</dt><dd class="lines">{b.why}</dd></>}
           {buyingFacts.map((f) => b[f.column] && <><dt>{f.title}</dt><dd>{b[f.column]}</dd></>)}
           {b.how_to_order && <><dt>Good to know</dt><dd class="lines">{b.how_to_order}</dd></>}
@@ -158,6 +163,23 @@ const allPhotos = [
     </div>
 
     <div class="side" id="decide">
+      {packet && (
+        <section class="sheet decide" id="more"><div class="in">
+          <h2>{first} sent more</h2>
+          <p class="hint">Sent {daysAgo(packet.created_at)}. It is not on the page. You decide.</p>
+          <dl class="all">
+            {Object.entries(packet.answers).map(([key, text]) => <><dt>{titleOf(key)}</dt><dd class="lines">{text || 'Take it out'}{old[key] && <small>Now: {old[key]}</small>}</dd></>)}
+          </dl>
+          {Object.keys(packet.photos).length > 0 && (
+            <ul class="shots">
+              {Object.entries(packet.photos).flatMap(([key, saved]) => [saved].flat().map((name) => <li><a href={big(name!)} target="_blank"><img src={small(name!)} alt={titleOf(key)} loading="lazy" /></a><span>{titleOf(key)}</span></li>))}
+            </ul>
+          )}
+          <Do ref_={ref} action="more-use"><button class="btn wa">Use these answers</button></Do>
+          <Do ref_={ref} action="more-drop"><button class="text">Delete them</button></Do>
+        </div></section>
+      )}
+
       {fits && (
         <section class="sheet tell"><div class="in" data-message={b.private_whatsapp}>
           <h2>Tell {first}: {fits.title}</h2>
@@ -247,6 +269,14 @@ const allPhotos = [
           </details>
         </div></section>
       )}
+
+      <section class="sheet private-part" id="links"><div class="in">
+        <h2>Links for {first}</h2>
+        {live && <><p>The founder kit: Story picture, poster with QR code, labels for parcels and a badge. It is already in the message “your page is live”.</p>
+        <p><a href={`/b/${b.slug}/kit`} target="_blank">Open the kit</a></p></>}
+        {moreLink && <><p>“Add more”: with this link {first} can send you more photos and answers. Only {first} should have it.</p>
+        <a class="btn ink" href={whatsapp(b.private_whatsapp, `Assalamu alaikum ${first}, with this link you can add more photos, prices and links to ${b.name}. It is only for you:\n${moreLink}`)} target="_blank" rel="noopener noreferrer">Send “Add more” on WhatsApp</a></>}
+      </div></section>
 
       <section class="sheet private-part" id="notes"><div class="in">
         <h2>Your notes</h2>

@@ -53,12 +53,16 @@ function store(mode: IDBTransactionMode, work: (photos: IDBObjectStore) => IDBRe
   });
 }
 
+interface SavedCopies { big: ArrayBuffer; small: ArrayBuffer }
+interface SavedShot extends SavedCopies { light: number; before?: SavedCopies }
+
 // Saved as plain bytes, because iPhones sometimes can't send a photo that comes straight from here.
 export async function saveShots(shots: Shots): Promise<boolean> {
   try {
-    const plain: Record<string, { big: ArrayBuffer; small: ArrayBuffer }[]> = {};
+    const plain: Record<string, SavedShot[]> = {};
+    const bytes = async (s: { big: Blob; small: Blob }) => ({ big: await s.big.arrayBuffer(), small: await s.small.arrayBuffer() });
     for (const [field, list] of Object.entries(shots)) {
-      plain[field] = await Promise.all(list.map(async (s: Shot) => ({ big: await s.big.arrayBuffer(), small: await s.small.arrayBuffer() })));
+      plain[field] = await Promise.all(list.map(async (s: Shot) => ({ ...(await bytes(s)), light: s.light, before: s.before && (await bytes(s.before)) })));
     }
     await store('readwrite', (photos) => photos.put(plain, 'all'));
     return true;
@@ -72,8 +76,9 @@ export async function loadShots(): Promise<Shots> {
   try {
     const plain = await store('readonly', (photos) => photos.get('all'));
     const photo = (bytes: ArrayBuffer) => new Blob([bytes], { type: 'image/jpeg' });
+    const both = (s: SavedCopies) => ({ big: photo(s.big), small: photo(s.small) });
     for (const field of Object.keys(shots) as PhotoField[]) {
-      shots[field] = (plain?.[field] ?? []).map((s: { big: ArrayBuffer; small: ArrayBuffer }) => ({ big: photo(s.big), small: photo(s.small) }));
+      shots[field] = (plain?.[field] ?? []).map((s: SavedShot) => ({ ...both(s), light: s.light ?? 255, before: s.before && both(s.before) }));
     }
   } catch {
     // This browser has no such memory. The founder adds the photos again.

@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import { rolldown } from 'rolldown'; // comes with Astro
-import { introRequests, liveBusinesses, ratings, reports, visitors, waitingFounders, waitingRatings } from '../test-data/made-up.mjs';
+import { founderAddedMore, introRequests, liveBusinesses, shopTips, ratings, reports, visitors, waitingFounders, waitingRatings } from '../test-data/made-up.mjs';
 
 export const adminKey = () => readFileSync('.dev.vars', 'utf8').match(/^ADMIN_KEY=(.*)$/m)[1].trim();
 
@@ -76,13 +76,13 @@ export const photoFile = (name) => ['test-data/photos/', 'public/photos/'].map((
 
 export function removeMadeUp() {
   for (const { id } of sql(`SELECT id FROM businesses WHERE ${isMadeUp}`)) {
-    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests', 'word_links', 'ratings', 'rate_links']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
+    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests', 'word_links', 'ratings', 'rate_links', 'additions']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
     sql('DELETE FROM businesses WHERE id = ?', id);
   }
   sql("DELETE FROM intro_requests WHERE email LIKE '%@example.com'"); // example.com belongs to nobody, so these are made up too
   sql("DELETE FROM contacts WHERE email LIKE '%@example.com' OR whatsapp LIKE '+447700900%'");
   if (!sql('SELECT 1 FROM contacts LIMIT 1').length) sql("DELETE FROM sqlite_sequence WHERE name = 'contacts'"); // the next member is no. 1 again
-  for (const table of ['events', 'interests', 'needs', 'word_links']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
+  for (const table of ['tip_tickets', 'shop_tips', 'events', 'interests', 'needs', 'word_links']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
 }
 
 /** Sends one made-up business through the real founder form, with its photos. Gives back its number. */
@@ -92,11 +92,13 @@ async function sendOne(site, { photos, face, productPhotos = {}, day, supports, 
   const add = (field, name) => {
     for (const size of ['big', 'small']) form.set(`${field}-${size}`, new Blob([readFileSync(photoFile(name))]), name);
   };
-  photos.forEach((name, n) => add(`photo${n + 1}`, name));
+  // The form needs one photo now. But older businesses have none, so we take it out again below
+  (photos.length ? photos : ['sample-soap.jpg']).forEach((name, n) => add(`photo${n + 1}`, name));
   if (face) add('founderPhoto', face);
   for (const [n, name] of Object.entries(productPhotos)) add(`productPhoto${n}`, name);
   const answer = await fetch(site + '/api/list', { method: 'POST', body: form, headers: { origin: site, 'cf-connecting-ip': `made-up-${Math.random()}` } }).then((r) => r.json());
   if (!answer.ref) throw new Error(`${answers.name}: ${JSON.stringify(answer)}`);
+  if (!photos.length) sql("UPDATE businesses SET photos = '[]' WHERE ref = ?", answer.ref);
   return answer.ref;
 }
 export const approve = (site, cookie, ref) => send(site, '/admin/do', { ref, ...allTicks, action: 'approve' }, cookie);
@@ -148,6 +150,24 @@ export async function loadWaitingOnes(site, cookie) {
   }
   await send(site, '/admin/do', { ref: refs[0], action: 'note', note: 'I ordered one box to test. It came on time.' }, cookie);
   return refs;
+}
+
+/** Shops that made-up people told us about. The last one is already on the website, through its Instagram page. */
+export async function loadTips(site) {
+  for (const { shop, city, instagram, people = 1, status = 'new', of = '' } of shopTips) {
+    for (let i = 0; i < people; i++) await sendJson(site, '/api/suggest', { shop, city, instagram, ticket: crypto.randomUUID(), seconds: 20 });
+    sql('UPDATE shop_tips SET status = ?, business_id = (SELECT id FROM businesses WHERE name = ?) WHERE instagram = ?', status, of, instagram);
+  }
+}
+
+/** One founder used the link "Add more". It waits in admin. */
+export async function loadMore(site, ref) {
+  const [{ more_code: code }] = sql('SELECT more_code FROM businesses WHERE ref = ?', ref);
+  const form = new FormData();
+  form.set('answers', JSON.stringify({ ...founderAddedMore.answers, code, seconds: 60 }));
+  for (const size of ['big', 'small']) form.set(`photo1-${size}`, new Blob([readFileSync(photoFile(founderAddedMore.photo))]), 'photo.jpg');
+  const answer = await fetch(site + '/api/more', { method: 'POST', body: form, headers: { origin: site, 'cf-connecting-ip': `made-up-${Math.random()}` } }).then((r) => r.json());
+  if (!answer.ok) throw new Error(`Add more: ${JSON.stringify(answer)}`);
 }
 
 /** A report and an investor request, sent through the real forms. */

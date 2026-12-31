@@ -25,6 +25,7 @@ export interface Business {
   supports: number; // how many browsers tapped "I support this"
   rated: Rated; // only ratings that MAS approved
   liveSince: string; // the day it came to the website, like 2026-12-24
+  placeNo: number; // 1 = the first business that went live. Up to 50 it is "One of the first 50"
   priceFrom: number; // the lowest price in rupees. 0 = no price in rupees
   products: Product[];
   searchWords: string; // the words customers use to find it. The founder wrote them

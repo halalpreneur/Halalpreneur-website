@@ -17,11 +17,12 @@ const asText = (path) =>
 
 const fonts = new Set();
 const styles = []; // many pages share the same styles, so we keep each one once
-const keepOnce = (css) => (styles.includes(css) ? styles.indexOf(css) : styles.push(css) - 1);
+const codes = []; // and the same scripts
+const keepOnce = (text, list = styles) => (list.includes(text) ? list.indexOf(text) : list.push(text) - 1);
 
 // In the preview an address like /explore?q=cake can't be in the address bar, so the page asks the preview instead.
 const usePreviewAddress = (code) =>
-  code.replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState').replaceAll('location.assign', 'preview.go')
+  code.replaceAll('location.host}', '"example.com"}').replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState').replaceAll('location.assign', 'preview.go')
     .replaceAll('localStorage', 'preview.memory').replaceAll('navigator.share', 'preview.share').replaceAll('navigator.canShare', 'preview.canShare');
 
 async function joinScript(path) {
@@ -49,7 +50,7 @@ async function pack(all) {
     for (const [, attrs, code] of html.matchAll(/<script type="module"([^>]*)>([\s\S]*?)<\/script>/g)) {
       const src = attrs.match(/src="([^"]+)"/);
       if (!src && /\bfrom\s*["']\.|\bimport\s*["'(]/.test(code)) throw new Error(`${address}: this script can't be packed yet`);
-      scripts.push(usePreviewAddress(src ? await joinScript(src[1]) : code));
+      scripts.push(keepOnce(usePreviewAddress(src ? await joinScript(src[1]) : code), codes));
     }
 
     // 3. The page itself
@@ -78,7 +79,7 @@ const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
 const result = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Halalpreneur preview</title>
-<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can say what you need and your city in one search bar, with spelling mistakes or in Hinglish, and see why each business is shown. You can open every business page, tap I support this, and switch between 0, 1, 5 and 11 businesses at the top, or see the kind message when the database is away. Each business page shows what was checked and when, has an Order this button for every product, and photos that open big with swipe and zoom. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. You can sort by highest rated, newest or lowest price, read ratings, tap order, tap Next day and rate the business with stars. You can tap what you are looking for, get a numbered member card in the size of an Instagram Story and save it. The Admin button opens the private admin page with a login, a list of new businesses, a checklist, and a data page with what people want. All businesses are made up and the forms only pretend to send.">
+<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can say what you need and your city in one search bar, with spelling mistakes or in Hinglish, and see why each business is shown. You can open every business page, tap I support this, and switch between 0, 1, 5 and 11 businesses at the top, or see the kind message when the database is away. Each business page shows what was checked and when, has an Order this button for every product, and photos that open big with swipe and zoom. You can fill the short founder form in about 2 minutes with one photo and make a dark photo brighter, see the page grow while you type, and see the notification email. You can sort by highest rated, newest or lowest price, read ratings, tap order, tap Next day and rate the business with stars. You can tap what you are looking for, get a numbered member card in the size of an Instagram Story and save it. With fewer than 10 businesses Home speaks to founders first, with 50 matches. Every business has a founder kit with a Story picture, a QR poster, parcel labels and a badge. Anyone can suggest a good shop. The Admin button opens the private admin page with a login, a list of new businesses, a checklist, and a data page with what people want. All businesses are made up and the forms only pretend to send.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${[...fonts].join('\n')}</style><style id="page-css"></style>
 <style>#switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 16px;background:#4A0D1A;color:#FFF3DC;font:600 14px/1.3 Anek,sans-serif}
@@ -89,9 +90,9 @@ const result = `<!DOCTYPE html>
 <body><div id="switch" role="group" aria-label="Only in this preview: how many businesses"><span>Businesses to show:</span>
 <button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><p id="say" role="status" hidden></p></div>
 <div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p style="white-space:pre-line"></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
-<script type="application/json" id="data">${json({ sets, admin, styles, photos, contactsFile })}</script>
+<script type="application/json" id="data">${json({ sets, admin, styles, codes, photos, contactsFile })}</script>
 <script>{
-  const { sets, admin, styles, photos, contactsFile } = JSON.parse(document.getElementById('data').textContent);
+  const { sets, admin, styles, codes, photos, contactsFile } = JSON.parse(document.getElementById('data').textContent);
   const nameOf = (address) => address.slice(1).replaceAll('/', '-') || 'home';
   const holder = document.getElementById('page');
   let set = 'all';
@@ -130,18 +131,20 @@ const result = `<!DOCTYPE html>
       const note = document.querySelector('[data-support="' + slug + '"] .note').textContent;
       return Response.json({ count: Number(note.replace(/[^0-9]/g, '')) + 1 });
     }
-    if (url === '/api/count' || url === '/api/interest' || url === '/api/order' || url === '/api/need') return Response.json({ ok: true });
+    if (url === '/api/count' || url === '/api/interest' || url === '/api/order' || url === '/api/need' || url === '/api/suggest') return Response.json({ ok: true });
     if (url === '/api/member') {
       const { name, city } = JSON.parse(options.body);
       await new Promise((done) => setTimeout(done, 600));
       return Response.json({ number: 27, name: name.trim(), city: city.trim() });
     }
+    if (url === '/api/tip-news') return Response.json({ live: [] });
+    if (url === '/api/more') { await new Promise((done) => setTimeout(done, 900)); return Response.json({ ok: true, photosMissing: 0 }); }
     if (url === '/api/rate' || url === '/api/report' || url === '/api/intro') return Response.json({ ok: true });
     if (url !== '/api/list') return realFetch(url, options);
     if (options?.method !== 'POST') return Response.json({ turnstile: '' });
     await new Promise((done) => setTimeout(done, 900));
     const letters = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-    return Response.json({ ref: 'HP-' + Array.from({ length: 6 }, () => letters[Math.floor(Math.random() * letters.length)]).join(''), photosMissing: 0 });
+    return Response.json({ ref: 'HP-' + Array.from({ length: 6 }, () => letters[Math.floor(Math.random() * letters.length)]).join(''), more: 'e'.repeat(24), photosMissing: 0 });
   };
 
   // ---------- Admin: only pretends. The pages are real, but nothing is checked or saved here. ----------
@@ -197,7 +200,7 @@ const result = `<!DOCTYPE html>
     for (const code of page.scripts) {
       const script = document.createElement('script');
       // "use strict" = the same rules as on the real website. Without it, two scripts can overwrite each other's names.
-      script.textContent = '{(() => {"use strict";' + code + '\\n})()}'; // runs at once, before a fast tap on Back
+      script.textContent = '{(() => {"use strict";' + codes[code] + '\\n})()}'; // runs at once, before a fast tap on Back
       holder.append(script);
     }
     if (isAdmin && find) for (const item of holder.querySelectorAll('.inbox li')) item.hidden = !item.textContent.toLowerCase().includes(find.toLowerCase());
@@ -206,6 +209,7 @@ const result = `<!DOCTYPE html>
   }
   function go(url) {
     let [address, search] = url.split('#')[0].split('?');
+    if (address.startsWith('/list/more/')) address = '/list/more/example'; // one page is enough for the preview
     if (address === '/admin' || address === '/admin/data') address = adminAddress(address, search);
     preview.search = search ? '?' + search : '';
     if (location.hash.slice(1) === nameOf(address)) show(address);
@@ -229,6 +233,7 @@ const result = `<!DOCTYPE html>
       preview.memory.removeItem('member');
       preview.memory.removeItem('visit');
       preview.memory.removeItem('orders');
+      preview.memory.removeItem('tips');
       return go('/');
     }
     if (button?.hasAttribute('data-next-day')) { // pretends that one day went by since you tapped an order button
@@ -245,7 +250,7 @@ const result = `<!DOCTYPE html>
     const card = event.target.closest('a[data-save-card]');
     if (card) { event.preventDefault(); 
       const letters = atob(card.href.split(',')[1]); // the picture is written as text in the link
-      return void save(card.download, new Blob([Uint8Array.from(letters, (l) => l.charCodeAt(0))], { type: 'image/png' }));
+      return void save(card.download, new Blob([Uint8Array.from(letters, (l) => l.charCodeAt(0))], { type: card.href.slice(5).split(';')[0] }));
     }
     const photo = event.target.closest('a[href^="data:image"]');
     if (photo && !event.defaultPrevented) { event.preventDefault(); box.firstElementChild.src = photo.href; return box.showModal(); }

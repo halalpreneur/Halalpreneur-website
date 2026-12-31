@@ -25,7 +25,7 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **The 4 reminders:** they are exactly the texts from your brief. If you can, let a scholar look at them once
 
 - [ ] **"Then I message you on WhatsApp":** the thank-you page promises this to every founder. Is that right?
-- [ ] **The founder form:** read all 9 steps once in the preview. Is a question missing or not clear? The list "What are you looking for?" (Customers, Advice, A co-founder...) and the income steps are my choice
+- [ ] **The founder form:** fill the 4 short steps once in the preview. Is a question missing or not clear? The list "What are you looking for?" (Customers, Advice, A co-founder...) and the income steps are my choice
 
 - [ ] **The 3 WhatsApp messages to founders** (live, needs a fix, sorry): open Admin in the preview and read them. Are these your words? They end with "May Allah put barakah in your work" when you say no. Tell me what to change
 - [ ] **The 6 points before Approve:** you must tick all 6. Is that good, or too strict?
@@ -55,7 +55,17 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **New lines in Terms ("What Checked by Halalpreneur means") and Privacy** (emails, city in the message): please read them once
 - [ ] **The new rules for ratings** in Terms and Privacy: please read them once
 
+- [ ] **⚠️ Your web address before posters:** the QR code on posters and parcel labels holds the web address. If the address changes later, printed codes stop working. So decide it first (a free `workers.dev` address, or your own domain, which costs money) and only then tell founders to print
+- [ ] **"Be one of the first 50":** Home, the business page and the Story picture say this. The first 50 you approve carry it for ever. Is that promise right for you? Another number? It is in `src/data/opening.ts`
+- [ ] **The invitation to a shop owner:** read it in Admin → Shops in the preview. Are these your words? You can also change it each time before you copy it
+- [ ] **Admin → Shops once or twice a week:** look at the Instagram page, copy the message, open the chat, send it, tap "I sent it". Do not send many at once, because Instagram can block that
+- [ ] **When a founder sends more answers,** the business shows "sent more" in admin. Look, then tap "Use these answers". Changed photos and prices leave the box "Checked by Halalpreneur" until you check again
+- [ ] **"I take nothing":** the invitation tells owners the page is free and you take nothing from orders. Is that always right?
+- [ ] **New lines in Privacy and Terms** (shop tips, "Add more", founder kit): please read them once
+
 ## 📸 Photos
+
+- [ ] **The good and bad photo example** in the form shows soap from the design. Later you can use two photos of a real product
 
 - [ ] For founders and For investors use photos from the design. Later, photos of real founders (with their permission) will feel more like yours
 
@@ -77,6 +87,7 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 - [ ] Try "Add to my phone" on Home, once on an iPhone and once on an Android phone. I could only test it on a computer
 - [ ] The setting `SITE_URL` must be there, or the daily email has no button to open admin
 - [ ] Send yourself one report from a business page. Does the email come? Next morning after 9: does the daily email come? Look in Spam too
+- [ ] Open a founder kit, save the poster and scan the code with a second phone. Print one page to see if it is sharp
 - [ ] Send one founder form yourself, approve it, and look at it. Then delete it
 - [ ] When you remove a business, WhatsApp can still show its old picture in old chats. We can't change that
 
@@ -87,4 +98,5 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 - [x] The website reads from the database, support, report and investor request work (step 5, by Claude)
 - [x] "What are you looking for?", the invite, the member card and the Data page (step 6, by Claude)
 - [x] The box "Checked by Halalpreneur", "Order this", product photos, big photos and the new emails (step 10, by Claude)
+- [x] The 2-minute form, photo help, founder kit, "I know a good shop" and Home for founders (step 11, by Claude)
 - [x] Link previews, "Add to my phone", list of pages for Google, safety check and live build (step 7, by Claude)

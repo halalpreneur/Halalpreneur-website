@@ -1,7 +1,6 @@
 ---
 // "Tell us what you need": one tap, no name and no contact. It stands after every search,
 // and comes first when nothing fits. So there is never a dead end.
-import ShareButton from './ShareButton.astro';
 import '../styles/search.css';
 ---
 
@@ -15,7 +14,7 @@ import '../styles/search.css';
     </div>
     <p role="status" tabindex="-1"></p>
     <div class="row" data-after hidden>
-      <ShareButton class="btn line" path="/list" text="Assalamu alaikum, you can list your business free on Halalpreneur:">I know a founder for this</ShareButton>
+      <a class="btn line" href="/suggest">I know a shop for this</a>
     </div>
   </div>
 </form>

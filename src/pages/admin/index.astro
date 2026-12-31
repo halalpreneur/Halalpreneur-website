@@ -5,6 +5,8 @@ import { statusNames } from '../../data/review';
 import { countByStatus, listBusinesses } from '../../server/businesses';
 import { isMas, keepPrivate, placeInAdmin } from '../../server/login';
 import { countNewMessages } from '../../server/messages';
+import { listPackets } from '../../server/more';
+import { countNewTips } from '../../server/tips';
 import { countWaitingRatings } from '../../server/ratings-admin';
 import { daysAgo } from '../../data/days';
 
@@ -29,7 +31,7 @@ const status = tab in statusNames ? tab : '';
 const search = (asked.get('q') ?? '').trim().slice(0, 60);
 const page = Math.min(Math.max(Number.parseInt(asked.get('page') ?? '0') || 0, 0), 1000);
 const counts = mas ? await countByStatus() : {};
-const [newMessages, newRatings] = mas ? await Promise.all([countNewMessages(), countWaitingRatings()]) : [0, 0];
+const [newMessages, newRatings, newTips, packets] = mas ? await Promise.all([countNewMessages(), countWaitingRatings(), countNewTips(), listPackets()]) : [0, 0, 0, []];
 const { rows, more } = mas ? await listBusinesses(search ? '' : status, search, page) : { rows: [], more: false };
 const all = Object.values(counts).reduce((sum, n) => sum + n, 0);
 const tabs = [...Object.entries(statusNames).map(([key, name]) => ({ key, name, n: counts[key] ?? 0 })), { key: 'all', name: 'All', n: all }];
@@ -62,6 +64,9 @@ const newOnes = counts.new ?? 0;
 
     {newMessages > 0 && <p class="done"><a href="/admin/messages">{newMessages === 1 ? '1 new message' : `${newMessages} new messages`} from visitors</a></p>}
     {newRatings > 0 && <p class="done"><a href="/admin/ratings">{newRatings === 1 ? '1 new rating' : `${newRatings} new ratings`} to check</a></p>}
+
+    {newTips! > 0 && <p class="done"><a href="/admin/shops">{newTips === 1 ? '1 good shop' : `${newTips} good shops`} to invite</a></p>}
+    {packets.map((p) => <p class="done"><a href={`/admin/${p.ref}#more`}>{p.name} sent more answers</a></p>)}
 
     <nav class="tabs" aria-label="Which businesses">
       {tabs.map((t) => <a class="chip" href={`/admin?show=${encodeURIComponent(t.key)}`} aria-current={t.key === here ? 'page' : undefined}>{t.name} {t.n}</a>)}

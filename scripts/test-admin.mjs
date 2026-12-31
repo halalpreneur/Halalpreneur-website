@@ -2,7 +2,7 @@
 // Run it with: npm run test:admin   (after npm run setup). It uses only made-up founders.
 import { createHmac } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { adminKey, allTicks, browserTool, load, loadMessages, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sql, startSite } from './local-site.mjs';
+import { adminKey, allTicks, browserTool, load, loadMessages, loadMore, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sql, startSite } from './local-site.mjs';
 
 let bad = 0;
 const check = (name, ok, more = '') => {
@@ -35,9 +35,11 @@ const cookie = await logIn(site);
 removeMadeUp();
 const refs = await loadWaitingOnes(site, cookie);
 await loadMessages(site);
+await loadTips(site);
+await loadMore(site, refs[4]);
 loadVisitors();
 const [newOne, , scam, , liveOne] = refs;
-const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id'), sql('SELECT * FROM reports ORDER BY id'), sql('SELECT * FROM intro_requests ORDER BY id'), sql('SELECT * FROM contacts ORDER BY member_no'), sql('SELECT * FROM word_links'), sql('SELECT * FROM ratings ORDER BY id'), sql('SELECT * FROM rate_links')]);
+const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id'), sql('SELECT * FROM reports ORDER BY id'), sql('SELECT * FROM intro_requests ORDER BY id'), sql('SELECT * FROM contacts ORDER BY member_no'), sql('SELECT * FROM word_links'), sql('SELECT * FROM ratings ORDER BY id'), sql('SELECT * FROM rate_links'), sql('SELECT * FROM shop_tips'), sql('SELECT * FROM additions')]);
 const row = (ref) => sql('SELECT * FROM businesses WHERE ref = ?', ref)[0];
 const liveRow = (ref) => sql('SELECT l.* FROM live_businesses l JOIN businesses b ON b.id = l.business_id WHERE b.ref = ?', ref)[0];
 
@@ -63,11 +65,12 @@ const falseLogins = {
   'an old login with a new date': `${cookieName}=${tomorrow}.${signed(Date.now() - day, key).split('.')[1]}`,
   'the key itself as cookie': `${cookieName}=${key}`,
 };
-const secrets = ['Rukhsar', 'Bilal', '900101', '900105', 'rukhsar@example.com', '₹50,000', 'one box to test', 'Double Money', 'haroon@example.com', 'did not answer for one week', '900501', 'fatima@example.com', 'Maryam Siddiqui', 'halal gym', 'Best best best shop'];
-const actions = ['approve', 'fix', 'reject', 'remove', 'feature', 'unfeature', 'delete', 'note', 'note-delete', 'photo-remove', 'photo-first', 'photo-add', 'rate-link'];
+const secrets = ['Rukhsar', 'Bilal', '900101', '900105', 'rukhsar@example.com', '₹50,000', 'one box to test', 'Double Money', 'haroon@example.com', 'did not answer for one week', '900501', 'fatima@example.com', 'Maryam Siddiqui', 'halal gym', 'Best best best shop', 'Example Attar', 'Three generations of wood work'];
+const actions = ['approve', 'fix', 'reject', 'remove', 'feature', 'unfeature', 'delete', 'note', 'note-delete', 'photo-remove', 'photo-first', 'photo-add', 'rate-link', 'more-use', 'more-drop'];
 const visit = (method, path, login) =>
   fetch(site + path, { method: method === 'POST' ? 'GET' : method, redirect: 'manual', headers: { cookie: login, origin: site, 'sec-fetch-mode': 'navigate' } });
 const ratingId = sql("SELECT id FROM ratings WHERE status = 'waiting' LIMIT 1")[0].id;
+const tipId = sql('SELECT id FROM shop_tips LIMIT 1')[0].id;
 const before = everything();
 for (const [who, value] of Object.entries(falseLogins)) {
   const problems = [];
@@ -89,11 +92,12 @@ for (const [who, value] of Object.entries(falseLogins)) {
   await Promise.all([
     ...addresses.flatMap((path) => ['GET', 'HEAD', 'PUT', 'DELETE'].map(async (method) =>
       look(method, path, await visit(method, path, value)))),
-    ...actions.map(async (action) => look('POST', action, await send(site, '/admin/do', { ref: action === 'feature' ? liveOne : newOne, action, sure: 'yes', words: 'x', note: 'x', id: '1', photo: photo.slice(0, -4), 'fix-links': 'yes', ...allTicks }, value))),
+    ...actions.map(async (action) => look('POST', action, await send(site, '/admin/do', { ref: action === 'feature' || action.startsWith('more') ? liveOne : newOne, action, sure: 'yes', words: 'x', note: 'x', id: '1', photo: photo.slice(0, -4), 'fix-links': 'yes', ...allTicks }, value))),
     send(site, '/admin/data/do', { action: 'delete', number: '1' }, value).then((r) => look('POST', 'delete a contact', r)),
     send(site, '/admin/data/do', { action: 'connect', words: 'x', to: 'category:Travel' }, value).then((r) => look('POST', 'connect words', r)),
     send(site, `/admin/${newOne}/edit`, { name: 'Hacked' }, value).then((r) => look('POST', 'edit', r)),
     ...['show', 'stars', 'hide'].map(async (action) => look('POST', `rating ${action}`, await send(site, '/admin/ratings/do', { action, id: String(ratingId) }, value))),
+    ...['invited', 'no', 'delete'].map(async (action) => look('POST', `shops ${action}`, await send(site, '/admin/shops/do', { action, id: String(tipId) }, value))),
     ...['report', 'intro'].flatMap((type) => ['done', 'delete'].map(async (action) => look('POST', `messages ${action}`, await send(site, '/admin/messages/do', { type, action, id: String(messageId(type)) }, value)))),
   ]);
   check(`${who}: sees nothing, changes nothing`, !problems.length && everything() === before, problems);
@@ -112,6 +116,7 @@ for (const [name, origin] of [['bad website', 'https://bad.example'], ['no addre
     send(site, '/admin/login', { key }, '', { origin }),
     send(site, '/admin/messages/do', { type: 'report', action: 'delete', id: String(messageId('report')) }, cookie, { origin }),
     send(site, '/admin/ratings/do', { action: 'show', id: String(ratingId) }, cookie, { origin }),
+    send(site, '/admin/shops/do', { action: 'delete', id: String(tipId) }, cookie, { origin }),
   ]);
   check(`${name}: stopped`, tries.every((r) => r.status === 403) && everything() === before, tries.map((r) => r.status));
 }

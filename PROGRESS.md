@@ -23,6 +23,8 @@
 
 - Step 10: trust and easy orders. The box "Checked by Halalpreneur" shows the date and what MAS really ticked, and the same words are used everywhere. Every product can have a photo and has "Order this" with a ready message (product, price, city). Buying facts are short points. Photos open big with swipe and zoom. MAS gets an email at once for a report and an investor request, and one short email a day when something waits. The rating gap is fixed, and the city box works for screen readers.
 
+- Step 11: easy to get many good shops. The founder form has 4 short steps (about 2 minutes, one photo is needed), and everything else can come later with the founder's own link "Add more". Photo examples and "Make it brighter". A founder kit for every live business (`/b/<name>/kit`): Story picture, QR poster, parcel labels, badge. "I know a good shop" (`/suggest`) with Admin → Shops and a ready invitation. With fewer than 10 live businesses Home speaks to founders first. `npm run test:shops` and `npm run test:form` prove it.
+
 ## ➡️ Next
 
 - Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
@@ -71,7 +73,7 @@ The database tables make themselves at the first visit.
 | `migrations` | The database tables. Never change an old file, add a new one |
 | `src/art` | The drawings (cake, pot, scissors...) |
 | `public` | Photos, fonts and app icons, sent to the visitor as they are |
-| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` `test-people.mjs`, `test-search.mjs`, `test-ratings.mjs` and `test-live.mjs` test everything, `test-all.mjs` runs them all. `make-icons.mjs` draws the app icons and the link preview picture. `samples.mjs` loads or removes the made-up businesses |
+| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` `test-people.mjs`, `test-shops.mjs`, `test-search.mjs`, `test-ratings.mjs` and `test-live.mjs` test everything, `test-all.mjs` runs them all. `make-icons.mjs` draws the app icons and the link preview picture. `samples.mjs` loads or removes the made-up businesses |
 | `test-data` | The made-up businesses, their photos, and the made-up numbers for the Data page (`visitors` in `made-up.mjs`). The website itself never uses this folder |
 | `design`, `my-content` | The finished design and MAS's own words. Not part of the website |
 
@@ -79,9 +81,14 @@ The database tables make themselves at the first visit.
 
 - Start again with one command: `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
 - **Made-up businesses:** `npm run samples` loads them, `npm run samples:remove` takes them out. They go in through the real form and the real Approve button. The tests and the preview remove them at the end, so load them again after.
-- **Tests: `npm test`** runs all of them in under a minute, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:website`, `test:form`, `test:admin`, `test:people`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
+- **Tests: `npm test`** runs all of them in about 2 minutes, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:website`, `test:form`, `test:admin`, `test:people`, `test:shops`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
 - Update the preview: publish `preview/halalpreneur.html` as `index.html` to artifact slug `11391460-da0a-464f-9a33-85ad0c3c0771`.
 - The preview may offer files (capability `downloads`), so the card and the contacts CSV can really be saved there. "New visitor" in the bar forgets the member card, so the invite comes again.
+- **Home before 10 businesses:** the numbers 10 and 50 are in `src/data/opening.ts`. `place_no` = the place of a business in the row, given at the first Approve and never changed. "One of the first 50" is read from it.
+- **Form steps:** `steps` in `src/data/listing.ts`: 4 quick ones (`lastStep`), then the ones with `more`, which are drawn by `Extras.astro` in the form and on `/list/more/<code>`. Parts for both are in `src/scripts/form-parts.ts`.
+- **"Add more":** `more_code` in `businesses` is secret, like the rating link. Rules in `src/server/more.ts` (private). Only the keys in `moreKeys` can be changed, everything waits in `additions`, and only "Use these answers" in admin writes it.
+- **Founder kit:** drawn by the phone in `src/scripts/draw-kit.ts`, from the public page only. Same tools as the member card (`draw-card.ts`). The QR code holds the web address with `?from=qr`, so we count scans.
+- **"I know a good shop":** `src/data/tips.ts` (rules and the invitation text), `src/server/tips.ts`. `/list/form?invite=<code>` fills name, city and Instagram. The helper's phone keeps random tickets (`localStorage` "tips") and asks `/api/tip-news` if a shop is live.
 - **Search:** all thinking is in `src/data/search.ts` (`makeSearch` → near, reach, close, rest), and it runs on the phone. Words are in `src/data/words.ts`: to teach it a new word, add it there and add a line in `scripts/test-search.mjs`. Try one search: `npm run test:search -- "byriani" Indore`. Cities are in `src/data/india.ts`.
 - `src/scripts/search-bar.ts` makes the bar work on both pages, `city-box.ts` the city list. The chosen city stays in the phone (`localStorage` "city") and is not sent as "remembered".
 - A search counts as "found nothing" also when there were only close matches. So admin sees what is really missing.

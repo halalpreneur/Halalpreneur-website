@@ -1,17 +1,18 @@
 ---
-// A place to add photos. The script in src/scripts/founder-form.ts shows the chosen ones.
+// A place to add photos. The script in src/scripts/form-parts.ts shows the chosen ones.
 interface Props {
   name: 'founderPhoto' | 'logo' | 'photos' | `productPhoto${number}`;
   title: string;
   hint: string;
   button: string;
   max?: number;
+  must?: boolean;
 }
-const { name, title, hint, button, max = 1 } = Astro.props;
+const { name, title, hint, button, max = 1, must } = Astro.props;
 ---
 
 <div class="q" data-q={name} data-picker={name} data-max={max}>
-  <p class="title" id={`${name}-title`}>{title}</p>
+  <p class="title" id={`${name}-title`}>{title}{must && <span class="star" aria-hidden="true"> *</span>}</p>
   <p class="hint" id={`${name}-hint`}>{hint}</p>
   <ul class="shots" aria-labelledby={`${name}-title`}></ul>
   <!-- No "name" on this box: the big original photo is never sent, only the small copies. -->

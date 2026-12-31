@@ -1,0 +1,30 @@
+---
+// The first weeks: with fewer than 10 live businesses Home speaks to founders first ( src/data/opening.ts ).
+// Every lit match is one business that is really live. We never write a number that is not true.
+import { firstPlaces } from '../../data/opening';
+
+interface Props { live: number }
+const { live } = Astro.props;
+const lit = Math.min(live, firstPlaces);
+---
+
+<section class="wrap opening-top" aria-label="Welcome">
+  <div class="lab mus deal">
+    <div class="in">
+      <div class="say">
+        <h1>Be one of the first {firstPlaces}</h1>
+        <p class="lead"><b>Assalamu alaikum, founder.</b> Halalpreneur opens soon: the home of Muslim businesses, where people find you in their city and order from you directly.</p>
+        <div class="row">
+          <a class="btn ink" href="/list/form">List your business, free</a>
+          <a class="btn line" href="/suggest">I know a good shop</a>
+        </div>
+        <p class="what">About 2 minutes on your phone. The first {firstPlaces} businesses carry this mark on their page.</p>
+      </div>
+      <div class="fifty">
+        <div aria-hidden="true">{Array.from({ length: firstPlaces }, (_, i) => <i class:list={[i < lit && 'lit']} />)}</div>
+        <p>{lit === 0 ? 'No match is lit yet. Yours can be the first.' : `${lit} of ${firstPlaces} ${lit === 1 ? 'match is' : 'matches are'} lit. Each one is a business that is live.`}</p>
+      </div>
+    </div>
+  </div>
+  {live === 0 && <p class="motto-line">Buy from the ummah. Build the ummah.</p>}
+</section>

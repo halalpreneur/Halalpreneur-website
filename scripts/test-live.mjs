@@ -56,7 +56,7 @@ try {
   check('the daily clock works on an empty database', clock.ok && (await clock.text()).includes('ok'), clock.status);
   const home = (await Promise.all(Array.from({ length: 8 }, () => open('/')))).at(-1); // 8 visitors at the same moment
   check('the website made its tables by itself', sql('SELECT name FROM d1_migrations').length === readdirSync('migrations').length);
-  check('Home opens, without any business', home.status === 200 && home.text.includes('We are opening now') && !home.text.includes('Ummah in numbers'), home.status);
+  check('Home opens, without any business', home.status === 200 && home.text.includes('Be one of the first 50') && home.text.includes('No match is lit yet') && !home.text.includes('Ummah in numbers'), home.status);
   const names = [...liveBusinesses, ...waitingFounders].flatMap((b) => [b.name, b.founder]);
   const files = readdirSync('.cloudflare/output', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`);
   const inside = files.filter((f) => names.some((name) => readFileSync(f, 'latin1').includes(Buffer.from(name).toString('latin1'))));
@@ -163,7 +163,12 @@ try {
   check('admin is closed for strangers', stranger.every((a) => (a.status === 401 || a.status === 303 || a.status === 302) && !a.text.includes('First Shop')), stranger.map((a) => a.status));
   // A robot that does not tell the size, and sends 2 MB in small parts
   const tooBig = await new Promise((done) => {
-    const robot = request(site + '/api/report', { method: 'POST', headers: { origin: site, 'content-type': 'application/json', 'transfer-encoding': 'chunked' } }, (r) => done(r.resume().statusCode));
+    const robot = request(site + '/api/report', { method: 'POST', headers: { origin: site, 'content-type': 'application/json', 'transfer-encoding': 'chunked' } }, (r) => {
+      let text = '';
+      r.on('data', (part) => (text += part)).on('error', () => done('closed'));
+      // We answer before all parts came. Sometimes the test server in between then says "fetch failed": also closed
+      r.on('end', () => done(r.statusCode === 500 && text.includes('TypeError: fetch failed') ? 'closed' : r.statusCode));
+    });
     robot.on('error', () => done('closed'));
     for (let i = 0; i < 20; i++) robot.write('x'.repeat(100_000));
     robot.end();

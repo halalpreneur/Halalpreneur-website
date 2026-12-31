@@ -1,0 +1,24 @@
+/* The founder kit ( /b/…/kit ) and the page "I know a good shop" */
+.kit-top{display:grid;gap:20px;justify-items:start;padding-bottom:clamp(32px,4vw,56px)}
+.kit-one{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.kit-picture{width:100%;border-radius:8px;overflow:hidden;background:var(--ink)}
+[data-picture=badge] .kit-picture{background:none;border-radius:0}
+.kit-picture img{display:block;width:100%;height:100%}
+.how{margin:0;padding-left:1.3em;display:grid;gap:8px;line-height:1.4}
+.kit-note{padding-block:20px 40px}
+
+@media(max-width:760px){
+.kit-one{grid-template-columns:minmax(0,1fr)}
+.kit-picture{max-width:320px;margin-inline:auto}
+.kit-one .btn{width:100%}
+}
+.kit-picture+.stack h2{outline:0}
+.suggest{display:grid;gap:28px}
+.suggest .sheet{max-width:620px;width:100%}
+.suggest [data-q=city]{position:relative}
+.suggest .cities{left:0;right:0;top:calc(100% + 4px)}
+.tip-news{display:grid;gap:12px}
+.tip-news .offer{color:inherit;text-decoration:none}
+.my-matches{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px}
+.my-matches i{width:10px;height:52px;border-radius:5px 5px 0 0;border-top:16px solid var(--mus);background:var(--crm)}
+.my-matches b{margin-left:10px;align-self:center}

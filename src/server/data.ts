@@ -6,7 +6,7 @@ export interface Search { words: string; category: string; city: string; n: numb
 /** Words that nobody could answer. searched = found nothing, asked = tapped "Find someone". */
 export interface Missing { words: string; category: string; cities: string; searched: number; asked: number; last: string }
 export interface WordLink { words: string; category: string; ref: string | null; name: string | null }
-export interface Opened { ref: string; name: string; opens: number; orders: number; shares: number; supports: number }
+export interface Opened { ref: string; name: string; opens: number; orders: number; shares: number; scans: number; supports: number }
 
 /** Everything on the Data page. days = 0 means: since the start. */
 export async function readData(days: number) {
@@ -29,7 +29,7 @@ export async function readData(days: number) {
          WHERE words NOT IN (SELECT words FROM word_links) GROUP BY words, category ORDER BY COUNT(DISTINCT s_visit) + COUNT(DISTINCT n_visit) DESC, last DESC LIMIT 40`),
     searches('results > 0', 10),
     ask(`SELECT b.ref, b.name, COUNT(DISTINCT CASE WHEN e.kind = 'page' THEN e.visit END) AS opens, COUNT(DISTINCT CASE WHEN e.kind = 'order' THEN e.visit END) AS orders,
-           COUNT(DISTINCT CASE WHEN e.kind = 'share' THEN e.visit END) AS shares, (SELECT COUNT(*) FROM supports s WHERE s.business_id = b.id AND s.${inTime}) AS supports
+           COUNT(DISTINCT CASE WHEN e.kind = 'share' THEN e.visit END) AS shares, COUNT(DISTINCT CASE WHEN e.kind = 'scan' THEN e.visit END) AS scans, (SELECT COUNT(*) FROM supports s WHERE s.business_id = b.id AND s.${inTime}) AS supports
          FROM live_businesses l JOIN businesses b ON b.id = l.business_id LEFT JOIN events e ON e.business_id = b.id AND e.${inTime}
          GROUP BY b.id ORDER BY opens DESC, b.name`),
     env.DB.prepare('SELECT category, COUNT(*) AS n FROM live_businesses GROUP BY category'),

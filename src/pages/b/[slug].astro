@@ -21,6 +21,7 @@ import { dayText } from '../../data/days';
 import { buyingFacts } from '../../data/listing';
 import { count, firstName, priceText } from '../../data/businesses';
 import { categoryOf, labelColour } from '../../data/categories';
+import { firstPlaces, isEarly } from '../../data/opening';
 import { safeLink } from '../../data/order';
 import { average } from '../../data/rating';
 import { oneLive, pageRules } from '../../server/live';
@@ -63,6 +64,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
             </div>
             {b.photo && <p class="see" aria-hidden="true">{allPhotos > 1 ? `Tap to see ${allPhotos} photos` : 'Tap to see it big'}</p>}
             {b.proof && <p class="what strong">{b.proof}</p>}
+            {isEarly(b.placeNo) && <p class="what early">One of the first {firstPlaces} businesses here</p>}
           </div>
         </div>
         <div class="panel">
@@ -98,7 +100,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
       <div class:list={['wrap', b.products.length > 0 && 'duo top-aligned']}>
         <div class="stack">
           <h2>What {first} sells</h2>
-          <p class="lead lines">{b.about}</p>
+          <p class="lead lines">{b.about || `${b.line.replace(/\.$/, '')}.`}</p>
           {facts.length > 0 && (
             <div>
               <h3>Before you order</h3>
@@ -175,6 +177,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
         )}
         <div class:list={['notice', similar.length > 0 && 'line-above']}>
           <p>{b.founder} wrote this page. Is something wrong here? Please tell me.</p>
+          <a class="text" href={`/b/${b.slug}/kit`}>For {first}: poster and Story picture</a>
           <button class="text" data-opens="report-business">Report this page</button>
         </div>
       </div>

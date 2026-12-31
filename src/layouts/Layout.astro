@@ -83,4 +83,5 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
   const page = document.querySelector<HTMLElement>('[data-page]')?.dataset.page; // "not found" and test pages have none
   const slug = page?.match(/^\/b\/([^/]+)$/)?.[1];
   if (page) count('page', slug ? { slug } : { page });
+  if (slug && new URLSearchParams(location.search).get('from') === 'qr') count('scan', { slug }); // a poster or a parcel
 </script>

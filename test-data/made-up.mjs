@@ -77,6 +77,19 @@ export const waitingRatings = [
   { stars: 5, words: 'Best best best shop' }, { stars: 5, words: 'Very good' }, { stars: 5, words: '' },
 ];
 
+// "I know a good shop", for the page Shops in admin. people = how many told us. of = the business that came from it.
+export const shopTips = [
+  { shop: 'Made-up Mehndi by Hafsa', city: 'Lucknow', instagram: 'made.up.mehndi.example', people: 3 },
+  { shop: 'Example Attar House', city: 'Kannauj', instagram: 'example_attar_house_example' },
+  { shop: 'Sample Samosa Corner', city: 'Hyderabad', instagram: 'sample.samosa.example', status: 'invited' },
+  { shop: 'Rahman Woodcraft', city: 'Saharanpur', instagram: 'rahman.woodcraft.example', status: 'invited', of: 'Rahman Woodcraft' },
+];
+// Rahman Woodcraft used the link "Add more". MAS sees it in admin.
+export const founderAddedMore = {
+  answers: { product3: 'Book shelf, small', price3: '2400', returns: 'New one if it breaks on the way', proof: 'Three generations of wood work' },
+  photo: 'sample-gift.jpg',
+};
+
 // Messages from visitors, for the page Messages in admin.
 export const reports = [
   { slug: 'rahman-woodcraft', message: 'The number did not answer for one week. Is this shop still open?' },

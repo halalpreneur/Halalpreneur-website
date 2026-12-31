@@ -137,7 +137,7 @@ const done = Astro.url.searchParams.get('done') ?? '';
       <h2>Each business</h2>
       {d.businesses.length ? (
         <table>
-          <thead><tr><th scope="col">Business</th><th scope="col">Opened</th><th scope="col">Order taps</th><th scope="col">Shared</th><th scope="col">Supports</th></tr></thead>
+          <thead><tr><th scope="col">Business</th><th scope="col">Opened</th><th scope="col">Order taps</th><th scope="col">Shared</th><th scope="col">QR scans</th><th scope="col">Supports</th></tr></thead>
           <tbody>
             {d.businesses.map((b) => (
               <tr>
@@ -145,6 +145,7 @@ const done = Astro.url.searchParams.get('done') ?? '';
                 <td data-name="Opened">{b.opens}</td>
                 <td data-name="Order taps">{b.orders}{b.opens > 0 && <small>{percent(b.orders, b.opens)}</small>}</td>
                 <td data-name="Shared">{b.shares}</td>
+                <td data-name="QR scans">{b.scans}</td>
                 <td data-name="Supports">{b.supports}</td>
               </tr>
             ))}

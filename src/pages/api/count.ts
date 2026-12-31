@@ -11,7 +11,7 @@ import { isMas } from '../../server/login';
 
 export const prerender = false;
 
-const pages = ['/', '/explore', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member'];
+const pages = ['/', '/explore', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member', '/suggest'];
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -24,9 +24,10 @@ export const POST: APIRoute = async ({ request }) => {
     if (!isVisit(visit)) return no();
 
     if (kind === 'page' && slug) await saveEvent({ kind, visit, slug, detail: '/b' });
+    else if (kind === 'scan' && slug) await saveEvent({ kind, visit, slug }); // the QR code on a poster or a parcel
     else if (kind === 'page' && pages.includes(String(sent.page))) await saveEvent({ kind, visit, detail: String(sent.page) });
     else if (kind === 'order' && slug) await saveEvent({ kind, visit, slug });
-    else if (kind === 'share') await saveEvent({ kind, visit, slug, detail: sent.card === true ? 'card' : '' });
+    else if (kind === 'share') await saveEvent({ kind, visit, slug, detail: sent.card === true ? 'card' : sent.kit === true ? 'kit' : '' });
     else if (kind === 'invite-seen' || kind === 'invite-opened') await saveEvent({ kind, visit });
     else if (kind === 'search') {
       const words = clean(sent.words).toLowerCase();
