@@ -123,9 +123,14 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 - [ ] Send one founder form yourself, approve it, and look at it. Then delete it
 - [ ] When you remove a business, WhatsApp can still show its old picture in old chats. We can't change that
 
+## 🎨 The new logo
+
+- [ ] Check the logo and the name "Halalpreneur" with a trademark lawyer before you print a lot
+
 ## ✅ Done
 
 - [x] Notifications, Admin → News and the Friday Drop (step 14, by Claude)
+- [x] The new logo on the whole website (by Claude, rules in `docs/LOGO.md`)
 - [x] The page `/app`, the way out of Instagram, opening without internet, the opening screen (step 13, by Claude)
 - [x] The bar at the bottom, the heart, Saved, Me, shorter Home and small labels (step 12, by Claude)
 - [x] Founder form and email to you (step 3, by Claude)

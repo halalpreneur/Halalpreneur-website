@@ -27,7 +27,7 @@
 .drawing .ink{fill:var(--ink)}
 .drawing .line{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .drawing .thin{stroke-width:5;opacity:.28}
-.drawing .logo{fill:#FFC94D;stroke:var(--ink);stroke-width:4}
+.drawing .logo{fill:#0B3B36;stroke:var(--ink);stroke-width:4}
 .drawing .on{fill:var(--teal);stroke:var(--ink);stroke-width:2}
 .drawing .knob{fill:#fff}
 .faq details{border-top:2px solid currentColor;padding:4px 0}
