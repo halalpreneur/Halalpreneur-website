@@ -24,7 +24,7 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
       <div class="panel">
         <h1>Meet founders before everyone else does</h1>
         <p class="lead">
-          Browse early Muslim businesses by category and stage. When you like one, I ask the founder first, then introduce
+          Browse early Muslim businesses by category and stage. When you like one, we ask the founder first, then introduce
           you both privately.
         </p>
         <div class="row">
@@ -69,8 +69,8 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
                   {b.photo ? <img src={`${b.photo}-small`} alt="" loading="lazy" /> : <Art name={categoryOf(b.category).art} />}
                 </div>
                 <h3>{b.name}</h3>
-                <span class="wide">{b.line}</span>
-                <span class="wide">{b.category}, {b.city}</span>
+                <span class="sells">{b.line}</span>
+                <span class="where">{b.category}, {b.city}</span>
                 <strong>{b.stage}</strong>
               </a>
             ))}
@@ -79,7 +79,7 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
       ) : (
         <div class="stack">
           <h2>No founder is open to introductions yet</h2>
-          <p class="lead">We have just started. Leave a request below and I will write to you when the right founder joins.</p>
+          <p class="lead">We have just started. Leave a request below and we will write to you when the right founder joins.</p>
         </div>
       )}
     </div>
@@ -89,9 +89,9 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
     <div class="wrap">
       <h2 class="gap">How an introduction works</h2>
       <ol class="steps">
-        <li><b>Send a short request</b>Tell me who you are and what you look for.</li>
-        <li><b>I check you too</b>I look at your LinkedIn before any introduction.</li>
-        <li><b>The founder decides</b>I share your name first. They can say no.</li>
+        <li><b>Send a short request</b>Tell us who you are and what you look for.</li>
+        <li><b>We check you too</b>We look at your LinkedIn before any introduction.</li>
+        <li><b>The founder decides</b>We share your name first. They can say no.</li>
         <li><b>One private message to both</b>After that, it is between the two of you.</li>
       </ol>
     </div>
@@ -112,9 +112,9 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
     <div class="wrap duo top-aligned">
       <div class="stack">
         <h2>Ask for an introduction</h2>
-        <p class="lead">Only I read this. A founder sees your name only when I ask them about you.</p>
+        <p class="lead">Only we read this. A founder sees your name only when we ask them about you.</p>
       </div>
-      <form class="request" data-send="/api/intro" data-thanks="JazakAllahu khairan. Your request is with me. I look at your LinkedIn page first, then I write to you by email.">
+      <form class="request" data-send="/api/intro" data-thanks="JazakAllahu khairan. Your request is with us. We look at your LinkedIn page first, then we write to you by email.">
         <label class="field">Your name<input name="name" required maxlength="80" autocomplete="name" /></label>
         <label class="field">Email<input name="email" type="email" required maxlength="120" autocomplete="email" /></label>
         <label class="field">Your LinkedIn page<input name="linkedin" inputmode="url" autocapitalize="none" required maxlength="200" placeholder="linkedin.com/in/yourname" /></label>
@@ -130,7 +130,7 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
             {categories.map((c) => <option>{c.name}</option>)}
           </select>
         </label>
-        <label class="field">Anything else I should know?<textarea name="note" rows="4" maxlength="400"></textarea></label>
+        <label class="field">Anything else we should know?<textarea name="note" rows="4" maxlength="400"></textarea></label>
         <label class="tick"><input type="checkbox" name="agree" value="yes" required /><span>I am 18 or older and I agree to the <a href="/privacy">Privacy page</a>.</span></label>
         <FormExtras />
         <button class="btn">Send my request</button>
@@ -153,7 +153,7 @@ const open = (live ?? []).filter((b) => b.openToInvestors);
     const show = () => {
       for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.stage === stage));
       for (const f of founders) f.hidden = !((!stage || f.dataset.is === stage) && (!kind.value || f.dataset.kind === kind.value));
-      document.getElementById('no-founder')!.textContent = founders.every((f) => f.hidden) ? 'No open founder fits both. Choose “Any stage”, or send me a request below.' : '';
+      document.getElementById('no-founder')!.textContent = founders.every((f) => f.hidden) ? 'No open founder fits both. Choose “Any stage”, or send us a request below.' : '';
     };
     for (const button of buttons) button.addEventListener('click', () => { stage = button.dataset.stage!; show(); });
     kind.addEventListener('change', show);

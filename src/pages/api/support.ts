@@ -1,4 +1,4 @@
-// "I support this" sends here ( /api/support ).
+// The heart sends here ( /api/support ): one more support, or one less when "on" is false.
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { answer, readSent, sorry } from '../../server/answer';
@@ -13,7 +13,7 @@ export const POST: APIRoute = async ({ request }) => {
     const slug = String(sent.slug ?? '');
     const browser = String(sent.browser ?? ''); // a random number, made on the visitor's phone
     if (!isSlug(slug) || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(browser)) return answer(400, { message: 'Please load the page again.' });
-    const count = await support(slug, browser);
+    const count = await support(slug, browser, sent.on !== false);
     return count === null ? answer(404, { message: 'This business is not listed any more.' }) : answer(200, { count });
   } catch (error) {
     console.error('A support could not be saved.', error);

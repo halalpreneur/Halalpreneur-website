@@ -15,7 +15,8 @@
     { "src": "/icons/full.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Find a business", "url": "/explore" },
+    { "name": "Find a shop", "url": "/explore" },
+    { "name": "My saved shops", "url": "/saved" },
     { "name": "List your business", "url": "/list" }
   ]
 }

@@ -38,7 +38,7 @@ const numbers = Array.from({ length: maxProducts }, (_, i) => i + 1);
   <h2 tabindex="-1">{steps[first + 1].title}</h2>
   <p>Short answers are best. Leave empty what does not fit.</p>
   {buyingFacts.map((f) => <Question name={f.key} title={f.ask} hint={f.example} autocomplete="off" />)}
-  <Question name="howToOrder" title="Anything else people should know?" counter rows={3} hint="Example: Please order 2 days before. Tell me the name for the cake." />
+  <Question name="howToOrder" title="Anything else people should know?" counter rows={3} hint="Example: Please order 2 days before. Tell us the name for the cake." />
 </section>
 
 <section class="step" data-step={first + 2} hidden={!later}>
@@ -62,7 +62,7 @@ const numbers = Array.from({ length: maxProducts }, (_, i) => i + 1);
 <section class="step" data-step={first + 4} hidden={!later}>
   <h2 tabindex="-1">{steps[first + 4].title}</h2>
   <Choices name="lookingFor" title="What are you looking for?" hint="Tap all that fit. People see this on your page." many options={wishes.map((text) => ({ value: text, text }))} />
-  <Choices name="investors" title="May I introduce you to investors?" hint="If one asks to meet you, I ask you first. Nothing is promised, and your numbers stay private." options={[
+  <Choices name="investors" title="May we introduce you to investors?" hint="If one asks to meet you, we ask you first. Nothing is promised, and your numbers stay private." options={[
     { value: 'yes', text: 'Yes, ask me' },
     { value: 'no', text: 'No, thank you' },
   ]} />
@@ -71,7 +71,7 @@ const numbers = Array.from({ length: maxProducts }, (_, i) => i + 1);
       <Question name="email" title="Your email" onlyMas type="email" inputmode="email" autocomplete="email" autocapitalize="none" />
       <div class="q" data-q="revenue">
         <label for="revenue">Income of the business in one month</label>
-        <p class="private">Private. Only I see this.</p>
+        <p class="private">Private. Only we see this.</p>
         <select id="revenue" name="revenue" aria-describedby="revenue-error">
           <option value="">I do not want to say</option>
           {revenues.map((r) => <option>{r}</option>)}

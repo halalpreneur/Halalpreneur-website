@@ -1,65 +1,57 @@
 ---
 // The first screen: the search bar on top, then our main line and the newest businesses.
-// With fewer than 4 businesses, a blank label invites the next founder.
 import SearchBar from '../SearchBar.astro';
 import RateAsk from '../RateAsk.astro';
 import BusinessLabel from '../BusinessLabel.astro';
-import OpenLabel from '../OpenLabel.astro';
 import type { Business } from '../../data/businesses';
 import type { Link } from '../../data/search';
 
 interface Props {
   businesses: Business[]; // the first 4 are shown, the others wait for a search
   links: Link[];
-  second?: boolean; // Home speaks to founders first, so our line is not the title of the page
 }
-const { businesses, links, second } = Astro.props;
-const Title = second ? 'h2' : 'h1';
-const shown = businesses.slice(0, 4);
+const { businesses, links } = Astro.props;
+const emptyPicture = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 ---
 
 <SearchBar links={links}><p class="hint-line" id="hint" aria-live="polite"></p></SearchBar>
 <RateAsk />
 <section class="wrap" aria-label="Welcome">
-  <div class="hero" data-labels={shown.length}>
+  <div class="hero">
+    <!-- On a phone only the words are left of this label, so the shops are on the first screen -->
     <div class="lab red big deal">
       <div class="in">
         <div class="say">
-          <Title class="our-line"><span>Buy from</span> <span>the ummah.</span> <span>Build</span> <span>the ummah.</span></Title>
+          <h1 class="our-line"><span>Buy from</span> <span>the ummah.</span> <span>Build</span> <span>the ummah.</span></h1>
           <p class="lead">
             <b>Assalamu alaikum.</b> Find Muslim founders in your city and order from them directly.
           </p>
         </div>
         <div class="win arch pop">
-          <i></i><img src="/photos/hero-cake.webp" alt="Pink layered cake with purple flowers" fetchpriority="high" />
+          <!-- A phone does not show the cake, so it does not load it either -->
+          <i></i><picture><source media="(max-width:760px)" srcset={emptyPicture} /><img src="/photos/hero-cake.webp" alt="Pink layered cake with purple flowers" /></picture>
         </div>
       </div>
     </div>
     <h2 class="vh">Newest businesses</h2>
-    <div class="scroller" id="hero-labels">
-      {shown.map((b, i) => (
-        <BusinessLabel business={b} now class="deal" style={`animation-delay:${120 + i * 90}ms`} />
-      ))}
-      {shown.length < 4 && <OpenLabel class="deal" />}
+    <div class="labels" id="hero-labels">
+      {businesses.slice(0, 4).map((b, i) => <BusinessLabel business={b} now={i < 2} />)}
     </div>
   </div>
+  <a class="btn line all-shops" href="/explore">See all {businesses.length} shops</a>
 </section>
 <!-- A template is not shown. The search below takes labels from here. -->
 <template id="all-labels">{businesses.map((b) => <BusinessLabel business={b} />)}</template>
-<div class="wrap under">
-  <p>
-    Every founder here tells us their business is Muslim-owned. I check each page by hand before you see it.
-  </p>
-</div>
 
 <script>
   // While you type, or when the phone knows your city, the labels change: what fits best comes first.
   import type { Found } from '../../data/search';
+  import { paintHearts } from '../../scripts/saved';
   import { inWords, searchBar, type Result } from '../../scripts/search-bar';
 
   const row = document.getElementById('hero-labels')!;
   const hint = document.getElementById('hint')!;
-  const all = [...(document.getElementById('all-labels') as HTMLTemplateElement).content.querySelectorAll<HTMLElement>('a.lab')];
+  const all = [...(document.getElementById('all-labels') as HTMLTemplateElement).content.querySelectorAll<HTMLElement>('.shop')];
   const bar = searchBar(all, show);
 
   // Examples that show how to ask. Only those that find something on this website.
@@ -71,13 +63,12 @@ const shown = businesses.slice(0, 4);
     if (bar.text.value.trim()) hint.textContent = inWords(result) + (result.repaired ? ` We read it as “${result.repaired}”.` : '');
     else hint.replaceChildren(...[...examples.childNodes].map((node) => node.cloneNode(true)));
 
-    // On the real page there are 4 places. With fewer businesses they are all on the screen already.
     const order: Found[] = [...result.near, ...result.reach, ...result.close, ...result.rest];
     const next = result.everything && !result.city ? all : order.map((found) => bar.label(found));
     if (result.everything && !result.city) order.forEach((found) => bar.label(found));
     next.slice(0, 4).forEach((label, i) => {
-      const old = row.children[i] as HTMLAnchorElement;
-      if (old.getAttribute('href') === label.getAttribute('href')) {
+      const old = row.children[i];
+      if ((old as HTMLElement).dataset.find === label.dataset.find) {
         old.querySelector('.why')!.textContent = label.querySelector('.why')!.textContent;
         return;
       }
@@ -85,6 +76,7 @@ const shown = businesses.slice(0, 4);
       copy.classList.add('flip');
       old.replaceWith(copy);
     });
+    paintHearts(row);
   }
   // "pageshow" also comes when you press Back. Then the browser has your old words again.
   addEventListener('pageshow', () => show(bar.ask()));

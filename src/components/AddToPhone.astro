@@ -1,35 +1,9 @@
 ---
-// "Hear when something new opens". A link that MAS has not added yet stays hidden.
-import Message from '../Message.astro';
-import { myLinks } from '../../data/my-links';
+// "Add to my phone": the button, and the steps for phones that can't do it with one tap.
+import Message from './Message.astro';
 ---
 
-<section class="on-mus sec">
-  <div class="wrap duo flipd">
-    <div class="stack">
-      <h2>Hear when something new opens</h2>
-      <p class="lead">
-        New Muslim businesses are shared on Instagram first. You can also add Halalpreneur to your phone like an app. No
-        app store needed.
-      </p>
-      <div class="row">
-        {myLinks.whatsappChannel && (
-          <a class="btn ink" href={myLinks.whatsappChannel} target="_blank" rel="noopener noreferrer">Join the WhatsApp Channel</a>
-        )}
-        <a class="btn ink" href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Follow @halal_preneur1</a>
-        <button class="btn line" id="install">Add to my phone</button>
-      </div>
-    </div>
-    <div class="lab crm">
-      <div class="in">
-        <div class="win plate phone-photo">
-          <img src="/photos/phone-in-hand.jpg" alt="Halalpreneur opening on a phone" loading="lazy" />
-        </div>
-        <p class="what strong">Halalpreneur, one tap away</p>
-      </div>
-    </div>
-  </div>
-</section>
+<button class="go" type="button" id="install"><b>Add Halalpreneur to my phone</b><span>Opens like an app. No app store needed.</span></button>
 
 <Message id="install-message" title="Add Halalpreneur to your phone">
   <div class="install">

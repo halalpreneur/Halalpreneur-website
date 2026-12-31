@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 14, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 15, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -63,7 +63,8 @@ Most visitors come from **Instagram on phones**. Every page must also look good 
 - **Main line:** "Buy from the ummah. Build the ummah."
 - **Line under it:** "Find Muslim founders in your city and order from them directly."
 - **Tone:** proud, warm, hopeful. Never guilt, never against any other community, no politics.
-- **What motivates people:** an "I support this" button with a real count, a numbered member card they can share on their Story, "Ummah in numbers" with real counts, and one short reminder.
+- **"We" and "I":** the website says "we". It says "I" only next to my photo (and in what a visitor or founder says, like "I know a good shop"). Every button says exactly what happens.
+- **What motivates people:** one heart ("Save and support") with a real count, a numbered member card they can share on their Story, "Ummah in numbers" with real counts, and one short reminder.
 - Show "Ummah in numbers" only when there are at least 5 businesses. Never invent a number.
 - **Look:** still the matchbox design. No mosque shapes, domes, crescents or green-and-gold patterns. An early version looked like a mosque website and I rejected it. The Muslim feeling comes from the words, the people and the numbers.
 
@@ -80,17 +81,25 @@ These give the meaning in simple words. Show the reference with each one.
 
 | Page | Address | What it holds |
 | --- | --- | --- |
-| Home | / | **With fewer than 10 live businesses Home speaks to founders first:** "Be one of the first 50", one lit match for each live business. It changes by itself at 10. **From 10 on:** the search bar first ("What do you need?" and "City"), newest businesses, categories, "What are you looking for?", Ummah in numbers, a reminder, founder story, how we check, list your business, About me. Must look good and honest with 0, 1 or 5 businesses |
-| Explore | /explore | The same search bar, and categories. Results in this order: in their city, delivers there or works online, close matches. Each label says why it is shown. Never a dead end. The address keeps the search, like `/explore?q=cake&city=Hyderabad` |
-| Business page | /b/[slug] | Photos (open big, with swipe and zoom), name, founder, order button, the box "Checked by Halalpreneur", products with photo, price and "Order this", the buying facts as short points, story, links, support button, share, report, similar businesses |
+| Home | / | About 5 phone screens, real shops on the first one. **With fewer than 10 live businesses Home speaks to founders first:** "Be one of the first 50", one lit match for each live business, then the shops. It changes by itself at 10. **From 10 on:** the search bar ("What do you need?" and "City"), the main line, 4 shops, "See all shops", categories, "Why you can trust this" with my photo and the numbers, list your business. Must look good and honest with 0, 1 or 5 businesses |
+| Explore | /explore | The same search bar, and categories. **Small labels, two in a row on a phone,** always in the same order: city, photo, name, stars, price, one line, why it is shown. One featured shop has the big label, only while nobody asked for something. Results in this order: in their city, delivers there or works online, close matches. Never a dead end. "What should we add next?" (tap a category) is here, at the end. The address keeps the search, like `/explore?q=cake&city=Hyderabad` |
+| Saved | /saved | The shops with a heart, kept only on this phone |
+| Me | /me | My member card, my saved shops, add to my phone, list my business, I know a good shop, about, help |
+| Business page | /b/[slug] | Photos (open big, with swipe and zoom), name, founder, order button, the box "Checked by Halalpreneur", products with photo, price and "Order this", the buying facts as short points, story, links, the heart "Save and support", share, report, similar businesses |
 | Founder kit | /b/[slug]/kit | Made by the phone for every live business: Story picture, QR poster (A4), 8 parcel labels, badge "Find us on Halalpreneur", 6 colours |
 | I know a good shop | /suggest | Shop name, city, Instagram. Goes only to me in admin. Nothing is on the website before the owner says yes |
 | Add more | /list/more/[code] | The founder's own secret link: add answers and photos later. It waits until I tap "Use these answers" |
-| For founders | /list | What you get, what to keep ready, how it works, questions, rules, "Start your listing" |
+| For founders | /list | What you get, a founder story, "Print your own label", what to keep ready, how it works, questions, rules, "Start your listing" |
 | Founder form | /list/form | The form below |
-| For investors | /investors | What you can see, open founders with the filters stage and category, how an introduction works, what we never do, a short request form |
+| For investors | /investors | In the top menu only from 10 open founders (before that: footer and Me). What you can see, open founders with what they sell, the city and the filters stage and category, how an introduction works, what we never do, a short request form |
 | Admin | /admin | Only for me |
-| About, Privacy, Terms, 404 | /about, /privacy, /terms | My story, what we collect, the rules, a friendly not-found page |
+| About, Privacy, Terms, 404 | /about, /privacy, /terms | My story, the people, Ummah in numbers, how we check, what we collect, the rules, a friendly not-found page |
+
+### 📱 Like an app on a phone
+
+- **A bar at the bottom:** Home, Search, List shop, Saved, Me. It never covers the order button. The founder form and "Add more" have no bar: one job at a time. On a laptop the menu is at the top.
+- **One heart on every shop** saves it and supports it, without login. A second tap takes both back. Never two buttons for this. Our server knows only the count and a random number, not who it is.
+- Ask people what they want **once on a page**, never more.
 
 ## 📝 The founder form (inside the website, works like a Google Form)
 
@@ -134,7 +143,7 @@ All answers:
 
 ## 📊 Learning about people without login
 
-1. **"What are you looking for?"** on Home. People tap categories and their city. When a search finds nothing, **"Tell us what you need"** is one tap, with their own words already filled in. No name, no contact. One tap must be enough.
+1. **"What should we add next?"** at the end of Explore (and "What are you looking for?" on Home while there is no business). People tap categories and their city. When a search finds nothing, **"Tell us what you need"** is one tap, with their own words already filled in. No name, no contact. One tap must be enough.
 2. **The invite**, after they tap, support a business or search: "Want to know when we add this in your city?" They can leave a **WhatsApp number or an email, whichever they like**, with name and city. It is optional and easy to close. Show it at most once per visit.
 3. **Reward:** they get a member card with a real number ("Ummah member no. 27"). The first 500 are "Founding members". They can save it as a 1080 x 1920 Story picture.
 4. **Ticks for the invite:** "Send me updates" and "I am 18 or older and I agree to the Privacy page."

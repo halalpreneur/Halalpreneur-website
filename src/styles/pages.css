@@ -85,13 +85,22 @@ details p{padding:0 0 20px}
 /* ---------- Tablet and phone ---------- */
 @media(max-width:1080px){
 .steps{grid-template-columns:1fr 1fr}
-.list a{grid-template-columns:72px 1fr auto}
-.list .wide{display:none}
+}
+@media(max-width:1080px){
+/* The name and the stage in the first line, then what the founder sells and the city */
+.list a{grid-template-columns:72px 1fr auto;gap:3px 14px;align-items:start}
+.list .win{grid-row:1/4}
+.list h3{font-size:22px;overflow-wrap:anywhere}
+.list strong{font-size:16px;grid-area:1/3}
+.list .win{grid-column:1}
+.list .sells,.list .where{grid-column:2/-1;line-height:1.35}
+.list .where{font-weight:700;font-size:16px}
 }
 @media(max-width:760px){
 .biz,.biz.panel-first,.story{grid-template-columns:minmax(0,1fr)}
 .story .txt{padding-inline:16px}
 .biz .lab{min-height:420px}
+.words-first .panel{order:-1} /* what to do comes before the photo */
 .biz .lab.me{min-height:520px}
 .steps{grid-template-columns:1fr}
 /* The category buttons move sideways with a finger */
@@ -99,7 +108,7 @@ details p{padding:0 0 20px}
 .chip{flex:none}
 .btn.full{width:100%}
 .order{justify-items:stretch}
-.orderbar{display:block;position:sticky;bottom:0;z-index:10;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--deep)}
+.orderbar{display:block;position:sticky;bottom:var(--bar);z-index:10;padding:9px 16px;background:var(--deep)} /* above the menu, never under it */
 }
 
 /* ---------- The page of the member card ---------- */
@@ -107,7 +116,8 @@ details p{padding:0 0 20px}
 .filters .field{min-width:min(100%,280px)}
 .filters fieldset{border:0;margin:0;padding:0}
 .filters legend{font-weight:700;padding:0 0 6px}
-.filters .chips{margin:0}
+.filters .chips{margin-block:0}
+.filters fieldset{min-width:0;max-width:100%}
 .page .invite{margin-top:clamp(28px,4vw,44px)}
 
 /* ---------- "Checked by Halalpreneur": printed like a second label ---------- */

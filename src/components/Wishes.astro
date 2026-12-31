@@ -21,7 +21,7 @@ import '../styles/invite.css';
     <div class="wish-cities" role="group" aria-label="Your city">
       {cities.slice(0, 8).map((city) => <button class="wish" type="button" data-wish-city={city} aria-pressed="false">{city}</button>)}
     </div>
-    <form id="wish-other"><label class="field">Another city<span><input name="city" list="all-cities" maxlength="40" autocomplete="address-level2" enterkeyhint="done" /><button class="btn line">Done</button></span></label></form>
+    <form id="wish-other"><label class="field">Another city<span><input name="city" list="all-cities" maxlength="40" autocomplete="address-level2" enterkeyhint="done" /><button class="btn line">Save my city</button></span></label></form>
     <a class="wish-card" href="/member" hidden>See your member card</a>
   </div>
 </div>

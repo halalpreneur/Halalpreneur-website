@@ -1,0 +1,37 @@
+---
+// The end of Home. "tip" = the first weeks: the top of Home already asks founders, so here we ask for good shops.
+import Reminder from '../Reminder.astro';
+
+interface Props {
+  tip: boolean;
+}
+---
+
+<section class="on-blu sec last-call">
+  <div class="wrap duo flipd">
+    <div class="stack">
+      {Astro.props.tip ? (
+        <>
+          <h2>Do you know a good shop?</h2>
+          <p class="lead">An aunty who bakes? A friend who sews? Tell us the name, the city and the Instagram. We ask the owner first.</p>
+          <a class="btn" href="/suggest">Tell us about a shop</a>
+        </>
+      ) : (
+        <>
+          <h2>Do you sell something?</h2>
+          <p class="lead">Get a free page with your photos, your prices and one order button. It takes about 2 minutes on your phone.</p>
+          <div class="row">
+            <a class="btn" href="/list/form">List your business, free</a>
+            <a class="btn line" href="/suggest">I know a good shop</a>
+          </div>
+        </>
+      )}
+      <div class="tip-news" data-tip-news hidden></div>
+    </div>
+    <Reminder name={Astro.props.tip ? 'help' : 'bounty'} />
+  </div>
+</section>
+
+<script>
+  import '../../scripts/tip-news';
+</script>

@@ -13,10 +13,10 @@ const { slug, name } = Astro.props;
 <dialog id="report-business" aria-labelledby="report-business-title">
   <div class="in">
     <h3 id="report-business-title">Report {name}</h3>
-    <form class="request" data-send="/api/report" data-thanks="Thank you. I will look at this page and check it again.">
+    <form class="request" data-send="/api/report" data-thanks="Thank you. We will look at this page and check it again.">
       <input type="hidden" name="slug" value={slug} />
       <label class="field">What is wrong?<textarea name="message" rows="4" required minlength="5" maxlength="600" placeholder="A wrong number, a photo that is not theirs…"></textarea></label>
-      <p class="note">Only I read this. I do not see who wrote it. If you want an answer, please <Contact />.</p>
+      <p class="note">Only we read this. We do not see who wrote it. If you want an answer, please <Contact />.</p>
       <FormExtras />
       <button class="btn ink">Send report</button>
     </form>

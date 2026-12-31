@@ -10,7 +10,8 @@ export default defineConfig({
   // database switches this off with: export const prerender = false
   output: 'static',
   // Makes /explore a file called explore.html, so its address has no "/" at the end.
-  build: { format: 'file' },
+  // The styles come inside the page, so a phone with slow internet shows it one trip earlier.
+  build: { format: 'file', inlineStylesheets: 'always' },
   trailingSlash: 'never',
   // The adapter makes the website ready for Cloudflare Workers.
   // "passthrough" = use photos as they are, so no extra Cloudflare service is needed.

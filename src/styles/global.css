@@ -4,11 +4,10 @@
 
 /* ---------- Fonts ---------- */
 @font-face{font-family:Rozha;src:url(/fonts/rozha.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Anek;src:url(/fonts/anek.woff2) format("woff2");font-weight:100 800;font-stretch:75% 125%;font-display:swap}
-@font-face{font-family:Anek;src:url(/fonts/anek-extra.woff2) format("woff2");font-weight:100 800;font-stretch:75% 125%;unicode-range:U+0100-02BA,U+20A0-20C0;font-display:swap}
-/* These two hold only the letters of our name in the footer, so they are tiny. */
-@font-face{font-family:AnekD;src:url(/fonts/logo-hindi.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Nast;src:url(/fonts/logo-urdu.woff2) format("woff2");font-display:swap}
+/* Anek holds the letters of English. "₹" and rare letters are in small files of their own, loaded only when a page needs them. */
+@font-face{font-family:Anek;src:url(/fonts/anek.woff2) format("woff2");font-weight:500 800;font-display:swap}
+@font-face{font-family:Anek;src:url(/fonts/anek-rupee.woff2) format("woff2");font-weight:500 800;unicode-range:U+20B9;font-display:swap}
+@font-face{font-family:Anek;src:url(/fonts/anek-extra.woff2) format("woff2");font-weight:500 800;unicode-range:U+0100-02BA,U+20A0-20B8,U+20BA-20C0;font-display:swap}
 
 /* ---------- Colours: matchbox inks ---------- */
 :root{
@@ -37,7 +36,7 @@ img,svg{display:block;width:100%}
 :focus-visible{outline:3px solid var(--foc,var(--mus));outline-offset:3px}
 button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
-.wrap{max-width:1344px;margin:0 auto;padding:0 clamp(16px,3.4vw,48px)}
+.wrap{max-width:1344px;margin:0 auto;padding:0 max(clamp(16px,3.4vw,48px),env(safe-area-inset-right)) 0 max(clamp(16px,3.4vw,48px),env(safe-area-inset-left))}
 .sec{padding:clamp(56px,8vw,120px) 0}
 .lead{font-size:clamp(18px,1.5vw,21px)}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -59,8 +58,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .lab h3,.lab .as-h3{margin-top:4px}
 .as-h3{font-size:clamp(24px,2vw,30px)} /* a heading of level 2 that looks like level 3 */
 .lab .what{font-size:16px;line-height:1.35;max-width:30ch}
-a.lab{transition:transform .35s cubic-bezier(.2,.9,.2,1)}
-@media(hover:hover){a.lab:hover{transform:translateY(-6px) rotate(-.6deg)}}
+/* A shop in a list: the label and its heart move together */
+.shop{display:flex;position:relative}
+.shop>.lab{flex:1}
+.shop,.faces>.lab{transition:transform .35s cubic-bezier(.2,.9,.2,1)}
+@media(hover:hover){.shop:hover,.faces>.lab:hover{transform:translateY(-6px) rotate(-.6deg)}}
+@media(hover:none){.shop:active{transform:scale(.98)}}
 
 /* The picture window in a label, and its shapes */
 .win{flex:1;min-height:150px;width:100%;border:2px solid var(--f);overflow:hidden;position:relative;background:var(--b)}
@@ -126,16 +129,22 @@ a.lab{transition:transform .35s cubic-bezier(.2,.9,.2,1)}
 .reminder blockquote{margin:0;font:400 clamp(26px,2.5vw,38px)/1.18 Rozha,serif;text-wrap:balance}
 .reminder figcaption{margin-top:14px;font-weight:650}
 
-/* ---------- "I support this": the match lights up ---------- */
+/* ---------- The heart: save a shop and support it, one tap ---------- */
+.heart svg,.heart-btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
+[data-save][aria-pressed=true] path{fill:var(--red);stroke:var(--red)}
 .support{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
-.support svg{width:22px;height:31px;margin-block:-4px;overflow:visible;transform:rotate(14deg)}
-.support .stick{fill:currentColor}
-.support .head{fill:var(--red)}
-.on-red .support [aria-pressed=false] .head{fill:var(--mus)}
-.support .flame{fill:var(--mus);stroke:currentColor;stroke-width:1.5;transform:scale(0);transform-origin:12px 20px}
-.support [aria-pressed=true] .flame{transform:none;transition:transform .5s cubic-bezier(.16,1,.3,1)}
-.support [aria-pressed=true]{cursor:default}
-.support .btn.line[aria-pressed=true],.support .btn.line[aria-pressed=true]:hover{background:var(--ink);color:var(--crm)}
+.heart-btn[aria-pressed=true]:hover{background:none;color:inherit}
+/* On a label it sits on the corner of the photo. The area to tap is bigger than what you see. */
+.heart{position:absolute;top:0;right:0;width:60px;height:60px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.heart svg{box-sizing:content-box;padding:8px;border-radius:50%;background:var(--crm);border:2px solid var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+[data-save][aria-pressed=true] svg{animation:beat .4s cubic-bezier(.16,1,.3,1)}
+@keyframes beat{40%{transform:scale(1.25)}}
+}
+/* A short message at the bottom, above the bar */
+.toast{position:fixed;z-index:40;left:50%;bottom:calc(var(--bar) + 14px);width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:6px;background:var(--ink);color:var(--crm);font-weight:700;line-height:1.3;transform:translate(-50%,20px);opacity:0;visibility:hidden;transition:transform .25s cubic-bezier(.16,1,.3,1),opacity .2s,visibility .2s}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+body:has(.orderbar:not([hidden])) .toast{bottom:calc(var(--bar) + 88px)}
 
 /* ---------- Header ---------- */
 .top{position:sticky;top:0;z-index:20;background:var(--teal)}
@@ -146,7 +155,12 @@ a.lab{transition:transform .35s cubic-bezier(.2,.9,.2,1)}
 .top nav a:not(.btn){text-decoration:none;font-weight:650;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
 .top nav a:not(.btn):hover,.top nav a[aria-current]{border-color:var(--mus)}
 .top .btn{min-height:46px;font-size:16px;padding:8px 18px}
-.burger{display:none}
+.back{display:none}
+
+/* ---------- The bar at the bottom of a phone ---------- */
+/* --bar = how high it is. Everything that sticks to the bottom stays above it. */
+body{--bar:0px}
+.tabs{display:none}
 
 /* ---------- Footer ---------- */
 footer{background:#0B2D1E;color:var(--crm);padding:clamp(48px,6vw,84px) 0 34px}
@@ -154,9 +168,7 @@ footer{background:#0B2D1E;color:var(--crm);padding:clamp(48px,6vw,84px) 0 34px}
 .foot a{display:flex;align-items:center;min-height:44px;text-decoration:none}
 .foot a:hover,.foot .text:hover{text-decoration:underline}
 .foot .text{text-decoration:none;font-weight:500}
-.tri{font-size:26px;display:flex;gap:26px;flex-wrap:wrap;align-items:center;margin:16px 0 0;max-width:none}
-.tri [lang=hi]{font-family:AnekD}
-.tri [lang=ur]{font-family:Nast;line-height:2}
+.tri{width:273px;height:auto;margin:16px 0 0}
 .motto span{display:inline-block}
 .motto{margin-top:14px;font:400 21px/1.3 Rozha,serif}
 .small a{display:inline;text-decoration:underline}
@@ -170,18 +182,38 @@ dialog .in{border:2px solid var(--ink);border-radius:5px;padding:26px 24px;displ
 /* ---------- Tablet and phone ---------- */
 @media(max-width:1080px){
 .top nav{display:none}
-.burger{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:none;border:0;cursor:pointer}
-.burger svg{width:28px}
-.top.open nav{display:grid;gap:0;position:absolute;left:0;right:0;top:100%;background:var(--deep);padding:10px clamp(16px,3.4vw,48px) 22px}
-.top.open nav a:not(.btn){font-size:20px;min-height:54px}
-.top.open nav .btn{margin-top:10px}
+.top .wrap{gap:6px}
+.back{display:grid;place-items:center;width:44px;height:44px;margin-left:-12px}
+.back svg{width:26px}
+.has-tabs{--bar:calc(62px + env(safe-area-inset-bottom));padding-bottom:var(--bar)}
+.tabs{position:fixed;z-index:30;left:0;right:0;bottom:0;height:var(--bar);display:grid;grid-template-columns:repeat(5,1fr);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left));background:var(--crm);color:var(--ink);border-top:2px solid var(--ink);--foc:var(--red);view-transition-name:tabs}
+.tabs a{display:grid;justify-items:center;align-content:center;gap:1px;font-size:14px;font-weight:650;line-height:1.2;text-decoration:none;touch-action:manipulation}
+.tabs a:focus-visible{outline-offset:-4px}
+.tabs span{display:grid;place-items:center;width:52px;height:32px;border-radius:6px}
+.tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linejoin:round;stroke-linecap:round}
+.tabs .main span{background:var(--red);color:var(--crm)}
+.tabs .main svg{stroke-width:3.2}
+.tabs [aria-current]{font-weight:800}
+.tabs [aria-current] span{background:var(--ink);color:var(--mus)}
 }
 @media(max-width:760px){
-.top .wrap{height:68px}
+.top .wrap{height:60px}
+html{scroll-padding-top:76px}
 .brand{font-size:25px}
 .brand svg{width:38px;height:38px}
-.duo,.duo.flipd,.foot{grid-template-columns:minmax(0,1fr)}
+.duo,.duo.flipd{grid-template-columns:minmax(0,1fr)}
+/* The footer: our name on top, then two short lists next to each other */
+.foot{grid-template-columns:1fr 1fr;gap:18px 16px}
+.foot>:first-child{grid-column:1/-1}
+footer{padding:36px 0 26px}
+.small{margin-top:20px}
 .rules li{grid-template-columns:1fr}
+}
+
+/* ---------- The next page comes in softly, like in an app. The bar at the bottom stays still ---------- */
+@media(prefers-reduced-motion:no-preference){
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
 }
 
 /* ---------- No movement for people who turn motion off ---------- */

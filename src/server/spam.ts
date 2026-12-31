@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 /** Gives a message when this looks like a robot. Empty = fine. Nobody can fill the founder form in less than 15 seconds. */
 export async function robotCheck(answers: Record<string, unknown>, humanToken: string, leastSeconds = 15): Promise<string> {
   // People can't see this field. Robots fill everything.
-  if (answers['leave-empty']) return 'This looks like it came from a robot. If you are a person, please message me on Instagram.';
+  if (answers['leave-empty']) return 'This looks like it came from a robot. If you are a person, please message us on Instagram.';
 
   const seconds = answers.seconds;
   if (typeof seconds !== 'number' || (seconds >= 0 && seconds < leastSeconds)) return 'That was very fast. Please wait a few seconds and tap Send again.';

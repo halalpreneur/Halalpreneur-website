@@ -19,14 +19,14 @@ const howMany = (name: string) => businesses.filter((b) => b.category === name).
         <Art name={c.art} />
         <b>{c.short}</b>
         {businesses.length > 0 && (
-          <span>{howMany(c.name) ? count(howMany(c.name), 'business', 'businesses') : 'None yet'}</span>
+          <span>{howMany(c.name) ? count(howMany(c.name), 'shop', 'shops') : 'None yet'}</span>
         )}
       </a>
     ))}
     <a class="pnk" href="/explore">
       <Art name="matchbox" />
       <b>Everything</b>
-      {businesses.length > 0 && <span>All categories</span>}
+      {businesses.length > 0 && <span>{count(businesses.length, 'shop', 'shops')}</span>}
     </a>
   </div>
 </section>

@@ -25,6 +25,6 @@ export function checkMember(raw: Record<string, unknown>) {
       ? 'Please check your email. It should look like name@gmail.com.'
       : 'Please check this number. If it is not Indian, start with + and the country code, like +971.');
   }
-  if (raw.agree !== 'yes') return wrong('agree', 'Please tick this box. Without it I can’t save your contact.');
+  if (raw.agree !== 'yes') return wrong('agree', 'Please tick this box. Without it we can’t save your contact.');
   return { person: { name, city, by, contact, updates: raw.updates === 'yes' }, field: '', message: '' };
 }

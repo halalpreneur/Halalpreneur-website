@@ -1,5 +1,6 @@
 ---
-// "I support this": a tap lights the match and adds one to the real count.
+// "Save and support", with the real count of people under it. One tap does both: src/scripts/saved.ts
+import Heart from './Heart.astro';
 import { count, firstName, type Business } from '../data/businesses';
 
 interface Props {
@@ -9,86 +10,9 @@ const { business: b } = Astro.props;
 const name = firstName(b);
 ---
 
-<div class="support" data-support={b.slug} data-name={name} data-city={b.city}>
-  <button class="btn line" aria-pressed="false">
-    <svg viewBox="0 0 24 34" aria-hidden="true">
-      <path class="flame" d="M12 0C19 7 21 12 19 17C17 22 7 22 5 17C3 12 9 8 12 0Z"></path>
-      <rect class="stick" x="10" y="15" width="4" height="19"></rect>
-      <rect class="head" x="7.5" y="10" width="9" height="11" rx="4.5"></rect>
-    </svg>
-    <span>I support this</span>
-  </button>
+<div class="support" data-support={b.slug}>
+  <Heart business={b} words />
   <p class="note" aria-live="polite">
-    {b.supports ? `${count(b.supports, 'person supports', 'people support')} ${name}` : `Be the first to support ${name}`}
+    {b.supports ? `${count(b.supports, 'person supports', 'people support')} ${name}.` : `Be the first to support ${name}.`}
   </p>
 </div>
-
-<script>
-  import { askInvite } from '../scripts/invite';
-
-  // This browser gets a random number. The server saves it with the business, so each browser counts once.
-  // The number says nothing about the person, and we use it for nothing else.
-  const mine = 'support-number';
-  const done = 'supported'; // the businesses this browser already supported
-  const load = (): string[] => {
-    try {
-      return JSON.parse(localStorage.getItem(done) || '[]');
-    } catch {
-      return [];
-    }
-  };
-  function myNumber(): string {
-    let number = localStorage.getItem(mine);
-    if (!number) localStorage.setItem(mine, (number = crypto.randomUUID()));
-    return number;
-  }
-
-  document.querySelectorAll<HTMLElement>('[data-support]').forEach((box) => {
-    const slug = box.dataset.support!;
-    const button = box.querySelector('button')!;
-    const words = button.querySelector('span')!;
-    const note = box.querySelector('p')!;
-
-    const showSupported = () => {
-      button.setAttribute('aria-pressed', 'true');
-      words.textContent = 'You support this';
-    };
-    if (load().includes(slug)) showSupported();
-
-    button.addEventListener('click', async () => {
-      if (button.disabled || button.getAttribute('aria-pressed') === 'true') return;
-      let browser: string;
-      try {
-        browser = myNumber();
-      } catch {
-        note.textContent = 'Your browser blocks its memory, so I can’t count you. Please try another browser.';
-        return;
-      }
-      button.disabled = true;
-      let result: { count?: number; message?: string };
-      try {
-        const answer = await fetch('/api/support', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ slug, browser }),
-          signal: AbortSignal.timeout(15_000),
-        });
-        result = await answer.json();
-      } catch {
-        result = { message: 'It did not go through. Please check your internet and tap again.' };
-      }
-      button.disabled = false;
-      if (!result.count) return void (note.textContent = result.message ?? 'It did not go through. Please tap again.');
-
-      try {
-        localStorage.setItem(done, JSON.stringify([...load(), slug]));
-      } catch {}
-      showSupported();
-      const n = result.count;
-      const people = n === 1 ? 'You are the first to support' : `${n.toLocaleString('en-IN')} people support`;
-      note.textContent = `JazakAllahu khairan. ${people} ${box.dataset.name}`;
-      // Only on the page of a business. On Home the invite is in another place
-      if (box.closest('.panel')) askInvite({ one: 'more like this', city: box.dataset.city });
-    });
-  });
-</script>

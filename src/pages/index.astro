@@ -1,18 +1,15 @@
 ---
 // The Home page ( / ). It only puts the sections in order. Each section is its own file.
+// On a phone it is about 5 screens: search, real shops, categories, why trust us, list your business.
 import Layout from '../layouts/Layout.astro';
 import Opening from '../components/home/Opening.astro';
-import TipBox from '../components/TipBox.astro';
 import Hero from '../components/home/Hero.astro';
 import CategorySheet from '../components/home/CategorySheet.astro';
-import People from '../components/home/People.astro';
-import Wishes from '../components/Wishes.astro';
+import TrustUs from '../components/home/TrustUs.astro';
+import LastCall from '../components/home/LastCall.astro';
+import RateAsk from '../components/RateAsk.astro';
 import Invite from '../components/Invite.astro';
-import UmmahNumbers from '../components/home/UmmahNumbers.astro';
-import HowICheck from '../components/home/HowICheck.astro';
-import FounderStory from '../components/home/FounderStory.astro';
-import LabelMaker from '../components/home/LabelMaker.astro';
-import PhoneAlerts from '../components/home/PhoneAlerts.astro';
+import Wishes from '../components/Wishes.astro';
 import Sorry from '../components/Sorry.astro';
 import { enoughShops } from '../data/opening';
 import { forSearch, pageRules } from '../server/live';
@@ -24,13 +21,6 @@ const live = await forSearch(); // newest first. null = the database does not an
 pageRules(Astro.response, !!live);
 const businesses = live?.businesses ?? [];
 const foundersFirst = !!live && businesses.length < enoughShops; // from 10 on, customers come first, by itself
-
-// Businesses that MAS featured come first, then the newest ones. The big story needs words from the founder.
-const featuredFirst = [...businesses].sort((a, b) => Number(b.featured) - Number(a.featured));
-const story = featuredFirst.find((b) => b.story);
-// "Meet the people": a founder with a photo comes before one without. With fewer than 4 we skip this part.
-const points = (b: (typeof businesses)[number]) => (b.featured ? 2 : 0) + (b.founderPhoto ? 1 : 0);
-const people = businesses.filter((b) => b !== story).sort((a, b) => points(b) - points(a)).slice(0, 4);
 ---
 
 <Layout
@@ -39,10 +29,18 @@ const people = businesses.filter((b) => b !== story).sort((a, b) => points(b) - 
 >
   {!live ? <Sorry /> : foundersFirst ? (
     <>
-      <Opening live={businesses.length} />
-      <LabelMaker />
-      {businesses.length > 0 && <Hero businesses={businesses} links={live.links} second />}
-      <TipBox />
+      <Opening businesses={businesses} />
+      <RateAsk />
+      {businesses.length === 0 && ( // nothing to search yet, so here Home asks what people want
+        <section class="on-red sec wish-sec">
+          <div class="wrap stack">
+            <h2>What are you looking for?</h2>
+            <p class="lead">Tap what you need, and we look for Muslim founders who make it. No name, no login.</p>
+            <Wishes />
+            <Invite />
+          </div>
+        </section>
+      )}
     </>
   ) : (
     <>
@@ -50,26 +48,6 @@ const people = businesses.filter((b) => b !== story).sort((a, b) => points(b) - 
       <CategorySheet businesses={businesses} />
     </>
   )}
-  {live && (
-    <>
-      <section class="on-blu sec wish-sec">
-        <div class="wrap">
-          <div class="duo top-aligned">
-            <div class="stack">
-              <h2>What are you looking for?</h2>
-              <p class="lead">Tap what you need. We look for Muslim founders who make it. No name, no login.</p>
-            </div>
-            <Wishes />
-          </div>
-          <Invite />
-        </div>
-      </section>
-      {people.length === 4 && <People people={people} />}
-      {businesses.length >= 5 && <UmmahNumbers businesses={businesses} />}
-    </>
-  )}
-  <HowICheck />
-  {story && <FounderStory business={story} />}
-  {!foundersFirst && <><TipBox /><LabelMaker /></>}
-  <PhoneAlerts />
+  <TrustUs businesses={businesses} />
+  <LastCall tip={foundersFirst} />
 </Layout>

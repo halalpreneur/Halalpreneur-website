@@ -28,7 +28,7 @@ export const POST: APIRoute = async ({ request }) => {
     const robot = await robotCheck(sent, String(form.get('human') ?? ''), 3);
     if (robot) return answer(400, { message: robot, again: true });
     const b = await byMoreCode(String(sent.code ?? ''));
-    if (!b) return answer(404, { message: 'This link does not work any more. Please message me on Instagram.' });
+    if (!b) return answer(404, { message: 'This link does not work any more. Please message us on Instagram.' });
 
     const before = await readPacket(b.id);
     const { answers, errors, slots } = onlyNew(b, before, sent);

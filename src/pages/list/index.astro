@@ -3,19 +3,22 @@
 import Layout from '../../layouts/Layout.astro';
 import Reminder from '../../components/Reminder.astro';
 import Contact from '../../components/Contact.astro';
-import { exampleSlug, pageRules } from '../../server/live';
+import FounderStory from '../../components/FounderStory.astro';
+import LabelMaker from '../../components/LabelMaker.astro';
+import { forFounders, pageRules } from '../../server/live';
 import { notChecked } from '../../data/checks';
 import '../../styles/pages.css';
+import '../../styles/sections.css';
 
 export const prerender = false; // made fresh for every visit
 
-const example = await exampleSlug(); // a featured business, or the newest. None yet? Then the button is hidden
+const { example, story } = (await forFounders()) ?? {}; // real businesses: one to look at, and one with a story. None yet? Then we skip that part
 pageRules(Astro.response);
 ---
 
 <Layout title="For Muslim founders: list your business free | Halalpreneur" description="Get a free page with your photos, prices and one order button. For Muslim founders at any stage.">
   <section class="wrap top-page">
-    <div class="biz">
+    <div class="biz words-first">
       <div class="lab mus">
         <div class="in">
           <div class="win plate"><img src="/photos/sample-wood.jpg" alt="A maker holding a wooden box" style="object-position:50% 30%" /></div>
@@ -48,19 +51,21 @@ pageRules(Astro.response);
         <li><b>Your founder kit</b><span>A Story picture, a poster with a QR code for your shop, labels for your parcels and a small badge. Ready to share and print.</span></li>
         <li><b>All your links together</b><span>Instagram, YouTube, website, marketplace, maps and more.</span></li>
         <li><b>People who want you to grow</b><span>Visitors come here to support Muslim businesses. They can say so with one tap.</span></li>
-        <li><b>Ratings from your customers</b><span>You get your own link to send after each order. I read every rating before it shows.</span></li>
+        <li><b>Ratings from your customers</b><span>You get your own link to send after each order. We read every rating before it shows.</span></li>
         <li><b>A chance to be featured</b><span>On the Home page and on @halal_preneur1 on Instagram.</span></li>
         <li><b>Investor introductions</b><span>Only if you say yes. Your numbers stay private.</span></li>
       </ul>
     </div>
   </section>
 
+  <LabelMaker />
+
   <section class="on-crm sec">
     <div class="wrap">
       <h2 class="gap">How it works</h2>
       <ol class="steps">
         <li><b>Fill the short form</b>Name, city, one photo, and your order number.</li>
-        <li><b>I check it</b>By hand, usually within 3 days.</li>
+        <li><b>We check it</b>By hand, usually within 3 days.</li>
         <li><b>Your page goes live</b>You get your link, a poster and a Story picture.</li>
         <li><b>Orders come to you</b>Customers message and pay you directly.</li>
       </ol>
@@ -80,7 +85,9 @@ pageRules(Astro.response);
     <div class="pic"><img src="/photos/sample-soap.jpg" alt="Handmade soap bars" loading="lazy" /></div>
   </section>
 
-  <section class="on-red sec">
+  {story && <FounderStory business={story} />}
+
+  <section class="on-deep sec">
     <div class="wrap duo top-aligned">
       <div class="stack">
         <h2>Questions founders ask</h2>
@@ -90,10 +97,10 @@ pageRules(Astro.response);
         <details open><summary>Is it really free?</summary><p>Yes. The page is free, and we take nothing from your orders.</p></details>
         <details><summary>My business is only an idea. Can I apply?</summary><p>Yes. Choose “Not yet” when the form asks if people can buy now. You can still find a co-founder, advice and your first customers.</p></details>
         <details><summary>Who can see my phone number?</summary><p>Only the order number you choose is shown. Your personal number, email and income stay private.</p></details>
-        <details><summary>Can I change or remove my page?</summary><p>Yes, any time. Please <Contact />, and I will update it or take it down.</p></details>
-        <details><summary>Can I remove a bad rating?</summary><p>No, and nobody else can either. That is why customers trust the good ones. If you think a rating is fake, tell me and I check it.</p></details>
+        <details><summary>Can I change or remove my page?</summary><p>Yes, any time. Please <Contact />, and we will update it or take it down.</p></details>
+        <details><summary>Can I remove a bad rating?</summary><p>No, and nobody else can either. That is why customers trust the good ones. If you think a rating is fake, tell us and we check it.</p></details>
         <details><summary>Can I ask for investment on my page?</summary><p>No. You can say you are open to investor introductions, and those talks happen privately.</p></details>
-        <details><summary>Do you certify that my business is halal?</summary><p>No. You tell us your business is Muslim-owned and follows the rules below. Your page says “Checked by Halalpreneur” with the day and what I looked at, and also this: “{notChecked}”</p></details>
+        <details><summary>Do you certify that my business is halal?</summary><p>No. You tell us your business is Muslim-owned and follows the rules below. Your page says “Checked by Halalpreneur” with the day and what we looked at, and also this: “{notChecked}”</p></details>
       </div>
     </div>
   </section>

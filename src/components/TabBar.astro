@@ -1,0 +1,19 @@
+---
+// The bar at the bottom of a phone, near the thumb. A laptop has the menu at the top ( Header.astro ).
+const here = Astro.url.pathname.replace(/(\.html|\/)$/, '') || '/';
+const tabs = [
+  { text: 'Home', href: '/', icon: 'M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10' },
+  { text: 'Search', href: '/explore', icon: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21' },
+  { text: 'List shop', href: '/list', icon: 'M12 5v14M5 12h14', main: true },
+  { text: 'Saved', href: '/saved', icon: 'M12 20.5C5.5 16 2.8 12.4 2.8 8.7 2.8 5.8 5 3.8 7.5 3.8c1.9 0 3.5 1 4.5 2.7 1-1.7 2.6-2.7 4.5-2.7 2.5 0 4.7 2 4.7 4.9 0 3.7-2.7 7.3-9.2 11.8z' },
+  { text: 'Me', href: '/me', icon: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3.5-7 8-7s8 2.5 8 7' },
+];
+---
+
+<nav class="tabs" aria-label="Main">
+  {tabs.map((tab) => (
+    <a class:list={[tab.main && 'main']} href={tab.href} aria-current={here === tab.href ? 'page' : undefined}>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d={tab.icon}></path></svg></span>{tab.text}
+    </a>
+  ))}
+</nav>

@@ -4,6 +4,7 @@
 import { env } from 'cloudflare:workers';
 import type { Business, FullBusiness, OrderWay, Product } from '../data/businesses';
 import type { Link } from '../data/search';
+import { enoughOpenFounders } from '../data/opening';
 
 const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo, live_since, place_no, rating_count, rating_sum';
 const newestFirst = 'live_since DESC, business_id DESC';
@@ -70,7 +71,7 @@ export const liveAddresses = () =>
 
 export const isSlug = (text: string) => /^[a-z0-9-]{1,120}$/.test(text);
 
-/** One business, and 3 others like it: same category first, then same city, then the newest. */
+/** One business, and 4 others like it: same category first, then same city, then the newest. */
 export const oneLive = (slug: string) =>
   read(async () => {
     if (!isSlug(slug)) return { business: undefined, similar: [] };
@@ -78,15 +79,41 @@ export const oneLive = (slug: string) =>
       env.DB.prepare('SELECT * FROM live_businesses WHERE slug = ?').bind(slug),
       env.DB.prepare(
         `SELECT ${forLabel} FROM live_businesses, (SELECT category AS my_category, city AS my_city FROM live_businesses WHERE slug = ?1)
-         WHERE slug <> ?1 ORDER BY (category = my_category) * 2 + (city = my_city) DESC, ${newestFirst} LIMIT 3`,
+         WHERE slug <> ?1 ORDER BY (category = my_category) * 2 + (city = my_city) DESC, ${newestFirst} LIMIT 4`,
       ).bind(slug),
     ]);
     return { business: one.results[0] && asFull(one.results[0]), similar: others.results.map(asLabel) };
   });
 
-/** One business as an example for founders: a featured one, or the newest. */
-export const exampleSlug = () =>
-  read(() => env.DB.prepare(`SELECT slug FROM live_businesses ORDER BY featured DESC, ${newestFirst} LIMIT 1`).first<string>('slug'));
+/** Some businesses by their addresses, in the same order: the saved shops of a visitor. One that is not live is left out. */
+export const theseLive = (slugs: string[]) =>
+  read(async () => {
+    const wanted = [...new Set(slugs.filter(isSlug))].slice(0, 60); // the database takes at most 100 at once
+    if (!wanted.length) return [];
+    const rows = (await env.DB.prepare(`SELECT ${forLabel} FROM live_businesses WHERE slug IN (${wanted.map(() => '?').join()})`).bind(...wanted).all<Row>()).results.map(asLabel);
+    return rows.sort((a, b) => wanted.indexOf(a.slug) - wanted.indexOf(b.slug));
+  });
+
+// "For investors" comes into the menu only when enough founders are open to it ( src/data/opening.ts ).
+// The menu is on every page, so we remember the answer for 5 minutes. When the database is slow or away, the link stays out.
+let menu = { until: 0, show: false };
+export async function investorsInMenu(): Promise<boolean> {
+  if (Date.now() < menu.until) return menu.show;
+  let show = false;
+  try {
+    const open = await inTime(env.DB.prepare('SELECT COUNT(*) AS n FROM live_businesses WHERE open_to_investors = 1').first<number>('n'), 1);
+    show = (open ?? 0) >= enoughOpenFounders;
+  } catch {}
+  menu = { until: __TEST__ ? 0 : Date.now() + 5 * 60_000, show };
+  return show;
+}
+
+/** For the page "For founders": one business as an example and one with a story. Featured ones first, then the newest. */
+export const forFounders = () =>
+  read(async () => {
+    const [first, told] = await env.DB.batch<Row>(['', "WHERE why <> ''"].map((where) => env.DB.prepare(`SELECT ${forLabel} FROM live_businesses ${where} ORDER BY featured DESC, ${newestFirst} LIMIT 1`)));
+    return { example: first.results[0] && String(first.results[0].slug), story: told.results[0] && asLabel(told.results[0]) };
+  });
 
 /** The name of a photo in our storage, but only when a live business shows it now. */
 export async function livePhoto(slug: string, name: string): Promise<string | undefined> {
@@ -95,10 +122,13 @@ export async function livePhoto(slug: string, name: string): Promise<string | un
   return [...JSON.parse(String(row.photos)), row.logo, row.founder_photo, ...JSON.parse(String(row.products)).map((p: Product) => p.photo)].find((saved) => saved && saved.split('/')[1] === name);
 }
 
-/** Saves one support. The database allows each browser only once for each business. Gives back the real count. */
-export async function support(slug: string, browser: string): Promise<number | null> {
+/** Saves one support, or takes it back. The database allows each browser only once for each business. Gives back the real count. */
+export async function support(slug: string, browser: string, on: boolean): Promise<number | null> {
+  const change = on
+    ? 'INSERT OR IGNORE INTO supports (business_id, browser_id) SELECT business_id, ?2 FROM live_businesses WHERE slug = ?1'
+    : 'DELETE FROM supports WHERE business_id = (SELECT business_id FROM live_businesses WHERE slug = ?1) AND browser_id = ?2';
   const [, , count] = await inTime(env.DB.batch<{ supports: number }>([
-    env.DB.prepare('INSERT OR IGNORE INTO supports (business_id, browser_id) SELECT business_id, ?2 FROM live_businesses WHERE slug = ?1').bind(slug, browser),
+    env.DB.prepare(change).bind(slug, browser),
     env.DB.prepare('UPDATE live_businesses SET supports = (SELECT COUNT(*) FROM supports s WHERE s.business_id = live_businesses.business_id) WHERE slug = ?').bind(slug),
     env.DB.prepare('SELECT supports FROM live_businesses WHERE slug = ?').bind(slug),
   ]));

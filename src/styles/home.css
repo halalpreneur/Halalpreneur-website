@@ -1,9 +1,7 @@
 /* Styles only for the Home page. Copied from design/Halalpreneur_Website.html. */
 
 /* ---------- First screen: the big label with our main line, and 4 businesses ---------- */
-.hero{display:grid;grid-template-columns:1.62fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;height:clamp(740px,calc(100svh - 250px),860px)}
-.hero .lab:not(.big) .win{min-height:110px}
-.hero .big{grid-row:span 2}
+.hero{display:grid;grid-template-columns:1.62fr 2fr;gap:18px}
 .big .in{justify-content:space-between;padding:30px 30px 28px;gap:14px}
 .big .win{min-height:120px}
 .big .win.pop{width:min(100%,460px)}
@@ -11,13 +9,8 @@
 .big .our-line span{display:block}
 .big .say{display:grid;gap:14px;justify-items:center}
 .big .lead{max-width:36ch;line-height:1.4;text-wrap:balance}
-.scroller{display:contents}
-.under{padding-top:18px;padding-bottom:44px}
-.under p{font-weight:650}
-.under .note{margin-top:4px;font-weight:500}
-/* With 1, 2 or 3 businesses the blank label fills the space that is left */
-.hero[data-labels="1"] .scroller .lab{grid-column:2/4}
-.hero[data-labels="2"] .open{grid-column:2/4}
+.hero .labels{grid-template-columns:1fr 1fr}
+.all-shops{margin:18px 0 clamp(36px,4vw,56px)}
 
 /* The labels are dealt like cards, and flip when the search changes them */
 @media(prefers-reduced-motion:no-preference){
@@ -36,85 +29,65 @@
 .sheet span{font-weight:600;font-size:16px;line-height:1.2}
 .sheet a:focus-visible{outline-offset:-8px;--foc:currentColor}
 
-/* ---------- The people ---------- */
-.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-.faces .win{flex:none;aspect-ratio:3/4}
-.faces .in{padding:16px 14px 18px}
+/* ---------- Why you can trust this ---------- */
+.trust .duo{gap:clamp(24px,6vw,96px)}
+.mas{max-width:480px;width:100%;margin:0 auto;--b:var(--mus)}
+.mas .in{min-height:480px;gap:16px}
+.mas .pop i{background:var(--red)}
+.mas .pop img{height:100%;clip-path:inset(0 0 2px)}
+.mas blockquote{margin:0 0 8px;font:400 clamp(23px,2vw,30px)/1.15 Rozha,serif;text-wrap:balance}
+.mas .what{margin-inline:auto}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-weight:700;font-size:18px;line-height:1.3}
+.ticks li{display:grid;grid-template-columns:22px 1fr;gap:12px}
+.ticks svg{width:22px;height:22px}
+.tally{font:400 clamp(22px,2.1vw,30px)/1.3 Rozha,serif;border-block:2px solid currentColor;padding:12px 0;max-width:none}
+.tally b{font-weight:400;font-size:1.3em;line-height:1}
 
-/* ---------- Ummah in numbers: each match is one business ---------- */
-.ummah{padding-bottom:0}
-.ummah>.duo{grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);padding-bottom:clamp(40px,5vw,72px)}
-.tally{font:400 clamp(28px,3.4vw,50px)/1.2 Rozha,serif;max-width:22ch;text-wrap:balance}
-.tally b{font-weight:400;font-size:1.5em;line-height:1;color:var(--mus)}
-.sticks p{font-weight:650;margin-bottom:16px}
-.sticks div{display:flex;justify-content:space-between;gap:4px}
-.sticks i{flex:0 1 20px;height:clamp(90px,11vw,150px);position:relative;background:linear-gradient(var(--crm),var(--crm)) 50% 100%/62% calc(100% - 18px) no-repeat}
-.sticks i:before{content:"";position:absolute;inset:0 0 auto;height:40px;max-height:40%;border-radius:99px;background:var(--red)}
-
-/* ---------- How MAS checks ---------- */
-.me{max-width:480px;width:100%;margin:0 auto}
-.me .in{min-height:600px}
-.me .pop i{background:var(--red)}
-.me .pop img{height:100%;clip-path:inset(0 0 2px)}
-
-/* ---------- Founder story: the plate runs off the edge ---------- */
-.on-red blockquote.long{font-size:clamp(22px,2vw,30px);line-height:1.3}
-.story-label .in{min-height:460px}
-.on-red blockquote{white-space:pre-line;overflow-wrap:anywhere;margin:0;font:400 clamp(28px,3.1vw,46px)/1.16 Rozha,serif;text-wrap:pretty}
-
-/* ---------- Print your own label ---------- */
-.maker{display:grid;grid-template-columns:1fr minmax(0,440px);gap:clamp(32px,6vw,100px);align-items:center}
-.maker .lab{min-height:560px}
-.maker .lab h3{font-size:clamp(30px,3vw,44px);overflow-wrap:anywhere}
-/* The colour squares */
-.sw{display:flex;gap:8px;border:0;padding:0;margin:0;flex-wrap:wrap}
-.sw legend{font-weight:700;padding:0 0 8px}
-.sw input{appearance:none;width:52px;height:52px;margin:0;border-radius:6px;border:3px solid var(--crm);cursor:pointer;background:var(--b)}
-.sw input:checked{box-shadow:0 0 0 4px var(--blu),0 0 0 7px var(--mus)}
-
-/* ---------- Add to my phone ---------- */
-.phone-photo{aspect-ratio:4/3;flex:none}
-.strong{font-weight:700}
-.install{display:grid;gap:16px}
-.install ol{margin:6px 0 0;padding-left:1.3em;display:grid;gap:6px}
+/* ---------- The first weeks: Home speaks to founders first ---------- */
+.opening-top{padding-top:10px;padding-bottom:clamp(32px,4vw,56px)}
+.opening-top .deal .in{padding:clamp(20px,3vw,40px) clamp(16px,4vw,48px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,5vw,72px);align-items:center;text-align:left}
+.opening-top .say{display:grid;gap:16px;justify-items:start}
+.opening-top h1{font-size:clamp(35px,5vw,72px);line-height:.98;text-wrap:balance}
+.fifty div{display:grid;grid-template-columns:repeat(25,1fr);gap:16px 2px}
+.fifty i{position:relative;justify-self:center;width:7px;height:34px;border-radius:4px 4px 0 0;background:var(--crm);border:2px solid var(--ink);border-top:10px solid var(--ink)}
+.fifty .lit{border-top-color:var(--red)}
+.fifty .lit:before{content:"";position:absolute;left:50%;top:-23px;width:14px;height:18px;margin-left:-7px;background:var(--red);clip-path:path("M7 0C12 6 14 9 13 13C12 17 9 18 7 18C5 18 2 17 1 13C0 9 4 7 7 0Z");transform:scale(.8)}
+.fifty p{margin-top:12px;font-weight:700}
+.motto-line{margin:22px 0 14px;font:400 clamp(23px,2.6vw,38px)/1.15 Rozha,serif;max-width:none}
 
 /* ---------- Tablet and phone ---------- */
 @media(max-width:1080px){
-.hero{height:auto;grid-template-columns:1fr 1fr;grid-template-rows:auto}
-.hero .big{grid-column:1/-1;grid-row:auto;min-height:600px}
-.hero .lab:not(.big){min-height:380px}
-.hero[data-labels] .scroller .lab{grid-area:auto}
-.hero[data-labels="2"] .open{grid-column:1/-1}
-.faces{grid-template-columns:1fr 1fr}
+.hero{grid-template-columns:minmax(0,1fr)}
+.big{min-height:520px}
 }
 @media(max-width:760px){
-.hero .big{min-height:560px}
-.big .in{padding:24px 16px 18px}
-/* On a phone these rows move sideways with a finger */
-.scroller,.faces{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 8px;scrollbar-width:none}
-.scroller{grid-column:1/-1;padding-top:2px}
-.hero .scroller .lab:not(.big){flex:0 0 76%;scroll-snap-align:center;min-height:400px}
-.faces .lab{flex:0 0 74%;scroll-snap-align:center}
-.sheet{grid-template-columns:1fr 1fr}
-.me .in{min-height:520px}
-.ummah>.duo,.maker{grid-template-columns:minmax(0,1fr)}
-.maker .lab{min-height:480px}
-}
-
-/* ---------- The first weeks: Home speaks to founders first ---------- */
-.opening-top{padding-top:18px;padding-bottom:clamp(28px,4vw,56px)}
-.opening-top .in{padding:clamp(28px,4vw,60px) clamp(18px,4vw,56px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;text-align:left}
-.opening-top .say{display:grid;gap:20px;justify-items:start}
-.opening-top h1{font-size:clamp(46px,6vw,92px);line-height:.96;text-wrap:balance}
-.opening-top .what{text-align:left}
-.fifty div{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(12px,1.6vw,20px) 4px}
-.fifty i{position:relative;justify-self:center;width:9px;height:clamp(44px,5vw,64px);border-radius:5px 5px 0 0;background:var(--crm);border:2px solid var(--ink);border-top:13px solid var(--ink)}
-.fifty .lit{border-top-color:var(--red)}
-.fifty .lit:before{content:"";position:absolute;left:50%;top:-27px;width:14px;height:18px;margin-left:-7px;background:var(--red);clip-path:path("M7 0C12 6 14 9 13 13C12 17 9 18 7 18C5 18 2 17 1 13C0 9 4 7 7 0Z")}
-.fifty p{margin-top:18px;font-weight:700}
-.motto-line{margin-top:20px;font:400 clamp(24px,2.6vw,38px)/1.15 Rozha,serif;max-width:none}
-.look-inside{margin-bottom:18px}
-@media(max-width:860px){
-.opening-top .in{grid-template-columns:minmax(0,1fr)}
-.opening-top .btn{width:100%}
+/* The first screen: search, one line, and real shops. The big label gives its frame and its cake away. */
+.hero{gap:10px}
+.lab.big{--b:transparent;padding:0;min-height:0}
+.big>.in{border:0;outline:0;padding:0;text-align:left;align-items:start}
+.big .win,.big .lead{display:none}
+.big .our-line{font-size:min(6.3vw,30px);line-height:1.1;letter-spacing:-.01em}
+.big .our-line span{display:inline}
+.all-shops{width:100%;margin:14px 0 32px}
+/* All categories at one look */
+.sheet a{padding:12px 4px 11px;gap:4px;justify-content:start}
+.sheet svg{width:44px}
+.sheet b{font-size:17px;line-height:1.05;display:grid;align-items:center}
+.sheet span{font-size:14px}
+.trust .in{min-height:0;flex-direction:row;text-align:left;padding:16px}
+.trust .mas .win{flex:0 0 40%;min-height:170px}
+.trust,.last-call{padding-block:36px}
+.ticks{font-size:17px;gap:8px}
+.last-call .btn{width:100%}
+.opening-top .deal .in{grid-template-columns:minmax(0,1fr)}
+.opening-top .deal .in{padding-block:16px 14px;gap:14px}
+.opening-top .say{gap:12px}
+.opening-top h1{font-size:min(7.2vw,36px);white-space:nowrap}
+.opening-top .motto-line{margin:16px 0 12px;font-size:min(4.7vw,30px);white-space:nowrap}
+.opening-top .fifty p{margin-top:8px;font-size:16px}
+.opening-top .lead{font-size:17px;line-height:1.4}
+.opening-top .deal .btn{width:100%}
+.opening-top .fifty div{gap:12px 1px}
+.opening-top .fifty i{width:6px;height:24px;border-width:1.5px;border-top-width:8px}
+.opening-top .fifty .lit:before{top:-20px;transform:scale(.6)}
 }

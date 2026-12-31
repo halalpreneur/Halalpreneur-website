@@ -3,6 +3,7 @@
 // The page itself goes where <slot /> is.
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import TabBar from '../components/TabBar.astro';
 import Message from '../components/Message.astro';
 import Contact from '../components/Contact.astro';
 import '../styles/global.css';
@@ -11,9 +12,10 @@ interface Props {
   title: string;
   description: string;
   hideFromGoogle?: boolean;
+  oneTask?: boolean; // a long form: nothing else at the bottom, so its own buttons are near the thumb
   photo?: string; // the picture of the link preview, like /photo/crumbs-by-sana/…-big
 }
-const { title, description, hideFromGoogle, photo } = Astro.props;
+const { title, description, hideFromGoogle, oneTask, photo } = Astro.props;
 const page = Astro.url.pathname.replace(/(\.html|\/)$/, '') || '/'; // /about.html and /about/ are both the page /about
 const { site } = Astro.locals; // our full address. Empty on the few pages that are made when we build
 ---
@@ -24,7 +26,7 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
     <meta charset="utf-8" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#117A50" />
     {hideFromGoogle && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" />
@@ -49,7 +51,7 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
     <link rel="preload" href="/fonts/rozha.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin />
   </head>
-  <body>
+  <body class={oneTask ? undefined : 'has-tabs'}>
     <!-- The striped shading used by all drawings -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <defs>
@@ -67,16 +69,19 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
     <Header />
     <main data-page={hideFromGoogle ? undefined : page}><slot /></main>
     <Footer />
+    {!oneTask && <TabBar />}
+    <p class="toast" id="toast" role="status"></p>
     <Message id="report-message" title="Report a listing">
       <p>
         Is something wrong with a business here? Open its page and tap “Report this page” at the end, or <Contact />.
-        I read every message.
+        We read every message.
       </p>
     </Message>
   </body>
 </html>
 
 <script>
+  import '../scripts/saved'; // the hearts
   import { count } from '../scripts/visit';
 
   // Counts that this page was opened. The admin pages have another frame, so they are never counted.

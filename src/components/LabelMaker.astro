@@ -1,7 +1,7 @@
 ---
 // "Print your own label": a founder types a name and sees the label change.
-import Art from '../Art.astro';
-import { categories } from '../../data/categories';
+import Art from './Art.astro';
+import { categories } from '../data/categories';
 
 const colours = [
   { code: 'red', name: 'Clay' },
@@ -18,7 +18,7 @@ const colours = [
     <form class="stack" id="maker">
       <h2>Print your own label</h2>
       <p class="lead">
-        Are you a Muslim founder? Type the name of your business and see how it would look here. Your page is free.
+        Type the name of your business and see how it would look here. Your page is free.
       </p>
       <label class="field">Business name<input id="maker-name" maxlength="28" value="Your Business" autocomplete="off" /></label>
       <div class="two">
@@ -33,7 +33,7 @@ const colours = [
           <input type="radio" name="colour" value={c.code} class={c.code} aria-label={c.name} checked={c.code === 'mus'} />
         ))}
       </fieldset>
-      <div class="row"><a class="btn" href="/list">List your business, free</a></div>
+      <div class="row"><a class="btn" href="/list/form">List your business, free</a></div>
     </form>
     <div aria-live="polite">
       <div class="lab mus" id="maker-label">

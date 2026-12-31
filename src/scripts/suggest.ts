@@ -52,7 +52,7 @@ form.addEventListener('submit', async (event) => {
     result = { message: 'It did not go through. Please check your internet and tap again. Your words are still here.' };
   }
   button.disabled = false;
-  button.textContent = 'Send it to MAS';
+  button.textContent = 'Send this shop to us';
   if (result.again) human.again();
   if (!result.ok) return wrong(result.field ?? '', result.message ?? 'It did not go through. Please try again in a few minutes.');
   if (!result.already) keepTip({ ticket, shop: tip.shop });
@@ -66,7 +66,7 @@ function thank(shop: string, already?: { name: string; slug: string } | null) {
   if (already) {
     text.textContent = `Good news: ${already.name} is here already. `;
     text.append(Object.assign(document.createElement('a'), { href: `/b/${already.slug}`, textContent: 'See the page' }));
-  } else text.textContent = `I look at ${shop} and write to the owner. If they say yes, you see it here on this phone, because you started it.`;
+  } else text.textContent = `We look at ${shop} and write to the owner. If they say yes, you see it here on this phone, because you started it.`;
 
   // One match for every shop you told us about
   const mine = myTips().length;

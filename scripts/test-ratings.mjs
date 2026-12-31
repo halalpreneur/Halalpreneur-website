@@ -91,7 +91,7 @@ await send(site, '/admin/do', { ref: crumbs, action: 'approve', ...Object.fromEn
 check('a founder who leaves and comes back keeps every rating, also the bad ones', JSON.stringify(live('crumbs-by-sana')) === JSON.stringify(was) && was.count === 41, [was, live('crumbs-by-sana')]);
 sql("UPDATE live_businesses SET checked_on = '2026-12-15', live_since = '2026-12-15' WHERE slug = 'crumbs-by-sana'");
 const oldCode = code('glow-ritual');
-check('the message to the founder has the rating link', decodeURIComponent(await (await fetch(`${site}/admin/${refOf('glow-ritual')}`, { headers: { cookie } })).text()).split(`/rate/${oldCode}`).length >= 4);
+check('the message to the founder has the rating link', (await (await fetch(`${site}/admin/${refOf('glow-ritual')}`, { headers: { cookie } })).text()).replaceAll('%2F', '/').split(`/rate/${oldCode}`).length >= 4);
 await send(site, '/admin/do', { ref: refOf('glow-ritual'), action: 'rate-link' }, cookie);
 check('a new link: the old one stops at once', code('glow-ritual') !== oldCode && (await fetch(`${site}/rate/${oldCode}`, { headers: { 'sec-fetch-mode': 'navigate' } })).status === 404 && (await sendJson(site, '/api/rate', { ...good(), code: oldCode })).status === 404);
 await send(site, '/admin/do', { ref: refs[4], action: 'remove' }, cookie);
@@ -170,7 +170,7 @@ try {
   check('“I did not order”: never again', !(await asks()));
 
   title('Sort by');
-  const names = () => tab.locator('#results a[data-find]:visible h3').allTextContents();
+  const names = () => tab.locator('#results [data-find]:visible h3').allTextContents();
   await tab.goto(`${site}/explore`);
   const best = await names();
   await tab.selectOption('#sort-by', 'rating');
@@ -183,7 +183,7 @@ try {
   const days = (await names()).map((name) => liveBusinesses.find((b) => b.name === name).day);
   check('newest', days.join() === [...days].sort().reverse().join(), days);
   await tab.selectOption('#sort-by', 'price');
-  const prices = await tab.locator('#results a[data-find]:visible').evaluateAll((all) => all.map((a) => JSON.parse(a.dataset.find).price));
+  const prices = await tab.locator('#results [data-find]:visible').evaluateAll((all) => all.map((a) => JSON.parse(a.dataset.find).price));
   const known = prices.filter((p) => p !== null);
   check('lowest price, and no price comes last', known.length > 5 && known.join() === [...known].sort((a, b) => a - b).join() && prices.slice(known.length).every((p) => p === null), prices);
   await tab.selectOption('#sort-by', '');

@@ -235,7 +235,7 @@ await page.fill('#orderTo', '12345');
 await page.locator('#orderTo').blur();
 check('a wrong number is told at once', (await errorOf('orderTo')).startsWith('Please check this number'), await errorOf('orderTo'));
 await page.fill('#orderTo', '91234 56780');
-check('shows the number like we read it', (await page.locator('[data-echo="orderTo"]').textContent()) === 'I read it as +91 91234 56780');
+check('shows the number like we read it', (await page.locator('[data-echo="orderTo"]').textContent()) === 'We read it as +91 91234 56780');
 check('WhatsApp: nobody types a number twice', !(await page.locator('#whatsapp').isVisible()));
 await pick('orderBy', 'website');
 check('a number is not kept as a link', (await page.inputValue('#orderTo')) === '');

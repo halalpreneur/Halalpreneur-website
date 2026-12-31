@@ -125,7 +125,7 @@ function paint() {
     const number = name === 'orderTo' && !takesNumber() ? '' : readPhone(clean(box.value));
     const echo = form.querySelector<HTMLElement>(`[data-echo="${name}"]`)!;
     echo.hidden = !number;
-    echo.textContent = number && `I read it as ${number.replace(/^(\+91)(\d{5})(\d{5})$/, '$1 $2 $3')}`;
+    echo.textContent = number && `We read it as ${number.replace(/^(\+91)(\d{5})(\d{5})$/, '$1 $2 $3')}`;
   }
   // Orders on WhatsApp: that number is enough for me too, if the founder wants no other one
   const same = orderBy() === 'whatsapp' && !ownNumber && !byId<HTMLInputElement>('whatsapp').value;
@@ -225,7 +225,7 @@ const pickers = photoPickers(form, () => shots, () => {
 function showReview() {
   const { errors, listing: b } = check();
   byId('public-order').textContent = ['Your page', b.orderTo && `and ${b.orderTo}`].filter(Boolean).join(' ');
-  byId('private-answers').textContent = [b.whatsapp !== b.orderTo && b.whatsapp, b.email, b.revenue && `income: ${b.revenue}`].filter(Boolean).join(', ') || 'Nothing. You gave me nothing private.';
+  byId('private-answers').textContent = [b.whatsapp !== b.orderTo && b.whatsapp, b.email, b.revenue && `income: ${b.revenue}`].filter(Boolean).join(', ') || 'Nothing. You gave us nothing private.';
   for (const place of form.querySelectorAll<HTMLElement>('[data-review]')) {
     const field = Object.keys(errors).find((name) => stepOf(name) === Number(place.dataset.review));
     place.textContent = field ? errors[field] : '';

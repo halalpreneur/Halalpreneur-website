@@ -4,16 +4,17 @@ import Art from './Art.astro';
 
 interface Props {
   title?: string;
-  class?: string;
 }
-const { title = 'Your business here', class: extra = '' } = Astro.props;
+const { title = 'Your business here' } = Astro.props;
 ---
 
-<a class:list={['lab open', extra]} href="/list">
-  <div class="in">
-    <div class="edge"><span>Your city</span><span>free</span></div>
-    <div class="win arch obj"><Art name="matchbox" /></div>
-    <h3>{title}</h3>
-    <p class="what">A free page for Muslim founders</p>
-  </div>
-</a>
+<div class="shop open-shop">
+  <a class="lab open" href="/list">
+    <div class="in">
+      <div class="edge"><span class="city">Your city</span><span class="price">free page</span></div>
+      <div class="win arch obj"><Art name="matchbox" /></div>
+      <h3>{title}</h3>
+      <p class="what">See how to list it</p>
+    </div>
+  </a>
+</div>

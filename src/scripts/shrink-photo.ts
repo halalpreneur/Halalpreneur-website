@@ -16,7 +16,7 @@ const sizes = {
 /** Gives a big and a small copy. Throws a message for the founder when the file is not usable. */
 export async function shrinkPhoto(file: File): Promise<Shot> {
   const start = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  if (!photoType(start)) throw new Error(`“${shortName(file)}” is not a photo I can use. Please choose a JPG, PNG or WebP photo.`);
+  if (!photoType(start)) throw new Error(`“${shortName(file)}” is not a photo we can use. Please choose a JPG, PNG or WebP photo.`);
 
   const address = URL.createObjectURL(file);
   try {
