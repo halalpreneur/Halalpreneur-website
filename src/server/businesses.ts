@@ -18,6 +18,8 @@ export interface Row {
   founder_photo: string; logo: string; photos: string[]; photos_missing: number;
   more_code: string; place_no: number;
   agreed_at: string; slug: string; checked_on: string; featured: number; to_founder: string;
+  friday: number; // 1 = checked and ready, it waits for the Friday Drop. The status is still "new"
+  drop_on: string;
 }
 interface SavedProduct { name: string; price: string; photo?: string } // photo = its name in our storage
 export interface Note { id: number; note: string; created_at: string }
@@ -27,7 +29,7 @@ export interface Note { id: number; note: string; created_at: string }
 const publicColumns = [
   'founder', 'name', 'line', 'category', 'city', 'region', 'sells_in', 'stage', 'since', 'about', 'why', 'products', 'search_words',
   'order_by', 'order_to', 'how_to_order', 'delivers_to', 'ready_in', 'pay_by', 'returns', 'offer', 'links', 'looking_for', 'proof', 'open_to_investors',
-  'founder_photo', 'logo', 'photos', 'place_no',
+  'founder_photo', 'logo', 'photos', 'place_no', 'drop_on',
 ].join(', ');
 
 const lists = ['products', 'links', 'looking_for', 'photos', 'ticked'] as const; // saved as JSON text
@@ -45,7 +47,7 @@ export async function readBusiness(ref: string): Promise<Row | null> {
 }
 
 export async function countByStatus(): Promise<Record<string, number>> {
-  const { results } = await db('SELECT status, COUNT(*) AS n FROM businesses GROUP BY status').all<{ status: string; n: number }>();
+  const { results } = await db("SELECT CASE WHEN friday = 1 THEN 'friday' ELSE status END AS status, COUNT(*) AS n FROM businesses GROUP BY 1").all<{ status: string; n: number }>();
   return Object.fromEntries(results.map((r) => [r.status, r.n]));
 }
 
@@ -54,8 +56,8 @@ export async function listBusinesses(status: string, search: string, page: numbe
   // New: who waits longest comes first. All others: the last change comes first.
   const order = status === 'new' ? 'created_at, id' : 'updated_at DESC, id DESC';
   const { results } = await db(
-    `SELECT ref, status, name, founder, category, city, created_at, featured, json_extract(photos, '$[0]') AS photo FROM businesses
-     WHERE (?1 = '' OR status = ?1)
+    `SELECT ref, CASE WHEN friday = 1 THEN 'friday' ELSE status END AS status, name, founder, category, city, created_at, featured, json_extract(photos, '$[0]') AS photo FROM businesses
+     WHERE (?1 = '' OR CASE WHEN friday = 1 THEN 'friday' ELSE status END = ?1)
        AND (?2 = '' OR instr(lower(name || ' ' || founder || ' ' || city || ' ' || ref || ' ' || private_whatsapp || ' ' || order_to), lower(?2)) > 0)
      ORDER BY ${order} LIMIT ?3 OFFSET ?4`,
     status, search, pageSize + 1, page * pageSize,
@@ -64,7 +66,7 @@ export async function listBusinesses(status: string, search: string, page: numbe
 }
 
 export const nextNew = (exceptRef: string) =>
-  db(`SELECT ref FROM businesses WHERE status = 'new' AND ref <> ? ORDER BY created_at, id LIMIT 1`, exceptRef).first<string>('ref');
+  db(`SELECT ref FROM businesses WHERE status = 'new' AND friday = 0 AND ref <> ? ORDER BY created_at, id LIMIT 1`, exceptRef).first<string>('ref');
 
 export const readNotes = async (id: number) =>
   (await db('SELECT id, note, created_at FROM admin_notes WHERE business_id = ? ORDER BY id DESC', id).all<Note>()).results;
@@ -93,17 +95,17 @@ export function priceFrom(products: { price: string }[]): number {
   return real.length ? Math.min(...real) : 0;
 }
 
-// The only place in the whole website that puts answers into live_businesses.
+// The only place in the whole website that puts answers into live_businesses. Only an approved business can go in.
+const intoLive = (price: string, which: string) =>
+  `INSERT INTO live_businesses (business_id, slug, checked_on, live_since, ticked, featured, price_from, supports, ${publicColumns})
+   SELECT id, slug, checked_on, live_since, ticked, featured, ${price}, (SELECT COUNT(*) FROM supports WHERE business_id = businesses.id), ${publicColumns}
+   FROM businesses WHERE ${which} AND status = 'approved'`;
+
 // It takes the old copy away, and puts a new one only when the business is approved.
 // So a business that is not approved can never stay on the website.
 const copyToLive = (id: number, products: { price: string }[]) => [
   db('DELETE FROM live_businesses WHERE business_id = ?', id),
-  db(
-    `INSERT INTO live_businesses (business_id, slug, checked_on, live_since, ticked, featured, price_from, supports, ${publicColumns})
-     SELECT id, slug, checked_on, live_since, ticked, featured, ?, (SELECT COUNT(*) FROM supports WHERE business_id = businesses.id), ${publicColumns}
-     FROM businesses WHERE id = ? AND status = 'approved'`,
-    priceFrom(products), id,
-  ),
+  db(intoLive('?1', 'id = ?2'), priceFrom(products), id),
   ratingsToLive(id),
 ];
 
@@ -126,15 +128,49 @@ async function newSlug(b: Row): Promise<string> {
   return `${name}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
-/** MAS ticked all points. For a live business this means: he checked it again today. */
-export async function approve(b: Row) {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // like 2026-12-28
+const todayInIndia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // like 2026-12-28
+
+/** MAS ticked all points. For a live business this means: he checked it again today. "forFriday" = checked, but it opens with the Friday Drop. */
+export async function approve(b: Row, forFriday = false) {
+  const today = todayInIndia();
   // The first time it goes live it gets its place: 1, 2, 3... Up to 50 it is "One of the first 50"
   await db('UPDATE businesses SET place_no = (SELECT MAX(place_no) + 1 FROM businesses) WHERE id = ? AND place_no = 0', b.id).run();
-  await change(b, { status: 'approved', slug: b.slug || (await newSlug(b)), checked_on: today, live_since: b.live_since || today, ticked: JSON.stringify(checks.map((c) => c.key)), to_founder: '' });
+  const checked = { slug: b.slug || (await newSlug(b)), checked_on: today, ticked: JSON.stringify(checks.map((c) => c.key)), to_founder: '' };
+  // The status stays "new" until Friday, so copyToLive can't put it on the website
+  await change(b, forFriday ? { ...checked, status: 'new', friday: 1 } : { ...checked, status: 'approved', friday: 0, live_since: b.live_since || today });
   await makeRateLink(b.id);
 }
-export const setStatus = (b: Row, status: 'needs a fix' | 'rejected' | 'removed', toFounder = '') => change(b, { status, to_founder: toFounder, featured: 0 });
+
+// ---------- The Friday Drop ----------
+
+export interface Waiting { id: number; ref: string; name: string; founder: string; city: string; category: string; photo: string | null; ready: number }
+/** The shops that wait for Friday. ready = 0: MAS changed something after his check, so it must be checked again first. */
+export const waitingForFriday = async () =>
+  (await db(`SELECT id, ref, name, founder, city, category, json_extract(photos, '$[0]') AS photo, json_array_length(ticked) = ? AS ready FROM businesses WHERE friday = 1 ORDER BY updated_at, id`, checks.length).all<Waiting>()).results;
+
+/** The shops of the last drop, so MAS can tell each founder. */
+export const lastDrop = async () =>
+  (await db(`SELECT ref, name, founder, city, drop_on FROM businesses WHERE status = 'approved' AND drop_on <> '' AND drop_on = (SELECT MAX(drop_on) FROM businesses WHERE status = 'approved') ORDER BY id`).all<{ ref: string; name: string; founder: string; city: string; drop_on: string }>()).results;
+
+export const mostInOneDrop = 20; // the free database allows 50 commands at a time, and every shop needs one
+/** Opens all shops that are ready, in one moment. Gives back how many. */
+export async function openFriday(): Promise<number> {
+  const { results } = await db('SELECT id, products FROM businesses WHERE friday = 1 AND json_array_length(ticked) = ? ORDER BY updated_at, id LIMIT ?', checks.length, mostInOneDrop).all<{ id: number; products: string }>();
+  if (!results.length) return 0;
+  const prices = JSON.stringify(Object.fromEntries(results.map((r) => [r.id, priceFrom(JSON.parse(r.products))])));
+  const today = todayInIndia();
+  const these = '(SELECT CAST(key AS INTEGER) FROM json_each(?1))';
+  await env.DB.batch([
+    db(`UPDATE businesses SET status = 'approved', friday = 0, drop_on = ?2, live_since = CASE live_since WHEN '' THEN ?2 ELSE live_since END, updated_at = CURRENT_TIMESTAMP WHERE friday = 1 AND id IN ${these}`, prices, today),
+    db(`DELETE FROM live_businesses WHERE business_id IN ${these}`, prices),
+    db(intoLive(`(SELECT value FROM json_each(?1) WHERE CAST(key AS INTEGER) = businesses.id)`, `id IN ${these}`), prices),
+    ...results.map((r) => ratingsToLive(r.id)), // a shop that was here before keeps its ratings
+  ]);
+  return results.length;
+}
+export const setStatus = (b: Row, status: 'needs a fix' | 'rejected' | 'removed', toFounder = '') => change(b, { status, to_founder: toFounder, featured: 0, friday: 0 });
+/** Not on Friday: back to the new ones. */
+export const notOnFriday = (b: Row) => change(b, { friday: 0 });
 export const setFeatured = (b: Row, on: boolean) => change(b, { featured: on ? 1 : 0 });
 
 // The public box says only what MAS really looked at. A new price, link or photo is not checked yet,

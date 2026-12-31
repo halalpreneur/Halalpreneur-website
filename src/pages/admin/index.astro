@@ -66,6 +66,7 @@ const newOnes = counts.new ?? 0;
     {newRatings > 0 && <p class="done"><a href="/admin/ratings">{newRatings === 1 ? '1 new rating' : `${newRatings} new ratings`} to check</a></p>}
 
     {newTips! > 0 && <p class="done"><a href="/admin/shops">{newTips === 1 ? '1 good shop' : `${newTips} good shops`} to invite</a></p>}
+    {(counts.friday ?? 0) > 0 && <p class="done"><a href="/admin/friday">{counts.friday === 1 ? '1 shop waits' : `${counts.friday} shops wait`} for the Friday Drop</a></p>}
     {packets.map((p) => <p class="done"><a href={`/admin/${p.ref}#more`}>{p.name} sent more answers</a></p>)}
 
     <nav class="tabs" aria-label="Which businesses">

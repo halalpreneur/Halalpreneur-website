@@ -1,0 +1,26 @@
+---
+// What MAS sent, and the one that goes out now. src/scripts/admin-news.ts moves an open one along while he looks.
+import { daysAgo } from '../../data/days';
+import type { News } from '../../server/news';
+interface Props { all: (News & { opened: number })[] }
+const { all } = Astro.props;
+---
+
+{all.map((n) => (
+  <article class="sheet" data-sending={n.status === 'sending' ? n.id : undefined}><div class="in">
+    <p class="state"><b class:list={['status', n.status === 'done' && 'approved', n.status === 'stopped' && 'rejected']}>{{ sending: 'Going out', done: 'Sent', stopped: 'Stopped' }[n.status]}</b><span>{daysAgo(n.created_at)}</span></p>
+    <h2>{n.title}</h2>
+    <p>{n.words}</p>
+    <dl class="all">
+      <dt>For</dt><dd>{n.city || 'All cities'}, {n.category || 'all categories'}</dd>
+      <dt>Phones</dt><dd><span data-sent>{n.sent.toLocaleString('en-IN')}</span> got it{n.gone > 0 && <small>{n.gone} do not exist any more. They are deleted.</small>}</dd>
+      <dt>Opened</dt><dd>{n.opened.toLocaleString('en-IN')}</dd>
+    </dl>
+    {n.status === 'sending' && (
+      <>
+        <p class="note" data-progress role="status">It goes out in small groups, also when you close this page.</p>
+        <form method="post" action="/admin/news/do"><input type="hidden" name="id" value={n.id} /><button class="btn line" name="action" value="stop">Stop it for the rest</button></form>
+      </>
+    )}
+  </div></article>
+))}

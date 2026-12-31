@@ -106,6 +106,7 @@ export const visitors = {
   inviteSeen: 412,
   inviteOpened: 96, // how many gave a contact = the list "contacts" below
   cardsShared: 11,
+  news: { asked: 176, blocked: 19, on: 148, 'opened-1': 61 }, // notifications
 
   // business: [opened, order taps, shared]
   businesses: {

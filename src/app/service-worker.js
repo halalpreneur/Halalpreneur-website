@@ -15,7 +15,7 @@ const boxes = ['files', 'pages', 'photos', 'mine'];
 const always = ['/', '/saved', '/me', '/offline']; // kept from the first visit on
 
 // ONLY these pages may stay on a phone. Everything else (admin, "Add more", rating links, the founder form, /api) never does.
-const allowed = ['/', '/explore', '/saved', '/me', '/member', '/app', '/list', '/about', '/privacy', '/terms', '/offline'];
+const allowed = ['/', '/explore', '/saved', '/me', '/member', '/app', '/friday', '/list', '/about', '/privacy', '/terms', '/offline'];
 const shop = /^\/b\/([a-z0-9-]{1,120})$/;
 const nameOf = (url) => new URL(url, location.origin).pathname.replace(/(.)\/$/, '$1'); // without "?…" and without "/" at the end
 const mayKeep = (page) => allowed.includes(page) || shop.test(page);
@@ -221,4 +221,46 @@ addEventListener('message', (event) => {
   // Its photos are in the normal memory of the phone already, so this costs no internet
   for (const photo of (Array.isArray(photos) ? photos : []).filter((name) => /^\/photos?\/[\w./-]+$/.test(name)).slice(0, 20))
     event.waitUntil(fetch(photo).then((answer) => isGood(answer) && put('photos', photo, answer)).catch(() => {}));
+});
+
+// ---------- Notifications ----------
+// Google, Apple or Mozilla woke this phone up. The message is unlocked already. An iPhone wants that we always show something.
+addEventListener('push', (event) => {
+  let news = {};
+  try { news = event.data.json(); } catch { /* it came broken */ }
+  event.waitUntil(registration.showNotification(news.title || 'Halalpreneur', {
+    body: news.body || 'Something new is waiting for you.',
+    icon: '/icons/192.png', badge: '/icons/badge.png', tag: `news-${news.id ?? 0}`, data: { url: news.url || '/' },
+    actions: [{ action: 'open', title: 'Look' }, { action: 'stop', title: 'Stop these' }], // an iPhone has no buttons here
+  }));
+});
+addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(event.action === 'stop' ? stopNews() : openNews(event.notification.data?.url));
+});
+async function openNews(url) {
+  const page = new URL(url ?? '/', location.origin);
+  if (page.origin !== location.origin) return;
+  const [open] = await clients.matchAll({ type: 'window' });
+  if (!open) return clients.openWindow(page.href);
+  await open.focus().catch(() => {});
+  return open.navigate(page.href).catch(() => clients.openWindow(page.href));
+}
+const tellNews = (more) => fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(more) });
+async function stopNews() {
+  const now = await registration.pushManager.getSubscription();
+  if (!now) return;
+  await now.unsubscribe(); // from here on nothing arrives, also when our server does not hear us now
+  await tellNews({ action: 'off', address: now.endpoint }).catch(() => {});
+}
+// The browser gave this phone a new address. City and wishes stay as they are.
+addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    const { key } = await (await fetch('/api/push')).json();
+    const old = event.oldSubscription?.endpoint;
+    if (!key || !old) return;
+    const now = event.newSubscription ?? (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
+    const { endpoint, keys } = now.toJSON();
+    await tellNews({ action: 'moved', old, address: endpoint, ...keys, key });
+  })().catch(() => {}));
 });

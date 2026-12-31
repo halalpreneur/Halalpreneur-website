@@ -23,7 +23,8 @@ const keepOnce = (text, list = styles) => (list.includes(text) ? list.indexOf(te
 // In the preview an address like /explore?q=cake can't be in the address bar, so the page asks the preview instead.
 const usePreviewAddress = (code) =>
   code.replaceAll('location.host}', '"example.com"}').replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState').replaceAll('location.assign', 'preview.go')
-    .replaceAll('localStorage', 'preview.memory').replaceAll('navigator.serviceWorker', 'preview.helper').replaceAll('location.reload', 'preview.reload').replaceAll('navigator.share', 'preview.share').replaceAll('navigator.canShare', 'preview.canShare');
+    .replaceAll('localStorage', 'preview.memory').replaceAll('navigator.serviceWorker', 'preview.helper').replaceAll('location.reload', 'preview.reload').replaceAll('navigator.share', 'preview.share').replaceAll('navigator.canShare', 'preview.canShare')
+    .replaceAll('navigator.userAgent', 'preview.agent()').replaceAll('navigator.standalone', '(preview.kind === "iPhone app")').replace(/([`'"])(PushManager|Notification)\1\s*in window/g, 'true').replaceAll('Notification.permission', 'preview.notice.permission').replaceAll('Notification.requestPermission', 'preview.notice.ask');
 
 // All scripts of one page become one script. So a file that two of them use runs only once, like on the real website.
 const joined = new Map();
@@ -107,7 +108,7 @@ const result = `<!DOCTYPE html>
 #say{flex-basis:100%;margin:0}
 #photo-big{width:min(900px,94vw)}#photo-big img{width:100%;border-radius:6px}</style></head>
 <body><div id="switch" role="group" aria-label="Only in this preview: how many businesses"><span>Businesses to show:</span>
-<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><button data-flight aria-pressed="false">No internet</button><p id="say" role="status" hidden></p></div>
+<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><button data-flight aria-pressed="false">No internet</button><button data-phone>Phone: yours</button><p id="say" role="status" hidden></p></div>
 <div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p style="white-space:pre-line"></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
 <script type="application/json" id="data">${json({ sets, admin, styles, codes, photos, contactsFile })}</script>
 <script>{
@@ -136,6 +137,34 @@ const result = `<!DOCTYPE html>
   window.preview.share = async ({ text }) => tell('On the real website the share menu of your phone opens now, for example with Instagram, with this message: “' + text + '”');
   window.preview.canShare = () => true;
 
+  // Which phone do we pretend to be? The page /news and /app look different on each one.
+  const kinds = {
+    yours: '', Android: 'Mozilla/5.0 (Linux; Android 16; K) Chrome/150 Mobile Safari/537.36',
+    iPhone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Version/26 Safari/604.1', 'iPhone app': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)',
+    Instagram: 'Mozilla/5.0 (Linux; Android 16; K; wv) Chrome/150 Mobile Safari/537.36 Instagram 400',
+  };
+  window.preview.kind = 'yours';
+  // The app of Claude is a small browser too, like Instagram. We leave that sign out, or you would always see "open your real browser"
+  window.preview.agent = () => kinds[preview.kind] || navigator.userAgent.replace('; wv)', ')');
+
+  // Notifications: nothing real happens here, a box says what your phone would do.
+  const phoneShows = (title, words) => tell('This is what your phone would show now:\\n\\n' + title + '\\n' + words);
+  let joined = null;
+  window.preview.notice = {
+    permission: 'default',
+    ask: () => new Promise((done) => {
+      tell('On the real website your phone itself asks now: “Allow notifications?”. Here we pretend that you tapped “Allow”.');
+      document.getElementById('pretend').addEventListener('close', () => done((preview.notice.permission = 'granted')), { once: true });
+    }),
+  };
+  const manager = {
+    getSubscription: async () => joined,
+    subscribe: async () => (joined = { endpoint: 'preview', toJSON: () => ({ endpoint: 'preview', keys: {} }), unsubscribe: async () => { joined = null; return true; } }),
+  };
+  const helper = { pushManager: manager, showNotification: async (title, { body }) => phoneShows(title, body) };
+  if (preview.memory.getItem('news')) void manager.subscribe(); // turned on in an earlier visit
+  window.preview.helper = { ready: Promise.resolve(helper), register: async () => { throw new Error('not in the preview'); }, getRegistration: async () => helper };
+
   // The viewer of this page asks MAS first, then it saves the file.
   async function save(filename, data) {
     const downloads = await window.claude?.use('downloads').catch(() => null);
@@ -144,8 +173,26 @@ const result = `<!DOCTYPE html>
   }
 
   // There is no server in the preview. This pretends to be /api, so nothing is sent or saved.
+  let sentNow = 0;
   const realFetch = window.fetch;
   window.fetch = async (url, options) => {
+    if (String(url).startsWith('/admin/news/count')) {
+      const asked = new URLSearchParams(String(url).split('?')[1]);
+      const all = Math.round(148 / (asked.get('city') ? 5 : 1) / (asked.get('category') ? 2 : 1));
+      return Response.json({ all, get: all - Math.round(all / 9), night: 0 });
+    }
+    if (url === '/admin/news/do') {
+      if (options.body.get('action') === 'try') {
+        const [title, words] = ['title', 'words'].map((name) => options.body.get(name).trim());
+        if (!title || !words) return Response.json({ result: 'empty' });
+        phoneShows(title, words);
+        return Response.json({ result: 'sent' });
+      }
+      await new Promise((done) => setTimeout(done, 700));
+      sentNow = Math.min(132, sentNow + 12);
+      return Response.json({ status: sentNow < 132 ? 'sending' : 'done', sent: sentNow, waits: 0 });
+    }
+    if (url === '/api/push') return Response.json({ ok: true });
     if (url === '/admin/do') throw new Error('The preview has no server, so it can’t save a photo.');
     if (url === '/api/support') {
       const { slug, on } = JSON.parse(options.body);
@@ -194,7 +241,13 @@ const result = `<!DOCTYPE html>
     const path = form.getAttribute('action');
     if (path === '/admin/login') { loggedIn = !data.get('out'); return go('/admin'); }
     if (path.endsWith('/edit')) { sayNext = 'Preview: your changes are not kept.'; return go(path.replace('/edit', '/saved')); }
-    const action = data.get('action');
+    const action = data.get('when') ?? data.get('action'); // "Approve for Friday"
+    if (path === '/admin/news/do') {
+      if (!admin['/admin/news/' + action]) return say('Preview: this button works on the real website. Here it does nothing.');
+      sentNow = 0;
+      sayNext = 'Preview: nothing is really sent or opened. The numbers are made up.';
+      return go('/admin/news/' + action);
+    }
     const next = '/admin/' + data.get('ref') + '/' + action;
     if (!admin[next]) return say('Preview: this button works on the real website. Here it saves nothing.');
     const ticked = [...form.querySelectorAll('input[type=checkbox]:checked')].map((box) => box.nextElementSibling.textContent);
@@ -265,8 +318,16 @@ const result = `<!DOCTYPE html>
     const button = event.target.closest('#switch button');
     if (button?.hasAttribute('data-admin')) return go(current.startsWith('/admin') ? '/' : '/admin');
     if (button?.hasAttribute('data-new')) { // forget this visitor, so the invite comes again
-      for (const key of ['member', 'visit', 'orders', 'tips', 'saved', 'support-number', 'app-ask']) preview.memory.removeItem(key);
+      for (const key of ['member', 'visit', 'orders', 'tips', 'saved', 'support-number', 'app-ask', 'news']) preview.memory.removeItem(key);
+      joined = null;
+      preview.notice.permission = 'default';
       return go('/');
+    }
+    if (button?.hasAttribute('data-phone')) {
+      const names = Object.keys(kinds);
+      preview.kind = names[(names.indexOf(preview.kind) + 1) % names.length];
+      button.textContent = 'Phone: ' + preview.kind;
+      return show(current);
     }
     if (button?.hasAttribute('data-next-day')) { // pretends that one day went by since you tapped an order button
       const orders = JSON.parse(preview.memory.getItem('orders') || '{}');

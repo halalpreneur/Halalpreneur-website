@@ -39,7 +39,7 @@ await loadTips(site);
 await loadMore(site, refs[4]);
 loadVisitors();
 const [newOne, , scam, , liveOne] = refs;
-const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id'), sql('SELECT * FROM reports ORDER BY id'), sql('SELECT * FROM intro_requests ORDER BY id'), sql('SELECT * FROM contacts ORDER BY member_no'), sql('SELECT * FROM word_links'), sql('SELECT * FROM ratings ORDER BY id'), sql('SELECT * FROM rate_links'), sql('SELECT * FROM shop_tips'), sql('SELECT * FROM additions')]);
+const everything = () => JSON.stringify([sql('SELECT * FROM businesses ORDER BY id'), sql('SELECT * FROM live_businesses ORDER BY business_id'), sql('SELECT * FROM admin_notes ORDER BY id'), sql('SELECT * FROM reports ORDER BY id'), sql('SELECT * FROM intro_requests ORDER BY id'), sql('SELECT * FROM contacts ORDER BY member_no'), sql('SELECT * FROM word_links'), sql('SELECT * FROM ratings ORDER BY id'), sql('SELECT * FROM rate_links'), sql('SELECT * FROM shop_tips'), sql('SELECT * FROM additions'), sql('SELECT * FROM news'), sql('SELECT * FROM phones')]);
 const row = (ref) => sql('SELECT * FROM businesses WHERE ref = ?', ref)[0];
 const liveRow = (ref) => sql('SELECT l.* FROM live_businesses l JOIN businesses b ON b.id = l.business_id WHERE b.ref = ?', ref)[0];
 
@@ -93,6 +93,7 @@ for (const [who, value] of Object.entries(falseLogins)) {
     ...addresses.flatMap((path) => ['GET', 'HEAD', 'PUT', 'DELETE'].map(async (method) =>
       look(method, path, await visit(method, path, value)))),
     ...actions.map(async (action) => look('POST', action, await send(site, '/admin/do', { ref: action === 'feature' || action.startsWith('more') ? liveOne : newOne, action, sure: 'yes', words: 'x', note: 'x', id: '1', photo: photo.slice(0, -4), 'fix-links': 'yes', ...allTicks }, value))),
+    ...['send', 'open', 'open-send', 'go', 'try', 'stop'].map(async (action) => look('POST', `news ${action}`, await send(site, '/admin/news/do', { action, id: '1', sure: 'yes', title: 'x', words: 'x', opens: '/' }, value))),
     send(site, '/admin/data/do', { action: 'delete', number: '1' }, value).then((r) => look('POST', 'delete a contact', r)),
     send(site, '/admin/data/do', { action: 'connect', words: 'x', to: 'category:Travel' }, value).then((r) => look('POST', 'connect words', r)),
     send(site, `/admin/${newOne}/edit`, { name: 'Hacked' }, value).then((r) => look('POST', 'edit', r)),
@@ -159,7 +160,7 @@ try {
   check('the email button leads through the login to the business', true);
   check('nothing is wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   check('photos show', await page.locator('.shots img').first().evaluate((i) => i.decode().then(() => i.naturalWidth > 100)));
-  const small = await page.evaluate(() => [...document.querySelectorAll('button, .btn, summary, .tick, .all a, .back')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim()));
+  const small = await page.evaluate(() => [...document.querySelectorAll('button, .btn, summary, .tick, .all a, .go-back')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim()));
   check('everything to tap is big enough', !small.length, small);
 
   await page.tap('text=Approve');

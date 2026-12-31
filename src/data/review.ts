@@ -2,7 +2,7 @@
 
 import { buyingFacts, linkKinds } from './listing';
 
-export type MessageKind = 'live' | 'fix' | 'no';
+export type MessageKind = 'live' | 'friday' | 'fix' | 'no';
 interface About { ref: string; founder: string; name: string; to_founder: string }
 
 /** What a founder can send to customers. "link" = their own rating link. */
@@ -16,6 +16,8 @@ export function founderMessage(kind: MessageKind, b: About, page: string, links:
   const end = `Your number: ${b.ref}`;
   if (kind === 'live')
     return `${hello}\n\nAlhamdulillah, the page of ${b.name} is live:\n${page}\n\nPlease look at it once, then share it with your customers.\n\nI made pictures for you: a Story, a poster with a QR code, and labels for your parcels:\n${page}/kit\n\n${links.more ? `Your page gets more orders with more photos and prices. Add them here, this link is only for you:\n${links.more}\n\n` : ''}${links.rate ? `${askCustomers(links.rate)}\n\n` : ''}${end}`;
+  if (kind === 'friday')
+    return `${hello}\n\nAlhamdulillah, we checked ${b.name} and it is ready. It opens this Friday, together with other new shops, in our Friday Drop.\n\nPlease tell your customers and friends to look on Friday. We send you the link as soon as your page is open.\n\n${links.more ? `Until then you can still add photos and prices. This link is only for you:\n${links.more}\n\n` : ''}${end}`;
   if (kind === 'fix')
     return `${hello}\n\nJazakAllahu khairan for sending ${b.name}. Before it goes live, please help us with this:\n\n${b.to_founder || '- '}\n\nYou can answer here, and we change it for you. ${links.more ? `Photos and prices you can also add yourself, this link is only for you:\n${links.more}` : 'You do not need to fill the form again.'}\n\n${end}`;
   return `${hello}\n\nJazakAllahu khairan for sending ${b.name}. We looked at it carefully, and we are sorry, we can’t list it this time.${b.to_founder ? `\n\n${b.to_founder}` : ''}\n\nMay Allah put barakah in your work.\n\n${end}`;
@@ -24,7 +26,7 @@ export function founderMessage(kind: MessageKind, b: About, page: string, links:
 export { whatsappLink as whatsapp } from './order';
 
 export const statusNames: Record<string, string> = {
-  new: 'New', 'needs a fix': 'Needs a fix', approved: 'Live', rejected: 'Rejected', removed: 'Removed',
+  new: 'New', friday: 'Ready for Friday', 'needs a fix': 'Needs a fix', approved: 'Live', rejected: 'Rejected', removed: 'Removed',
 };
 
 /** The names of the answers that a founder can add later, for admin. */

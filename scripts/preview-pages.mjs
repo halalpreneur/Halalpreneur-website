@@ -1,7 +1,8 @@
 // Takes the real pages out of the test website, filled with made-up businesses, for the preview link.
+import { readFileSync } from 'node:fs';
 import { renderSVG } from 'uqr';
 import { founderAddedMore, waitingFounders, liveBusinesses } from '../test-data/made-up.mjs';
-import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadMore, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
+import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadMore, loadPhones, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
 
 export const words = 'WORDS-FROM-THE-FORM'; // the preview puts in what MAS ticked and wrote
 
@@ -38,10 +39,11 @@ async function readPublicPages(site, cookie, finished) {
   const read = async () => {
     const live = sql('SELECT slug, name, photos, founder_photo, products FROM live_businesses');
     const pages = {};
-    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`])]) {
+    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/news', '/friday', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`])]) {
       let html = await fetch(site + address).then((r) => r.text());
       // The QR code must not lead to our own computer
       if (address === '/app') html = html.replace(/(<div class="qr"[^>]*>)[\s\S]*?<\/svg>/, (_, box) => box + renderSVG('https://example.com/app', { border: 2, whiteColor: '#FFF3DC', blackColor: '#4A0D1A' }));
+      if (address === '/news') html = html.replace(/data-key="[^"]*"/, 'data-key="preview"');
       // Back to the names of the photo files, because the preview has those
       for (const row of live) {
         const { photos, face, productPhotos = {} } = liveBusinesses.find((b) => b.name === row.name);
@@ -62,6 +64,8 @@ async function readPublicPages(site, cookie, finished) {
     if (i === 0) sets[1] = await read();
     if (i === 4) sets[5] = await read();
   }
+  // The last three opened together on a Friday
+  sql("UPDATE live_businesses SET drop_on = '2026-12-25' WHERE business_id IN (SELECT business_id FROM live_businesses ORDER BY business_id DESC LIMIT 3)");
   sets.all = await read();
   // And once while the database does not answer
   const live = Object.keys(sets.all).filter((address) => address.startsWith('/b/'));
@@ -91,6 +95,8 @@ async function readAdminPages(site, cookie) {
   await loadMessages(site);
   await loadTips(site);
   await loadMore(site, refs[4]);
+  loadPhones(readFileSync('.dev.vars', 'utf8').match(/^PUSH_KEY=(.{16})/m)[1]);
+  for (const ref of refs.slice(0, 2)) await send(site, '/admin/do', { ref, action: 'approve', when: 'friday', ...allTicks }, cookie); // two wait for Friday
   const rows = sql(`SELECT ref, status, photos, products FROM businesses WHERE ${isMadeUp}`);
   const pages = {};
   const keep = async (address, path, login = cookie) => {
@@ -110,7 +116,7 @@ async function readAdminPages(site, cookie) {
   };
 
   await keep('/admin/login', '/admin', '');
-  for (const status of ['new', 'needs a fix', 'approved', 'rejected', 'removed', 'all']) await keep(`/admin/show/${status.replaceAll(' ', '-')}`, `/admin?show=${status}`);
+  for (const status of ['new', 'friday', 'needs a fix', 'approved', 'rejected', 'removed', 'all']) await keep(`/admin/show/${status.replaceAll(' ', '-')}`, `/admin?show=${status}`);
   await keep('/admin/messages', '/admin/messages');
   await keep('/admin/ratings', '/admin/ratings');
   await keep('/admin/shops', '/admin/shops');
@@ -118,12 +124,21 @@ async function readAdminPages(site, cookie) {
     await keep(`/admin/${ref}`, `/admin/${ref}`);
     await keep(`/admin/${ref}/edit`, `/admin/${ref}/edit`);
     await keep(`/admin/${ref}/saved`, `/admin/${ref}?done=saved`);
-    const old = sql('SELECT status, slug, checked_on, live_since, ticked, to_founder FROM businesses WHERE ref = ?', ref)[0];
-    for (const action of status === 'approved' ? ['approve', 'fix', 'remove', 'feature'] : ['approve', 'fix', 'reject', 'remove']) {
-      const answer = await send(site, '/admin/do', { ref, action, words, ...allTicks }, cookie);
+    const old = sql('SELECT status, slug, checked_on, live_since, ticked, to_founder, friday, place_no FROM businesses WHERE ref = ?', ref)[0];
+    for (const action of status === 'approved' ? ['approve', 'fix', 'remove', 'feature'] : ['approve', 'friday', 'fix', 'reject', 'remove']) {
+      const answer = await send(site, '/admin/do', { ref, ...(action === 'friday' ? { action: 'approve', when: 'friday' } : { action }), words, ...allTicks }, cookie);
       await keep(`/admin/${ref}/${action}`, answer.headers.get('location'));
-      sql('UPDATE businesses SET status = ?, slug = ?, checked_on = ?, live_since = ?, ticked = ?, to_founder = ?, featured = 0 WHERE ref = ?', ...Object.values(old), ref);
+      sql('UPDATE businesses SET status = ?, slug = ?, checked_on = ?, live_since = ?, ticked = ?, to_founder = ?, friday = ?, place_no = ?, featured = 0 WHERE ref = ?', ...Object.values(old), ref);
     }
   }
+  // News, and the Friday Drop before and after
+  await keep('/admin/news', '/admin/news');
+  await keep('/admin/friday', '/admin/friday');
+  await send(site, '/admin/news/do', { action: 'send', sure: 'yes', title: 'Your message', words: 'On the real website your own words stand here.', opens: '/explore' }, cookie);
+  await keep('/admin/news/send', '/admin/news?done=sent');
+  sql("DELETE FROM news WHERE status = 'sending'");
+  await send(site, '/admin/news/do', { action: 'open', sure: 'yes' }, cookie);
+  await keep('/admin/news/open', '/admin/friday?done=opened');
+  await keep('/admin/news/open-send', '/admin/friday?done=sent');
   return pages;
 }

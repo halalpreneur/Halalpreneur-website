@@ -370,7 +370,7 @@ for (const name of readFileSync('.dev.vars', 'utf8').matchAll(/^\w+=(.+)$/gm)) s
 for (const b of live) for (const known of [b.order_to.replace(/\D/g, ''), b.name]) secrets.delete(known);
 // 2. Open every public address like a stranger, and follow every link. Look at the whole source, and at the headers.
 const seen = new Map();
-const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/member', '/me', '/saved', '/saved/labels?shops=crumbs-by-sana,rukhsars-tiffin', '/suggest', '/list/more/aaaaaaaaaaaaaaaaaaaaaaaa', '/api/more', '/api/suggest', '/api/tip-news', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/api/count', '/api/interest', '/api/need', '/api/member', '/api/order', '/api/rate', '/rate/000000000000', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
+const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/member', '/me', '/saved', '/saved/labels?shops=crumbs-by-sana,rukhsars-tiffin', '/suggest', '/news', '/friday', '/api/push', '/list/more/aaaaaaaaaaaaaaaaaaaaaaaa', '/api/more', '/api/suggest', '/api/tip-news', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/api/count', '/api/interest', '/api/need', '/api/member', '/api/order', '/api/rate', '/rate/000000000000', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
 while (todo.length) {
   const path = todo.pop();
   if (seen.has(path)) continue;

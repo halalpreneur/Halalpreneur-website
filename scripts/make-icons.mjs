@@ -23,6 +23,8 @@ const icon = (svg, size) => `<style>*{margin:0}svg{display:block;width:${size}px
 // "full" fills the whole square and keeps the logo in the middle, because Android may cut it into a circle
 const full = `<svg viewBox="-14 -14 128 128" xmlns="http://www.w3.org/2000/svg"><rect x="-14" y="-14" width="128" height="128" fill="#0B3B36"/>${square.replace(/^<svg[^>]*>/, '').replace('</svg>', '')}</svg>`;
 
+// The small sign at the top of an Android phone when a notification comes. Android uses only its shape, in white
+const badge = `<svg viewBox="12 14 76 76" xmlns="http://www.w3.org/2000/svg">${logo.replace(/^<svg[^>]*><rect[^>]*>/, '').replaceAll(/fill="#\w+"/g, 'fill="#fff"')}`;
 
 // The opening screen of the app on an iPhone: one matchbox label in the middle, on our green
 const opening = `<style>
@@ -49,7 +51,7 @@ mkdirSync('public/icons/open', { recursive: true });
 const browser = await browserTool().launch();
 for (const [name, html, width, height, sharp = 1] of [
   ['192.png', icon(logo, 192), 192, 192], ['512.png', icon(logo, 512), 512, 512], ['full.png', icon(full, 512), 512, 512],
-  ['apple.png', icon(square, 180), 180, 180], ['share.jpg', share, 1200, 630],
+  ['apple.png', icon(square, 180), 180, 180], ['badge.png', icon(badge, 96), 96, 96], ['share.jpg', share, 1200, 630],
   ['app-1.jpg', poster('#C2431C', '#FFF3DC', 'Muslim shops, one tap away', `<img src="${file('public/photos/hero-cake.webp', 'image/webp')}">`), 720, 1280],
   ['app-2.jpg', hatch + poster('#FFC72E', '#4A0D1A', 'Your saved shops open without internet', readFileSync('src/art/phone.svg', 'utf8')), 720, 1280],
   ...iphones.map(([w, h, sharp]) => [`open/${w * sharp}x${h * sharp}.png`, opening, w, h, sharp]),

@@ -1,0 +1,10 @@
+---
+// For everyone whose phone can't get our notifications: the WhatsApp Channel of MAS, or Instagram while there is no Channel link.
+import { myLinks } from '../data/my-links';
+const channel = myLinks.whatsappChannel;
+---
+
+<div class="elsewhere">
+  <p>{channel ? 'Hear it on WhatsApp instead. Other followers can’t see your number there.' : 'Follow us on Instagram instead. New shops come there too.'}</p>
+  <a class:list={['btn', channel ? 'wa' : 'ink']} href={channel || myLinks.instagram} target="_blank" rel="noopener noreferrer">{channel ? 'Join the WhatsApp Channel' : 'Follow @halal_preneur1'}</a>
+</div>

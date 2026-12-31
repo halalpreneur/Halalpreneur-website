@@ -1,0 +1,93 @@
+---
+// The Friday Drop ( /admin/friday ): the shops that wait, and one button that opens them all with one notification.
+import Admin from '../../../layouts/Admin.astro';
+import NewsForm from '../../../components/admin/NewsForm.astro';
+import { count } from '../../../data/businesses';
+import { dayText } from '../../../data/days';
+import { longest } from '../../../data/news';
+import { lastDrop, mostInOneDrop, waitingForFriday } from '../../../server/businesses';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+import { publicKey } from '../../../server/push';
+import '../../../styles/news.css';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+const [waiting, opened] = await Promise.all([waitingForFriday(), lastDrop()]);
+const ready = waiting.filter((b) => b.ready).slice(0, mostInOneDrop);
+const isFriday = new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }) === 'Friday';
+const hasKey = !!publicKey();
+
+// A first draft of the words. MAS can change them
+const places = [...new Set(ready.map((b) => b.city))];
+const title = `Friday Drop: ${count(ready.length, 'new shop', 'new shops')}`;
+const names = ready.map((b) => b.name);
+let words = `From ${places.slice(0, 2).join(' and ')}${places.length > 2 ? ' and more cities' : ''}. Be one of their first customers.`;
+for (let n = 1; n <= names.length; n++) { // as many names as fit
+  const text = `${names.slice(0, n).join(', ')}${n < names.length ? ' and more' : ''}. Be one of their first customers.`;
+  if (text.length <= longest.words) words = text;
+}
+if (words.length > longest.words) words = 'They just opened. Be one of their first customers.';
+
+const done = Astro.url.searchParams.get('done') ?? '';
+const messages: Record<string, string> = {
+  sent: 'Alhamdulillah, the shops are open and the notification goes out. Now tell each founder.', opened: 'Alhamdulillah, the shops are open. Now tell each founder.',
+};
+const problems: Record<string, string> = {
+  none: 'No shop is ready, so nothing happened.', empty: 'Please write a title and a line.', long: 'This is too long.', city: 'I do not understand this city.', page: 'Something is wrong with the page.', sure: 'Please tick the box first.',
+};
+---
+
+<Admin title={ready.length ? `(${ready.length}) Friday Drop | Admin` : 'Friday Drop | Admin'} mas>
+  <h1>Friday Drop</h1>
+  <p class="lead">Check shops during the week and tap “Approve for Friday”. Nobody sees them. On Friday you open them all together here.</p>
+  {done in messages && <div class="done" role="status"><p>{messages[done]}</p>{done === 'sent' && <a href="/admin/news">See how it goes out</a>}</div>}
+  {done in problems && <p class="done bad" role="alert">{problems[done]}</p>}
+
+  <div class="two-sides">
+    <div class="answers">
+      <h2>{waiting.length ? `${count(waiting.length, 'shop waits', 'shops wait')}` : 'No shop waits'}</h2>
+      {waiting.length ? (
+        <ul class="inbox">
+          {waiting.map((b) => (
+            <li><a href={`/admin/${b.ref}`}>
+              {b.photo ? <img src={`/admin/photo/${b.photo}-small`} alt="" loading="lazy" /> : <span class="no-photo" aria-hidden="true">{b.name.slice(0, 1)}</span>}
+              <span class="who-is"><b>{b.name}</b><span>{b.founder}, {b.city}</span><span>{b.category}</span></span>
+              <span class="when"><b>{b.ready ? 'Ready' : 'Check it again'}</b></span>
+            </a></li>
+          ))}
+        </ul>
+      ) : <p>Open a new business, check it, and tap “Approve for Friday”.</p>}
+      {opened.length > 0 && (
+        <section class="sheet"><div class="in">
+          <h2>Last drop: {dayText(opened[0].drop_on)}</h2>
+          <p>Tell each founder that the page is live. The message is ready.</p>
+          <ul class="plain-list">{opened.map((b) => <li><a href={`/admin/${b.ref}`}>{b.name}</a><span>{b.founder}</span></li>)}</ul>
+          <p><a href="/friday" target="_blank">See the public page</a></p>
+        </div></section>
+      )}
+    </div>
+
+    {ready.length > 0 && (
+      <section class="sheet"><div class="in">
+        <h2>Open {ready.length === 1 ? 'it' : `all ${ready.length}`}</h2>
+        {!isFriday && <p class="careful">Today is not Friday. You can open them anyway.</p>}
+        <p class="hint good-time">A good time is Friday after Jumu’ah, from about 3 in the afternoon.</p>
+        <form method="post" action="/admin/news/do" class="news-form" data-news-form={hasKey ? '' : undefined}>
+          {hasKey ? <NewsForm title={title} words={words} friday button={`Open ${count(ready.length, 'shop', 'shops')} and send`} /> : (
+            <>
+              <p class="careful">Notifications are not on yet, so this only opens the shops. <a href="/admin/news">Make your push key</a> first if you want to send one.</p>
+              <label class="tick"><input type="checkbox" name="sure" value="yes" required /><span>Yes, open {count(ready.length, 'shop', 'shops')} now</span></label>
+            </>
+          )}
+          <button class:list={['btn', hasKey ? 'line' : 'wa']} name="action" value="open">Open {ready.length === 1 ? 'it' : 'them'} without a notification</button>
+        </form>
+      </div></section>
+    )}
+  </div>
+</Admin>
+
+<script>
+  import '../../../scripts/admin-news';
+</script>

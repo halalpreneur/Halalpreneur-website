@@ -1,0 +1,66 @@
+---
+// News ( /admin/news ): MAS writes a notification, sees who gets it and how it looks, and sends it.
+import Admin from '../../../layouts/Admin.astro';
+import NewsForm from '../../../components/admin/NewsForm.astro';
+import NewsList from '../../../components/admin/NewsList.astro';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+import { liveNames } from '../../../server/live';
+import { countPhones, readNews } from '../../../server/news';
+import { publicKey } from '../../../server/push';
+import '../../../styles/news.css';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+const ready = !!publicKey();
+const [phones, all, shops] = await Promise.all([countPhones({ city: '', category: '' }), readNews(), liveNames()]);
+const messages: Record<string, string> = {
+  sent: 'It goes out now. Phones that have night get it in the morning.', stopped: 'Stopped. Nobody else gets it.',
+};
+const problems: Record<string, string> = {
+  empty: 'Please write a title and a line.', long: 'This is too long.', city: 'I do not understand this city.', page: 'Please choose which page opens.',
+  sure: 'Please tick the box first.', key: 'The key is missing. Make it first.',
+};
+const done = Astro.url.searchParams.get('done') ?? '';
+---
+
+<Admin title="News | Admin" mas>
+  <h1>News</h1>
+  <p class="lead">{phones.all === 1 ? '1 phone has' : `${phones.all.toLocaleString('en-IN')} phones have`} notifications on. Everyone gets at most 2 in a week, and only from 9 in the morning to 9 in the evening.</p>
+  {done in messages && <p class="done" role="status">{messages[done]}</p>}
+  {done in problems && <p class="done bad" role="alert">{problems[done]}</p>}
+
+  {!ready && (
+    <section class="sheet private-part news-key" id="make-key"><div class="in">
+      <h2>First make your push key</h2>
+      <p>With this key your website signs every notification, so nobody else can write to your visitors. Your phone makes it now, and only you have it.</p>
+      <ol class="news-steps">
+        <li>Tap “Make and copy my key”.</li>
+        <li>Paste it into the password manager of your phone. Keep it, like your admin key.</li>
+        <li>Open Cloudflare: Workers &amp; Pages, halalpreneur-website, Settings, Variables and Secrets, Add. Type: Secret. Name: PUSH_KEY. Value: paste the key. Save.</li>
+        <li>Open this page again. This box is gone.</li>
+      </ol>
+      <button class="btn ink" type="button" id="new-key">Make and copy my key</button>
+      <p class="note" id="new-key-note" role="status">Never send this key in a chat. Make it only once: with a new key everybody must open the website again before they get news.</p>
+    </div></section>
+  )}
+
+  <div class="two-sides">
+    {ready && (
+      <section class="sheet"><div class="in">
+        <h2>Write a message</h2>
+        <form method="post" action="/admin/news/do" class="news-form" data-news-form>
+          <NewsForm shops={shops ?? []} button="Send it" />
+        </form>
+      </div></section>
+    )}
+    <div class="side">
+      {all.length > 0 ? <NewsList all={all} /> : ready && <p class="lead empty">You sent nothing yet. When you have 2 or 3 new shops in one city, that is a good first message.</p>}
+    </div>
+  </div>
+</Admin>
+
+<script>
+  import '../../../scripts/admin-news';
+</script>

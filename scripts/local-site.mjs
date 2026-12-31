@@ -1,8 +1,10 @@
 // Helpers for tests and the preview: starts the website in this session, and fills it with made-up businesses.
 // Everything here works only with the test website and the test database inside this session.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, openSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { rolldown } from 'rolldown'; // comes with Astro
 import { founderAddedMore, introRequests, liveBusinesses, shopTips, ratings, reports, visitors, waitingFounders, waitingRatings } from '../test-data/made-up.mjs';
@@ -14,14 +16,19 @@ export async function startSite(port) {
   // An old website on this port would give wrong test results
   if (await fetch(site).then(() => true, () => false)) throw new Error(`Something is already running on port ${port}. Stop it first.`);
   let server;
-  const start = () => (server = spawn('npx', ['astro', 'preview', '--port', String(port), '--ignore-lock'], { stdio: 'ignore', detached: true }));
+  const log = join(tmpdir(), `website-${process.pid}-${port}.log`); // a file and not a pipe: with a pipe the website can hang
+  const start = () => (server = spawn('npx', ['astro', 'preview', '--port', String(port), '--ignore-lock'], { stdio: ['ignore', 'ignore', openSync(log, 'w')], detached: true }));
   const stop = () => { try { process.kill(-server.pid, 'SIGKILL'); } catch { /* already gone */ } };
   process.on('exit', stop);
   start();
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 200; i++) {
     if (await fetch(site + '/api/list').then((r) => r.ok, () => false)) return { site, stop };
-    // Two websites that start at the same moment can want the same debug port. Then one stops, and we start it again.
-    if (server.exitCode !== null) start();
+    // Two websites that start at the same moment can want the same debug port. Then one stops or hangs, and we start it again.
+    if (server.exitCode !== null || readFileSync(log, 'utf8').includes('EADDRINUSE')) {
+      stop();
+      await new Promise((done) => setTimeout(done, Math.random() * 2000));
+      start();
+    }
     await new Promise((done) => setTimeout(done, 200));
   }
   throw new Error('The website did not start. Run "npm run setup" first.');
@@ -83,7 +90,7 @@ export function removeMadeUp() {
   sql("DELETE FROM intro_requests WHERE email LIKE '%@example.com'"); // example.com belongs to nobody, so these are made up too
   sql("DELETE FROM contacts WHERE email LIKE '%@example.com' OR whatsapp LIKE '+447700900%'");
   if (!sql('SELECT 1 FROM contacts LIMIT 1').length) sql("DELETE FROM sqlite_sequence WHERE name = 'contacts'"); // the next member is no. 1 again
-  for (const table of ['tip_tickets', 'shop_tips', 'events', 'interests', 'needs', 'word_links']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
+  for (const table of ['tip_tickets', 'shop_tips', 'events', 'interests', 'needs', 'word_links', 'phones', 'news']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
 }
 
 /** Sends one made-up business through the real founder form, with its photos. Gives back its number. */
@@ -181,6 +188,11 @@ export async function loadMessages(site) {
   for (const request of introRequests) await sendJson(site, '/api/intro', { ...request, agree: 'yes', seconds: 60 });
 }
 
+/** 148 made-up phones with notifications on, and one message that went out. Nobody lives at these addresses. */
+export function loadPhones(key) {
+  sql("WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) INSERT INTO phones (address, p256dh, auth, our_key, ahead) SELECT 'http://localhost:1/made-up-' || i, 'x', 'x', ?, 330 FROM n", visitors.news.on, key);
+  sql("INSERT INTO news (once, title, words, city, category, opens, status, created_at, last_phone, sent) VALUES ('made-up', '2 new home bakers in Indore', 'Cakes and biscuits from a home kitchen. Look at their photos and prices.', 'Indore', 'Food and drinks', 'fits', 'done', datetime('now', '-6 days'), 1, 118)");
+}
 /** The made-up visitors for the page Data. They go directly into the test database, because nobody can visit the website 45 days ago. */
 export function loadVisitors() {
   const v = visitors;
@@ -194,6 +206,7 @@ export function loadVisitors() {
   add('invite-seen', v.inviteSeen);
   add('invite-opened', v.inviteOpened);
   add('share', v.cardsShared, { detail: 'card' });
+  for (const [detail, many] of Object.entries(v.news)) add('news', many, { detail });
   const ids = Object.fromEntries(sql('SELECT business_id, name FROM live_businesses').map((b) => [b.name, b.business_id]));
   Object.entries(v.businesses).forEach(([name, [opened, orders, shares]], n) => {
     if (!ids[name]) return; // some tests load only a few businesses

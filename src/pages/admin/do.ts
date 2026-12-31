@@ -2,7 +2,7 @@
 import type { APIRoute } from 'astro';
 import { checks } from '../../data/checks';
 import { clean, isRef } from '../../data/listing';
-import { addNote, addPhoto, approve, deleteForEver, deleteNote, firstPhoto, readBusiness, removePhoto, setFeatured, setStatus, isPhotoPlace } from '../../server/businesses';
+import { addNote, addPhoto, approve, deleteForEver, deleteNote, firstPhoto, readBusiness, removePhoto, setFeatured, setStatus, isPhotoPlace, notOnFriday } from '../../server/businesses';
 import { goTo, plain, stopStrangers } from '../../server/login';
 import { dropPacket, usePacket } from '../../server/more';
 import { changeRateLink } from '../../server/ratings-admin';
@@ -25,6 +25,10 @@ export const POST: APIRoute = async ({ request }) => {
   switch (text('action')) {
     case 'approve': {
       if (checks.some((c) => form.get(`ok-${c.key}`) !== 'yes')) return done('ticks', '#decide');
+      if (text('when') === 'friday' && b.status !== 'approved') {
+        await approve(b, true);
+        return done('friday');
+      }
       await approve(b);
       return done(b.status === 'approved' ? 'checked' : 'approved'); // b = how it was before
     }
@@ -35,6 +39,9 @@ export const POST: APIRoute = async ({ request }) => {
       await setStatus(b, 'needs a fix', all);
       return done('fix');
     }
+    case 'not-friday':
+      await notOnFriday(b);
+      return done('not-friday', '#decide');
     case 'reject':
       await setStatus(b, 'rejected', text('words', 600));
       return done('rejected');

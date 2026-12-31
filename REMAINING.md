@@ -72,6 +72,12 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **New lines in Privacy** ("For days without internet" and "If you add us to your phone"): please read them once
 - [ ] **After "Not now" we wait 4 weeks,** then 12 weeks, and after 3 times we never ask again. Want it different? Tell me
 
+- [ ] **WhatsApp Channel link** (see "Your details" above) is now more important: `/news` offers it to everybody whose phone can't get notifications. Until then it shows your Instagram
+- [ ] **The words on `/news`** and the ready message to a founder "you open on Friday" (Admin → a new business → "Approve for Friday"): do they sound like you?
+- [ ] **New lines in Privacy** ("If you turn on notifications" and "If you stop notifications"): please read them once
+- [ ] **Your Friday habit:** in the week tap "Approve for Friday". On Friday after Jumu’ah open Admin → Friday, read the message, tap "Open and send". Then tell each founder. On a Friday morning the daily email reminds you
+- [ ] **At most 2 in a week:** the Friday Drop is one of them. So you have one more for each person. Is 9 in the morning to 9 in the evening right for you?
+
 ## 📸 Photos
 
 - [ ] **The good and bad photo example** in the form shows soap from the design. Later you can use two photos of a real product
@@ -88,7 +94,13 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 - [ ] In Cloudflare, connect this GitHub repo and publish it
 - [ ] **Make your admin key:** let the password manager of your phone make a password with 40 letters and numbers, and save it there. Never send it in a chat. Phone lost? Change this key, then every device is logged out
 - [ ] Make a free Turnstile widget in Cloudflare ("are you human" check). Without it only simple robots are stopped
-- [ ] Add the 6 settings in Cloudflare, each as type **Secret**
+- [ ] Add the first 6 settings in Cloudflare, each as type **Secret**
+- [ ] **Make your push key** (setting number 7, for notifications). You can do it later, the website works without it:
+  1. On your phone open your website → `/admin` → **News** → tap **Make and copy my key**. The key is only in the copy memory of your phone, nobody sees it
+  2. Open the password manager of your phone and paste it there with the name "Halalpreneur push key". Save
+  3. Open Cloudflare → **Workers & Pages** → **halalpreneur-website** → **Settings** → **Variables and Secrets** → **Add**. Type: **Secret**. Name: `PUSH_KEY`. Value: paste the key. Save
+  4. Open **News** in admin again. The pink box is gone, and `/news` works
+  5. ⚠️ Never send this key in a chat, and make it only once. With a new key people get nothing until they open the website again
 
 ## 📱 After it is online
 
@@ -101,6 +113,9 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 - [ ] **Flight mode:** open 2 shops, save 1 other, switch on flight mode, close the app and open it again. You should see the yellow line "You are offline" with the day. Switch the internet on: the line goes away by itself
 - [ ] **The question "Keep it on your phone?"** comes about 4 seconds after a heart, or when you come back from WhatsApp. Is it nice or too much?
 - [ ] **A new version:** after we change something small, open the app. Do you see the change without doing anything?
+- [ ] **Notifications on Android:** open `/news` in Chrome, choose a city, tap "Turn on notifications", then "Allow". Do you see "It works"? Then Admin → News → "Try it on this phone first"
+- [ ] **Notifications on an iPhone** (iOS 16.4 or newer): add the app from `/app`, open it from the home screen, Me → "Hear about new shops". Then the same try. I could not test with the real Google and Apple
+- [ ] **Stopping:** tap "Stop these" on the notification (Android) or "Stop notifications" on the page. Does nothing come any more?
 - [ ] When all this works, put the link `/app` in your Instagram bio
 - [ ] The setting `SITE_URL` must be there, or the daily email has no button to open admin
 - [ ] Send yourself one report from a business page. Does the email come? Next morning after 9: does the daily email come? Look in Spam too
@@ -114,6 +129,7 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 
 ## ✅ Done
 
+- [x] Notifications, Admin → News and the Friday Drop (step 14, by Claude)
 - [x] The new logo on the whole website (by Claude, rules in `docs/LOGO.md`)
 - [x] The page `/app`, the way out of Instagram, opening without internet, the opening screen (step 13, by Claude)
 - [x] The bar at the bottom, the heart, Saved, Me, shorter Home and small labels (step 12, by Claude)

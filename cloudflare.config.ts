@@ -6,7 +6,7 @@ import { bindings, defineConfig, triggers } from 'cf/config';
 // Live, MAS adds them in the Cloudflare dashboard. We do not name them here then, because
 // Cloudflare refuses to publish when a named secret is still empty. The website must work
 // without them, and start using each one as soon as it is there.
-const names = ['SITE_URL', 'NOTIFY_EMAIL', 'RESEND_API_KEY', 'ADMIN_KEY', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'];
+const names = ['SITE_URL', 'NOTIFY_EMAIL', 'RESEND_API_KEY', 'ADMIN_KEY', 'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY', 'PUSH_KEY'];
 const testMode = existsSync('.dev.vars') && !process.env.WORKERS_CI; // WORKERS_CI = Cloudflare is building
 const secrets = testMode ? Object.fromEntries(names.map((name) => [name, bindings.secret()])) : {};
 
@@ -19,15 +19,16 @@ export default defineConfig({
     name: 'halalpreneur-website',
     compatibilityDate: '2026-12-01',
     entrypoint: './src/worker.ts',
-    // The daily email. Cloudflare counts in UTC: 03:30 there is 9:00 in the morning in India
-    triggers: [triggers.scheduled({ schedule: '30 3 * * *' })],
+    // The daily email. Cloudflare counts in UTC: 03:30 there is 9:00 in the morning in India.
+    // And every minute: is there a notification to send? ( src/worker.ts )
+    triggers: [triggers.scheduled({ schedule: '30 3 * * *' }), triggers.scheduled({ schedule: '* * * * *' })],
     // Cloudflare gives finished pages directly, and the 404 page for all others. Pages that our server
     // makes fresh for every visit must be named here. If one is missing, people get the 404 page.
     assets: {
       notFoundHandling: '404-page',
       runWorkerFirst: [
         '/', '/b/*', '/rate/*', '/list/more/*', '/saved/labels', '/photo/*', '/api/*', '/admin', '/admin/*', '/sitemap.xml', '/robots.txt',
-        ...['/explore', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/about', '/privacy', '/terms'].flatMap((page) => [page, `${page}/`]),
+        ...['/explore', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/news', '/friday', '/about', '/privacy', '/terms'].flatMap((page) => [page, `${page}/`]),
       ],
     },
     env: {

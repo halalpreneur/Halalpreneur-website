@@ -49,7 +49,7 @@
 #rate-link details{margin-top:18px}
 
 /* ---------- One business ---------- */
-.back{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+.go-back{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
 .admin h1+.lead{margin-top:10px;overflow-wrap:anywhere}
 .state{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:14px;font-weight:600}
 .status{padding:3px 12px;border-radius:6px;background:var(--mus);color:var(--ink)}
@@ -165,3 +165,18 @@
 .connect select{width:100%}
 .tell{display:grid;gap:10px}
 .messages .in{display:grid;gap:12px;align-content:start}
+
+/* ---------- News and Friday Drop ---------- */
+.news-form{display:grid;gap:22px}
+.news-form .careful{margin:0}
+.news-form .title{font-weight:750;font-size:19px;margin-bottom:10px}
+.news-form .try{display:grid;gap:8px}
+.news-key .in{display:grid;gap:16px}
+.news-key{margin-top:22px;max-width:760px}
+.side .sheet .state{margin:0 0 12px}
+.side .sheet dl{margin-top:16px}
+.friday-drop{margin-top:18px}
+.approve-ways{display:grid;gap:10px;margin-bottom:12px}
+.status.friday{background:var(--pnk)}
+.good-time{margin-bottom:20px}
+.side .sheet .status.approved{background:var(--gd);color:#fff}

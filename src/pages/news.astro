@@ -1,0 +1,192 @@
+---
+// "Tell me about new shops" ( /news ). First the benefit, then city and wishes, and only after a tap the phone itself asks.
+// The page shows the one part that fits: the form, "it is on", or why this phone can't, with the WhatsApp Channel.
+import Layout from '../layouts/Layout.astro';
+import Elsewhere from '../components/Elsewhere.astro';
+import Notice from '../components/Notice.astro';
+import OpenOutside from '../components/OpenOutside.astro';
+import { categories } from '../data/categories';
+import { publicKey } from '../server/push';
+import '../styles/pages.css';
+import '../styles/search.css'; // the cities under the City box
+import '../styles/invite.css'; // the matches to tap
+import '../styles/news.css';
+
+export const prerender = false; // needs our public key, and only the server knows it
+
+const key = publicKey(); // empty = MAS has not made one yet
+const promises = [
+  { title: 'At most 2 in a week', text: 'Often it is only one. If nothing is new, you hear nothing.' },
+  { title: 'Never at night', text: 'Only from 9 in the morning to 9 in the evening, on the clock of your phone.' },
+  { title: 'One tap to stop', text: 'On this page, or on the notification itself on Android.' },
+  { title: 'No name, no number', text: 'We save only your city, what you like, and the address your phone gives us for this.' },
+];
+---
+
+<Layout title="Hear about new shops | Halalpreneur" description="Choose your city and what you like. Your phone tells you when a Muslim founder near you opens.">
+  <section class="wrap page news-top" id="news" data-key={key}>
+    <div class="stack">
+      <h1>Hear first when a shop opens near you</h1>
+      <p class="lead">You choose your city and what you like. When Muslim founders open there, your phone tells you, like this:</p>
+      <Notice title="2 new food businesses in Indore" words="Look at their photos and prices, and order from them directly." note="an example" />
+    </div>
+
+    <div class="lab mus news-box"><div class="in">
+      <!-- 1. This phone can do it -->
+      <form data-news="ask" hidden novalidate>
+        <h2>What should we tell you about?</h2>
+        <label class="field">Your city<input id="news-city" name="city" maxlength="40" placeholder="All of India" autocapitalize="words" spellcheck="false" enterkeyhint="done" /></label>
+        <fieldset>
+          <legend>What do you like? Tap nothing for everything</legend>
+          <div class="wish-list">
+            {categories.filter((c) => c.name !== 'Other').map((c) => (
+              <button class="wish" type="button" data-like={c.name} data-many={c.many} aria-pressed="false">
+                <svg viewBox="0 0 24 34" aria-hidden="true"><path class="flame" d="M12 0C19 7 21 12 19 17C17 22 7 22 5 17C3 12 9 8 12 0Z"></path><rect class="stick" x="10" y="15" width="4" height="19"></rect><rect class="head" x="7.5" y="10" width="9" height="11" rx="4.5"></rect></svg>{c.short}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <p data-before>Next your phone asks if we may send you notifications. Tap “Allow”.</p>
+        <button class="btn ink" data-turn-on>Turn on notifications</button>
+        <p class="problem" role="alert"></p>
+      </form>
+
+      <!-- 2. It is on -->
+      <div data-news="on" hidden>
+        <h2 tabindex="-1">Notifications are on</h2>
+        <p data-what></p>
+        <button class="btn ink" type="button" data-change>Change city or wishes</button>
+        <button class="btn line" type="button" data-turn-off>Stop notifications</button>
+      </div>
+
+      <!-- 3. An iPhone in the browser: only the app on the home screen may do it. That is a rule of Apple -->
+      <div data-news="iphone" hidden>
+        <h2>On an iPhone, add the app first</h2>
+        <p>Apple allows this only for apps on your home screen. It takes one minute, it is free, and you need no App Store.</p>
+        <ol class="news-steps">
+          <li>Add Halalpreneur to your home screen. We show you how.</li>
+          <li>Open it from there: look for the jumping H.</li>
+          <li>Tap “Me”, then “Hear about new shops”.</li>
+        </ol>
+        <a class="btn ink" href="/app">Show me how to add it</a>
+        <Elsewhere />
+      </div>
+
+      <!-- 4. Inside Instagram -->
+      <div data-news="inside" hidden>
+        <h2>First open your real browser</h2>
+        <p>Inside <span data-inside>Instagram</span> your phone can’t get notifications from us.</p>
+        <OpenOutside />
+        <Elsewhere />
+      </div>
+
+      <!-- 5. Said no to the phone before -->
+      <div data-news="blocked" hidden>
+        <h2>Your phone blocks our notifications</h2>
+        <p data-blocked="android">To allow them: tap the sign left of the address at the top, then “Permissions”, then “Notifications”. After that open this page again.</p>
+        <p data-blocked="iphone" hidden>To allow them: open Settings on your iPhone, then “Notifications”, then “Halalpreneur”. After that open this page again.</p>
+        <Elsewhere />
+      </div>
+
+      <!-- 6. An old browser, or notifications are not ready on our side. Also what people see without scripts -->
+      <div data-news="none">
+        <h2 data-none>{key ? 'This browser can’t do it' : 'Notifications come soon'}</h2>
+        {key ? <p>Try it in Chrome on Android, or in the app on an iPhone with iOS 16.4 or newer.</p> : <p>We are still working on them.</p>}
+        <Elsewhere />
+      </div>
+    </div></div>
+  </section>
+
+  <section class="on-crm sec">
+    <div class="wrap duo top-aligned">
+      <h2>What we promise</h2>
+      <ul class="rules">{promises.map((p) => <li><b>{p.title}</b><span>{p.text}</span></li>)}</ul>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { cityBox, saveCity, savedCity } from '../scripts/city-box';
+  import { inside, isApp, phone } from '../scripts/install';
+  import { canNotify, isBlocked, lookAgain, mine, sayHello, turnOff, turnOn } from '../scripts/news';
+  import { count } from '../scripts/visit';
+
+  const page = document.getElementById('news')!;
+  const $ = <T extends HTMLElement>(what: string) => page.querySelector<T>(what)!;
+  const key = page.dataset.key!;
+  const show = (part: string) => { for (const el of page.querySelectorAll<HTMLElement>('[data-news]')) el.hidden = el.dataset.news !== part; };
+  const likes = [...page.querySelectorAll<HTMLElement>('[data-like]')];
+  const isOn = (el: HTMLElement) => el.getAttribute('aria-pressed') === 'true';
+  const input = $<HTMLInputElement>('#news-city');
+  const button = $<HTMLButtonElement>('[data-turn-on]');
+
+  /** The example speaks about what this person chose. */
+  function example() {
+    const liked = likes.filter(isOn);
+    const where = input.value.trim() || (liked.length || mine() ? 'India' : 'Indore');
+    $('[data-notice-title]').textContent = `2 new ${liked.at(-1)?.dataset.many ?? 'food businesses'} in ${where}`;
+  }
+  const box = cityBox(input, example, 'All of India');
+  function fill() {
+    const now = mine();
+    box.set(now ? now.city : savedCity());
+    for (const like of likes) like.setAttribute('aria-pressed', String(!!now?.likes.includes(like.dataset.like!)));
+    button.textContent = now ? 'Save' : 'Turn on notifications';
+    $('[data-before]').hidden = !!now || Notification.permission === 'granted';
+    example();
+  }
+  for (const like of likes) like.addEventListener('click', () => { like.setAttribute('aria-pressed', String(!isOn(like))); example(); });
+
+  function showOn() {
+    const { city, likes: names } = mine()!;
+    const shorts = likes.filter((like) => names.includes(like.dataset.like!)).map((like) => like.textContent!.trim());
+    $('[data-what]').textContent = `${city || 'All of India'}: ${shorts.join(', ') || 'everything'}. At most 2 in a week, never at night.`;
+    show('on');
+  }
+  const showBlocked = () => {
+    $('[data-blocked=iphone]').hidden = phone !== 'iphone';
+    $('[data-blocked=android]').hidden = phone === 'iphone';
+    show('blocked');
+  };
+  function start() {
+    if (!key) return; // the part "come soon" is there already
+    if (inside) { $('[data-inside]').textContent = inside === 'another app' ? 'this app' : inside; return show('inside'); }
+    if (phone === 'iphone' && !isApp) return show('iphone');
+    if (!canNotify()) return;
+    if (isBlocked()) return showBlocked();
+    if (mine()) return showOn();
+    fill();
+    show('ask');
+  }
+  start();
+  void lookAgain().then(() => { if (!$('[data-news=on]').hidden && !mine()) start(); }); // stopped somewhere else
+
+  const problem = $('.problem');
+  $('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+    input.blur(); // repairs a city that is not finished
+    problem.textContent = '';
+    button.disabled = true;
+    const first = !mine();
+    const city = input.value.trim();
+    if (first) count('news', { step: 'asked' });
+    const result = await turnOn(key, city, likes.filter(isOn).map((like) => like.dataset.like!));
+    button.disabled = false;
+    if (result === 'blocked') { count('news', { step: 'blocked' }); return showBlocked(); }
+    if (result === 'later') return void (problem.textContent = 'Your phone did not turn it on. Tap the button again when you are ready.');
+    if (typeof result === 'object') return void (problem.textContent = result.problem);
+    if (city) saveCity(city);
+    showOn();
+    $('[data-news=on] h2').focus({ preventScroll: true });
+    $('[data-news=on]').scrollIntoView({ block: 'nearest' });
+    if (first) void sayHello(`We tell you when a shop opens${city ? ` in ${city}` : ''}. At most 2 in a week.`);
+  });
+  $('[data-change]').addEventListener('click', () => { fill(); show('ask'); });
+  $('[data-turn-off]').addEventListener('click', async () => {
+    await turnOff();
+    fill();
+    show('ask');
+    problem.textContent = 'Stopped. You get no more notifications from us.';
+  });
+</script>

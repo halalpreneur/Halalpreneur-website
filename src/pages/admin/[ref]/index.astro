@@ -26,6 +26,8 @@ const old = asForm(b); // to show what is different in the packet
 
 const first = b.founder.split(' ')[0];
 const live = b.status === 'approved';
+const friday = b.friday === 1; // checked, and it waits for the Friday Drop
+const state = friday ? 'friday' : b.status;
 const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
 const page = `${site}/b/${b.slug}`;
 const rateLink = code && b.stage !== 'Idea' ? `${site}/rate/${code}` : ''; // an idea has no customers yet
@@ -37,14 +39,15 @@ const big = (name: string) => `/admin/photo/${name}-big`;
 // The ready message that fits the decision. A new business has none yet.
 const fits: { kind: MessageKind; title: string } | undefined = {
   approved: { kind: 'live' as const, title: 'your page is live' },
+  friday: { kind: 'friday' as const, title: 'you open on Friday' },
   'needs a fix': { kind: 'fix' as const, title: 'something needs a fix' },
   rejected: { kind: 'no' as const, title: 'sorry, not this time' },
-}[b.status];
+}[state];
 const message = fits ? founderMessage(fits.kind, b, page, { rate: rateLink, more: moreLink }) : '';
 
 const asked = Astro.url.searchParams.get('done') ?? '';
 const good: Record<string, string> = {
-  approved: 'Approved.', checked: 'Checked again. The page shows today’s date.', fix: 'Saved as “Needs a fix”.', rejected: 'Rejected.', removed: 'Taken off the website.',
+  approved: 'Approved.', friday: 'Checked. It opens with the Friday Drop, and nobody sees it before.', 'not-friday': 'Taken out of the Friday Drop. It is with the new ones again.', checked: 'Checked again. The page shows today’s date.', fix: 'Saved as “Needs a fix”.', rejected: 'Rejected.', removed: 'Taken off the website.',
   feature: 'Featured.', unfeature: 'Not featured any more.', saved: live ? 'Saved. The public page has the new answers too.' : 'Saved.',
   'more-used': live ? 'The new answers are on the page. Please check it again.' : 'The new answers are in the listing.', 'more-dropped': 'Deleted. The listing is as before.',
   note: 'Notes updated.', 'rate-link': 'The old rating link is dead. Now send the founder the new one.', photo: 'Photos updated.',
@@ -55,9 +58,9 @@ const bad: Record<string, string> = {
   'more-wrong': 'These answers do not fit any more. Please copy what you need with “Edit answers”, then delete them here.',
   'no-photo': 'This photo could not be saved. Is there still room?',
 };
-const decided = ['approved', 'fix', 'rejected', 'removed'].includes(asked);
+const decided = ['approved', 'friday', 'fix', 'rejected', 'removed'].includes(asked);
 // MAS changed something after his last check. The public box leaves these points out until he looks again
-const again = live ? checks.filter((c) => !b.ticked.includes(c.key)) : [];
+const again = live || friday ? checks.filter((c) => !b.ticked.includes(c.key)) : [];
 const allPhotos = [
   ...b.photos.map((name, i) => ({ name, title: i ? `Photo ${i + 1}` : 'Main photo', canBeFirst: i > 0 })),
   ...(b.logo ? [{ name: b.logo, title: 'Logo', canBeFirst: false }] : []),
@@ -67,10 +70,10 @@ const allPhotos = [
 ---
 
 <Admin title={`${b.name} | Admin`} mas>
-  <a class="back" href={`/admin?show=${encodeURIComponent(b.status)}`}>Back to “{statusNames[b.status]}”</a>
+  <a class="go-back" href={`/admin?show=${encodeURIComponent(state)}`}>Back to “{statusNames[state]}”</a>
   <h1>{b.name}</h1>
   <p class="lead">{b.line}</p>
-  <p class="state"><b class:list={['status', b.status.replaceAll(' ', '-')]}>{statusNames[b.status]}</b>{b.featured === 1 && <b class="status">Featured</b>}<span>{b.ref}</span><span>sent {daysAgo(b.created_at)}</span></p>
+  <p class="state"><b class:list={['status', state.replaceAll(' ', '-')]}>{statusNames[state]}</b>{b.featured === 1 && <b class="status">Featured</b>}<span>{b.ref}</span><span>sent {daysAgo(b.created_at)}</span></p>
 
   {asked in good && (
     <div class="done" role="status">
@@ -190,15 +193,28 @@ const allPhotos = [
       )}
 
       <section class="sheet decide"><div class="in">
+        {friday && (
+          <>
+            <h2>Ready for Friday</h2>
+            {again.length > 0
+              ? <p class="careful">You changed something after your check. It can’t open on Friday like this: <b>{again.map((c) => c.text).join(', ')}.</b> Look again, tick all points below, and tap “Approve for Friday”.</p>
+              : <p class="hint">You checked it on {dayText(b.checked_on)}. Nobody sees it yet. <a href="/admin/friday">Open the Friday Drop</a></p>}
+            <Do ref_={ref} action="not-friday"><button class="btn line">Take it out of Friday</button></Do>
+          </>
+        )}
         {!live && (
           <>
-            <h2>Check, then decide</h2>
+            <h2>{friday ? 'Check it again, or open it now' : 'Check, then decide'}</h2>
             <p class="hint">Customers read these points on the page, under “Checked by Halalpreneur”.</p>
             <Do ref_={ref} action="approve">
               <div class="ticks" data-remember={ref}>
                 {checks.map((c) => <label class="tick"><input type="checkbox" name={`ok-${c.key}`} value="yes" required /><span>{c.text}</span></label>)}
               </div>
-              <button class="btn wa">Approve</button>
+              <div class="approve-ways">
+                <button class="btn wa">{friday ? 'Open it now, not on Friday' : 'Approve'}</button>
+                <button class="btn ink" name="when" value="friday">Approve for Friday</button>
+              </div>
+              <p class="note">“Approve for Friday”: it waits, and opens together with the others in the <a href="/admin/friday">Friday Drop</a>.</p>
             </Do>
           </>
         )}

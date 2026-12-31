@@ -1,0 +1,40 @@
+---
+// The Friday Drop ( /friday ): the shops that opened together. The notification on Friday leads here.
+import Layout from '../layouts/Layout.astro';
+import BusinessLabel from '../components/BusinessLabel.astro';
+import Sorry from '../components/Sorry.astro';
+import { dayText } from '../data/days';
+import { lastFridayDrop, pageRules } from '../server/live';
+import '../styles/pages.css';
+import '../styles/search.css';
+
+export const prerender = false;
+
+const drop = await lastFridayDrop();
+pageRules(Astro.response, !!drop);
+const many = drop?.shops.length ?? 0;
+---
+
+<Layout title="The Friday Drop: new Muslim shops | Halalpreneur" description="On Fridays we open new Muslim businesses together. Look at them first, and order directly.">
+  {!drop ? <Sorry /> : (
+    <section class="wrap page">
+      <h1>The Friday Drop</h1>
+      <p class="lead intro">
+        {many
+          ? <>{many === 1 ? 'One new shop' : `${many} new shops`}, opened on {dayText(drop.day)}. Be one of their first customers.</>
+          : 'On Fridays we open new Muslim shops together. The first drop is on its way.'}
+      </p>
+      {many > 0 && <div class="labels friday-shops">{drop.shops.map((b, i) => <BusinessLabel business={b} now={i < 2} />)}</div>}
+      <div class="friday-next">
+        <h2 class="part-title">Hear about the next one</h2>
+        <p>Your phone tells you when the next shops open. At most 2 notifications in a week, never at night.</p>
+        <div class="row"><a class="btn" href="/news">Tell me on my phone</a><a class="btn line" href="/explore">See all shops</a></div>
+      </div>
+    </section>
+  )}
+</Layout>
+
+<style>
+  .friday-shops{margin-top:28px}
+  .friday-next{display:grid;gap:14px;margin-top:clamp(40px,5vw,72px)}
+</style>

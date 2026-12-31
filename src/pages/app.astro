@@ -13,7 +13,7 @@ export const prerender = false; // the QR code needs our full address, and only 
 
 const qr = renderSVG(`${Astro.locals.site}/app`, { border: 2, whiteColor: '#FFF3DC', blackColor: '#4A0D1A' });
 const why = [
-  { title: 'One tap and you are here', text: 'Our matchsticks stand between your other apps. No searching for the link.' },
+  { title: 'One tap and you are here', text: 'Our jumping H stands between your other apps. No searching for the link.' },
   { title: 'Works without internet', text: 'The shops you saved or saw before still open. We say from which day a price is.' },
   { title: 'No app store, no login', text: 'It is free, and it takes less space than a few photos.' },
   { title: 'Always the newest', text: 'New shops and changes come by themselves. You never update anything.' },
@@ -52,7 +52,8 @@ const ways = [
       <p data-show="iphone-other" hidden>You are not in Safari now. The Share button is next to the address here too. If you do not find “Add to Home Screen”, open this page in Safari.</p>
       <div class="stack" data-show="app" hidden>
         <p class="offer">You are in the app already. Mabrook!</p>
-        <a class="btn" href="/explore">Find a shop</a>
+        <a class="btn" href="/news">Hear about new shops</a>
+        <a class="btn line" href="/explore">Find a shop</a>
       </div>
       <a class="btn" href="#steps" data-show="steps">Show me how</a>
     </div>

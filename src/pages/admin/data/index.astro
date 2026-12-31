@@ -81,6 +81,12 @@ const done = Astro.url.searchParams.get('done') ?? '';
     </div></section>
 
     <section class="sheet"><div class="in">
+      <h2>Notifications</h2>
+      <Bars rows={[{ name: 'Tapped “Turn on”', n: d.news.asked }, { name: 'It is on', n: d.news.on }, { name: 'Said no to their phone', n: d.news.blocked }, { name: 'Opened one', n: d.news.opened }]} most={Math.max(1, ...Object.values(d.news))} />
+      <p class="note"><a href="/admin/news">Write a message</a></p>
+    </div></section>
+
+    <section class="sheet"><div class="in">
       <h2>What they look for</h2>
       {byCategory.length ? <Bars rows={byCategory} /> : <p>Nobody tapped a category in this time.</p>}
     </div></section>

@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 16, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 17, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -84,10 +84,12 @@ These give the meaning in simple words. Show the reference with each one.
 | Home | / | About 5 phone screens, real shops on the first one. **With fewer than 10 live businesses Home speaks to founders first:** "Be one of the first 50", one lit match for each live business, then the shops. It changes by itself at 10. **From 10 on:** the search bar ("What do you need?" and "City"), the main line, 4 shops, "See all shops", categories, "Why you can trust this" with my photo and the numbers, list your business. Must look good and honest with 0, 1 or 5 businesses |
 | Explore | /explore | The same search bar, and categories. **Small labels, two in a row on a phone,** always in the same order: city, photo, name, stars, price, one line, why it is shown. One featured shop has the big label, only while nobody asked for something. Results in this order: in their city, delivers there or works online, close matches. Never a dead end. "What should we add next?" (tap a category) is here, at the end. The address keeps the search, like `/explore?q=cake&city=Hyderabad` |
 | Saved | /saved | The shops with a heart, kept only on this phone |
-| Me | /me | My member card, my saved shops, add to my phone, list my business, I know a good shop, about, help |
+| Me | /me | My member card, my saved shops, add to my phone, hear about new shops, list my business, I know a good shop, about, help |
 | Business page | /b/[slug] | Photos (open big, with swipe and zoom), name, founder, order button, the box "Checked by Halalpreneur", products with photo, price and "Order this", the buying facts as short points, story, links, the heart "Save and support", share, report, similar businesses |
 | Founder kit | /b/[slug]/kit | Made by the phone for every live business: Story picture, QR poster (A4), 8 parcel labels, badge "Find us on Halalpreneur", 6 colours |
 | Add to my phone | /app | For the bio and the reels. Why, the steps with drawings for Android and iPhone, a QR code for a laptop. Inside Instagram first: "Open in Chrome / Safari", "Copy link" and one picture step |
+| Hear about new shops | /news | Phone notifications. First the benefit, then city and wishes, and only after a tap the phone asks. iPhone: add the app first. Everybody else: my WhatsApp Channel (Instagram while the Channel link is empty) |
+| The Friday Drop | /friday | The shops that opened together on the last Friday |
 | I know a good shop | /suggest | Shop name, city, Instagram. Goes only to me in admin. Nothing is on the website before the owner says yes |
 | Add more | /list/more/[code] | The founder's own secret link: add answers and photos later. It waits until I tap "Use these answers" |
 | For founders | /list | What you get, a founder story, "Print your own label", what to keep ready, how it works, questions, rules, "Start your listing" |
@@ -102,6 +104,7 @@ These give the meaning in simple words. Show the reference with each one.
 - **One heart on every shop** saves it and supports it, without login. A second tap takes both back. Never two buttons for this. Our server knows only the count and a random number, not who it is.
 - Ask people what they want **once on a page**, never more.
 - **Installing:** we ask only after somebody saved a shop or came back from an order, never at once. After "Not now" 4 weeks quiet, then 12 weeks, and after 3 times never again. Inside the installed app there is no install button. Instagram can't install, so there we help people to the real browser, and their saved shops come along.
+- **Notifications:** at most 2 in a week for one phone, only from 9 in the morning to 9 in the evening on its own clock, one tap to stop. The server keeps these rules, not me. Never ask for them on Home or with a pop-up: only on `/news`, after a tap.
 - **Without internet** the shops people saved or saw in the last 30 days still open, always with the words "You are offline" and the day of the page. Never an old price without its day.
 - Only the pages named in `src/app/service-worker.js` may stay on a phone. **Never** admin, the founder form, "Add more", rating links or `/api`.
 - **A new version** reaches everybody by itself: pages always come fresh when there is internet.
@@ -167,7 +170,7 @@ To count people, use a random visit number in the browser. Never connect it to a
 - Shrink every photo in the browser before upload: one big version (1200 px, about 200 KB) and one small version (480 px, about 40 KB). This also removes hidden location data. Accept only JPG, PNG and WebP, and check again on the server. Let the browser keep photos for a long time.
 - Keep it light: plain CSS, very little JavaScript, no big libraries. The free plan allows only 10 ms of computing time per page and 100,000 requests a day.
 - Everything goes through our own server code. The browser never talks to the database directly.
-- **Settings:** `SITE_URL`, `NOTIFY_EMAIL`, `RESEND_API_KEY`, `ADMIN_KEY`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`. In test mode they live in `.dev.vars`. Make a `.dev.vars.example` that shows only the names.
+- **Settings:** `SITE_URL`, `NOTIFY_EMAIL`, `RESEND_API_KEY`, `ADMIN_KEY`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `PUSH_KEY` (for notifications, made on my phone in Admin → News; without it `/news` says “come soon”). In test mode they live in `.dev.vars`. Make a `.dev.vars.example` that shows only the names.
 
 ### Tables
 
@@ -183,6 +186,8 @@ To count people, use a random visit number in the browser. Never connect it to a
 | `events` | The counts above, and scans of a founder's QR code |
 | `additions` | What a founder sent with "Add more", until I say yes or no |
 | `shop_tips`, `tip_tickets` | "I know a good shop", and a random ticket so the phone of the helper can see that the shop is live |
+| `phones` | Phones with notifications on: secret address, city, wishes, clock, the last two times we wrote. No name. Deleted when they stop or no longer answer |
+| `news` | The notifications I sent |
 | `intro_requests`, `reports`, `admin_notes` | Investor requests, reports, my private notes |
 
 **The guard:** public pages read only `live_businesses`. Only the approve action writes there, and it copies public answers one by one. A private answer can never appear by mistake.
@@ -191,6 +196,11 @@ To count people, use a random visit number in the browser. Never connect it to a
 
 - One login, only for me: a long secret admin key kept in settings, at least 32 letters. After login use a safe cookie that lasts 7 days. Stop repeated wrong tries.
 - Anyone else who opens /admin sees only a plain login box. Every admin action checks the login again on the server.
+
+### News and the Friday Drop (in admin)
+
+- **News:** I write a title and one line, choose city and category, see how many phones get it and how it looks, can try it on my own phone, then send. We send directly to Google, Apple, Mozilla and Microsoft, with no other company in between, in groups of 12 (free plan: 10 ms). The clock of the server sends one group a minute, and faster while I look at the page.
+- **Friday Drop:** "Approve for Friday" checks a shop, but nobody sees it. On Friday I open all of them with one button and one notification. If I change something after my check, that shop waits until I check it again.
 
 ### Spam
 

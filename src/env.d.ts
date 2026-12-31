@@ -15,6 +15,7 @@ declare namespace Cloudflare {
     ADMIN_KEY?: string;
     TURNSTILE_SITE_KEY?: string;
     TURNSTILE_SECRET_KEY?: string;
+    PUSH_KEY?: string; // signs our notifications
   }
 }
 
