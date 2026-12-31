@@ -1,0 +1,140 @@
+---
+// The founder kit ( /b/crumbs-by-sana/kit ): pictures to share and to print, made on the phone.
+// Everything on them is public on the page of the business too, so this page needs no secret link.
+import { env } from 'cloudflare:workers';
+import Layout from '../../../layouts/Layout.astro';
+import NotHere from '../../../components/NotHere.astro';
+import Sorry from '../../../components/Sorry.astro';
+import { firstName } from '../../../data/businesses';
+import { labelColour } from '../../../data/categories';
+import { firstPlaces, isEarly } from '../../../data/opening';
+import { oneLive, pageRules } from '../../../server/live';
+import { looks } from '../../../scripts/draw-card';
+import '../../../styles/pages.css';
+import '../../../styles/invite.css'; // the colours to choose
+import '../../../styles/kit.css';
+
+export const prerender = false;
+
+const found = await oneLive(Astro.params.slug!);
+pageRules(Astro.response, !!found);
+const b = found?.business;
+if (found && !b) Astro.response.status = 404;
+
+const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
+const shop = b && {
+  name: b.name, line: b.line, city: b.city, colour: labelColour(b.name), early: isEarly(b.placeNo), buysNow: b.stage === 'Launched',
+  link: `${site}/b/${b.slug}`, qr: `${site}/b/${b.slug}?from=qr`,
+};
+const pictures = [
+  { key: 'story', title: 'For your Story', file: 'story.jpg', wide: 1080, high: 1920, text: 'The size of an Instagram or WhatsApp Story.', how: ['Tap “Copy my link” first.', 'Share the picture to your Story.', 'In Instagram tap the sticker sign, choose “Link”, and paste. Now people can tap it.'] },
+  { key: 'poster', title: 'Poster for your shop', file: 'poster.png', wide: 1754, high: 2480, text: 'One A4 page. People scan the square with their camera, and your page opens.', how: ['Send it to a print shop on WhatsApp as a document. As a photo it gets blurry.', 'Ask for A4 in colour.', 'Scan it once yourself before you print many.'] },
+  { key: 'labels', title: 'Labels for your parcels', file: 'parcel-labels.png', wide: 1754, high: 2480, text: '8 small labels on one A4 page. Cut them, and put one in every order, so people order again.', how: ['Sticker paper is best. Normal paper is fine too.', 'Cut along the dotted lines.'] },
+  { key: 'badge', title: '“Find us on Halalpreneur”', file: 'badge.png', wide: 1000, high: 340, text: 'A small sign for your website, your menu or your catalogue.', how: [] },
+];
+---
+
+{!b || !shop ? (
+  <Layout title={found ? 'Page not found | Halalpreneur' : 'One moment, please | Halalpreneur'} description="Halalpreneur, the home of Muslim businesses." hideFromGoogle>
+    {found ? <NotHere /> : <Sorry />}
+  </Layout>
+) : (
+  <Layout title={`Founder kit of ${b.name} | Halalpreneur`} description={`Pictures to share and to print for ${b.name}.`} hideFromGoogle>
+    <section class="wrap top-page kit-top">
+      <h1>Your founder kit, {firstName(b)}</h1>
+      <p class="lead">Four pictures for {b.name}, ready to share and to print. {shop.early && `You are one of the first ${firstPlaces} businesses here, and your Story says it.`}</p>
+      <div class="row">
+        <button class="btn" type="button" data-copy={shop.link}>Copy my link</button>
+        <a class="btn line" href={`/b/${b.slug}`}>See my page</a>
+      </div>
+      <fieldset class="inks">
+        <legend>Choose your colour</legend>
+        {Object.entries(looks).map(([key, look]) => <input type="radio" name="colour" value={key} aria-label={look.name} style={`--b:${look.paper}`} checked={key === shop.colour} />)}
+      </fieldset>
+    </section>
+    <div id="kit" data-shop={JSON.stringify(shop)} data-photo={b.photo ? `${b.photo}-big` : ''}>
+      {pictures.map((p, i) => (
+        <section class:list={['sec', ['on-crm', 'on-blu', 'on-pnk', 'on-deep'][i]]} data-picture={p.key}>
+          <div class="wrap kit-one">
+            <div class="kit-picture" style={`aspect-ratio:${p.wide}/${p.high}`}><img alt={`${p.title}: ${b.name}`} hidden /></div>
+            <div class="stack">
+              <h2>{p.title}</h2>
+              <p class="lead">{p.text}</p>
+              <div class="row">
+                <button class="btn" type="button" data-share-picture hidden>Share it</button>
+                <a class="btn line" data-save-card download={`${b.slug}-${p.file}`}>Save the picture</a>
+              </div>
+              {p.how.length > 0 && <ol class="how">{p.how.map((step) => <li>{step}</li>)}</ol>}
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+    <p class="wrap note kit-note" id="kit-problem" role="status">If a button does nothing, press and hold the picture, then save it.</p>
+  </Layout>
+)}
+
+<script>
+  import { fontsReady } from '../../../scripts/draw-card';
+  import { drawBadge, drawLabels, drawPoster, drawStory, type Shop } from '../../../scripts/draw-kit';
+  import { count } from '../../../scripts/visit';
+
+  const kit = document.getElementById('kit');
+  if (kit) void start(kit);
+
+  async function start(kit: HTMLElement) {
+    const shop: Shop & { slug?: string } = JSON.parse(kit.dataset.shop!);
+    const slug = shop.link.split('/').at(-1);
+    const photo = kit.dataset.photo ? new Image() : null;
+    const seen = photo && (photo.src = kit.dataset.photo!, photo.decode().then(() => photo, () => null)); // no photo? Then matches
+    await fontsReady();
+    const ready = await seen;
+    const draw: Record<string, (canvas: HTMLCanvasElement) => void> = {
+      story: (canvas) => drawStory(canvas, shop, ready),
+      poster: (canvas) => drawPoster(canvas, shop),
+      labels: (canvas) => drawLabels(canvas, shop),
+      badge: (canvas) => drawBadge(canvas, shop),
+    };
+    const files: Record<string, File> = {};
+    let round = 0;
+
+    // One after the other: a poster is big, and old phones have little memory
+    async function paint() {
+      const mine = ++round;
+      for (const part of kit.querySelectorAll<HTMLElement>('[data-picture]')) {
+        if (mine !== round) return; // another colour was chosen
+        const key = part.dataset.picture!;
+        const canvas = document.createElement('canvas');
+        draw[key](canvas);
+        // The Story has a photo, so JPG is much lighter. The others are flat colours, and PNG keeps them sharp
+        const type = key === 'story' ? 'image/jpeg' : 'image/png';
+        const save = part.querySelector<HTMLAnchorElement>('[data-save-card]')!;
+        const image = part.querySelector('img')!;
+        save.href = image.src = canvas.toDataURL(type, 0.92);
+        image.hidden = false;
+        const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.92));
+        canvas.width = canvas.height = 0; // gives the memory back at once
+        if (blob) files[key] = new File([blob], save.download, { type });
+        part.querySelector<HTMLElement>('[data-share-picture]')!.hidden = !blob || !navigator.canShare?.({ files: [files[key]] });
+        await new Promise((next) => setTimeout(next));
+      }
+    }
+    for (const part of kit.querySelectorAll<HTMLElement>('[data-picture]')) {
+      part.querySelector('[data-share-picture]')!.addEventListener('click', async () => {
+        try {
+          await navigator.share({ files: [files[part.dataset.picture!]], ...(part.dataset.picture === 'story' && { text: `${shop.name} is on Halalpreneur: ${shop.link}` }) });
+          count('share', { slug, kit: true });
+        } catch {} // the menu was closed
+      });
+      part.querySelector('[data-save-card]')!.addEventListener('click', () => count('share', { slug, kit: true }));
+    }
+    document.querySelector('.inks')!.addEventListener('change', (event) => {
+      shop.colour = (event.target as HTMLInputElement).value;
+      void paint();
+    });
+    void paint();
+  }
+</script>
+<script>
+  import '../../../scripts/copy';
+</script>

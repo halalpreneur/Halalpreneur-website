@@ -62,7 +62,7 @@ const wrong = Object.keys(errors).length;
       <Choices name="sellsIn" title="Sells" options={same(sellsIn)} chosen={[v.sellsIn]} error={errors.sellsIn} />
       <Choices name="stage" title="Stage" options={same(stages)} chosen={[v.stage]} error={errors.stage} />
       <Question name="since" title="Since" inputmode="numeric" {...q('since')} />
-      <Question name="about" title="About" must rows={7} {...q('about')} />
+      <Question name="about" title="About" rows={7} {...q('about')} />
       <Question name="why" title="Why they started" rows={5} {...q('why')} />
     </div></section>
 

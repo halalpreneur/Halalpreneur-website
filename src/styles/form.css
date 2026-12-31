@@ -7,7 +7,7 @@
 
 /* ---------- Progress: every finished step lights a match ---------- */
 .progress{margin:14px 0 16px}
-.matches{display:grid;grid-template-columns:repeat(9,1fr);max-width:460px}
+.matches{display:grid;grid-template-columns:repeat(4,1fr);max-width:230px}
 .matches svg{width:24px;height:34px;overflow:visible;opacity:.45;transform:rotate(8deg)}
 .matches .stick{fill:var(--crm)}
 .matches .head{fill:var(--pnk)}
@@ -148,3 +148,26 @@ dialog.full .live .links .btn{width:auto}
 }
 .email .small-title{margin:0;padding:22px 20px 0}
 .email[data-example] .facts{padding-top:10px}
+
+/* ---------- The quick listing ---------- */
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.guide figure{margin:0}
+.guide img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border:4px solid var(--teal);border-radius:6px}
+.guide .bad img{border-color:#A83412}
+.guide figcaption{margin-top:6px;font-size:16px;line-height:1.35}
+.guide b{display:block;font-size:18px}
+.with-region [data-q=city]{position:relative}
+.with-region .cities{left:0;right:0;top:calc(100% + 4px)}
+.with-region [data-q=region]{margin-top:20px}
+#same-for-me{display:grid;justify-items:start}
+#my-number:empty{display:none}
+.dark-photo{font-size:16px;font-weight:700;line-height:1.3;text-align:center;margin-top:4px}
+.extras{border:2px dashed var(--ink);border-radius:6px;padding:18px 16px;display:grid;gap:10px}
+.extras h3{font-size:26px}
+.extras .review{border:0}
+.extras .review .text{min-width:44px;text-align:right}
+.review .why{display:block;font-size:16px;line-height:1.35}
+.all-steps{display:grid;gap:48px}
+.all-steps .step+.step{border-top:2px solid var(--ink);padding-top:36px}
+.form-page.only-one{grid-template-columns:minmax(0,1fr)}
+.only-one .form-side{justify-self:center;display:grid;gap:14px}

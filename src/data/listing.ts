@@ -2,6 +2,7 @@
 // The form uses this file on the phone, to help the founder at once.
 // The server uses the SAME file again, because a bad person can skip the form and send anything.
 import { categories } from './categories';
+import { cityName, stateFor } from './india';
 import { safeLink } from './order';
 
 export const sellsIn = ['my city', 'across India', 'online', 'outside India'];
@@ -23,14 +24,14 @@ export const promises = [
 interface Text { max: number; empty?: string; onPage?: boolean; lines?: boolean }
 export const texts = {
   founder: { max: 60, empty: 'Please write your name.', onPage: true },
-  whatsapp: { max: 30, empty: 'Please write your WhatsApp number.' },
+  whatsapp: { max: 30 }, // can stay empty when people order on WhatsApp: then MAS uses that number too
   email: { max: 120 },
   name: { max: 50, empty: 'Please write the name of your business.', onPage: true },
   line: { max: 90, empty: 'Please say in one line what you sell.', onPage: true },
   city: { max: 40, empty: 'Please write your city.', onPage: true },
-  region: { max: 40, empty: 'Please write your state or country.', onPage: true },
+  region: { max: 40, onPage: true }, // we know the state of most Indian cities
   since: { max: 4 },
-  about: { max: 600, empty: 'Please write a few words about your business.', onPage: true, lines: true },
+  about: { max: 600, onPage: true, lines: true },
   why: { max: 400, onPage: true, lines: true },
   orderTo: { max: 300 },
   howToOrder: { max: 200, onPage: true, lines: true },
@@ -69,17 +70,29 @@ export const linkKinds: LinkKind[] = [
 ];
 
 // The steps of the form, and which answers are in each. If something is wrong we know where to go.
-export const steps = [
-  { title: 'About you', fields: ['founder', 'whatsapp', 'email', 'founderPhoto'] },
+// The first 4 are the quick listing: only what a good page needs. "more" = not needed, the founder can add it now or later.
+interface Step { title: string; fields: string[]; more?: string } // more = why it is worth it
+export const steps: Step[] = [
   { title: 'Your business', fields: ['name', 'line', 'category', 'city', 'region'] },
-  { title: 'Tell people more', fields: ['sellsIn', 'stage', 'since', 'about', 'why'] },
-  { title: 'What you sell', fields: ['products', 'productPhotos', 'searchWords', 'offer'] },
-  { title: 'How people order', fields: ['orderBy', 'orderTo', ...buyingFacts.map((f) => f.key), 'howToOrder'] },
-  { title: 'Photos', fields: ['photos', 'logo'] },
-  { title: 'Your links', fields: linkKinds.map((l) => `link-${l.key}`) },
-  { title: 'Growing', fields: ['lookingFor', 'proof', 'investors', 'revenue'] },
-  { title: 'Check and send', fields: ['promises'] },
+  { title: 'One good photo', fields: ['photos', 'product1'] },
+  { title: 'Orders', fields: ['orderBy', 'orderTo', 'whatsapp', 'sellsIn', 'stage'] },
+  { title: 'Check and send', fields: ['founder', 'promises'] },
+  { title: 'More products', more: 'Up to 4, each with its own order button', fields: ['products', 'productPhotos', 'searchWords', 'offer'] },
+  { title: 'Before people order', more: 'Delivery, payment, returns: fewer questions for you', fields: [...buyingFacts.map((f) => f.key), 'howToOrder'] },
+  { title: 'Your story', more: 'People like to buy from a person they know', fields: ['about', 'why', 'founderPhoto', 'proof', 'since'] },
+  { title: 'Logo and links', more: 'All your links on one page', fields: ['logo', ...linkKinds.map((l) => `link-${l.key}`)] },
+  { title: 'Growing', more: 'Partners, advice, investors', fields: ['lookingFor', 'investors', 'email', 'revenue'] },
 ];
+export const lastStep = steps.findIndex((s) => s.more) - 1; // "Check and send"
+
+/** All answers a founder can change with the link "Add more". Nothing private is in this list. */
+export const moreKeys = [
+  ...Array.from({ length: maxProducts }, (_, i) => [`product${i + 1}`, `price${i + 1}`]).flat(),
+  'searchWords', 'offer', ...buyingFacts.map((f) => f.key), 'howToOrder', 'about', 'why', 'proof', 'since', ...linkKinds.map((l) => `link-${l.key}`), 'lookingFor', 'investors',
+];
+export const isMoreCode = (text: string) => /^[\da-f]{24}$/.test(text);
+export const photoNeeded = 'Please add one photo of your product or work. Without a photo people do not order.';
+
 /** The step of a field. "product2" belongs to "products", "promise1" to "promises". */
 export const stepOf = (field: string) =>
   steps.findIndex((s) => s.fields.includes(field) || s.fields.includes(field.replace(/\d+$/, 's')));
@@ -168,7 +181,7 @@ export function checkListing(raw: Record<string, unknown>) {
     const tooMany = text.length - rule.max;
     if (!text && rule.empty) errors[key] = rule.empty;
     else if (tooMany > 0) errors[key] = `This is too long. Please make it ${tooMany} ${tooMany === 1 ? 'letter' : 'letters'} shorter.`;
-    else if (rule.onPage && hasPhone(text)) errors[key] = 'Please take the phone number out. Everyone can see this. Your order number goes in “How people order”.';
+    else if (rule.onPage && hasPhone(text)) errors[key] = 'Please take the phone number out. Everyone can see this. Your order number goes in “Orders”.';
     else if (rule.onPage && hasEmail(text)) errors[key] = 'Please take the email address out. Everyone can see this.';
   }
 
@@ -183,7 +196,11 @@ export function checkListing(raw: Record<string, unknown>) {
   // A UPI ID (name@bank) belongs in the chat with the customer. In public, somebody could swap or misuse it.
   if (/\S@\S/.test(t.payBy)) errors.payBy ??= 'Please take your UPI ID out. Send it to the customer in the chat.';
 
-  const whatsapp = readPhone(t.whatsapp);
+  // "Hyderabad" is in Telangana: we know that, so the founder does not have to write it
+  const region = t.region || stateFor(cityName(t.city));
+  if (!region && t.city) errors.region ??= 'Please write your state or country.';
+
+  let whatsapp = readPhone(t.whatsapp);
   if (t.whatsapp && !whatsapp) errors.whatsapp ??= 'Please check this number. If it is not Indian, start with + and the country code, like +971.';
   if (t.email && !isEmail(t.email)) errors.email ??= 'Please check this email. It should look like name@gmail.com.';
   const thisYear = new Date().getFullYear();
@@ -215,6 +232,9 @@ export function checkListing(raw: Record<string, unknown>) {
     else if (!orderTo && isNumber) errors.orderTo = 'Please check this number. If it is not Indian, start with + and the country code, like +971.';
     else if (!orderTo) errors.orderTo = orderBy === 'instagram' ? 'Please write your Instagram name, like @yourshop.' : 'Please check this link. It should look like yourshop.com.';
   }
+  // Only this way round: a public number may be used for the private talk, never a private one for the page
+  if (!t.whatsapp && orderBy === 'whatsapp') whatsapp = orderTo;
+  else if (!t.whatsapp) errors.whatsapp ??= 'Please write your WhatsApp number, so I can tell you when your page is live.';
 
   const links: Listing['links'] = [];
   for (const kind of linkKinds) {
@@ -222,7 +242,7 @@ export function checkListing(raw: Record<string, unknown>) {
     if (!text) continue;
     const url = readLink(text, kind);
     if (/^https:\/\/(wa\.me|(api|web)\.whatsapp\.com)\/\D*\d{8}/i.test(url)) {
-      errors[`link-${kind.key}`] = 'Please take the WhatsApp number out. Your order number goes in “How people order”.';
+      errors[`link-${kind.key}`] = 'Please take the WhatsApp number out. Your order number goes in “Orders”.';
       continue;
     }
     if (url) links.push({ name: kind.name, url });
@@ -233,14 +253,14 @@ export function checkListing(raw: Record<string, unknown>) {
   if (promised < promises.length) errors.promises = 'Please tick all 4 boxes. Without them I can’t list your business.';
 
   const listing: Listing = {
-    founder: t.founder, whatsapp, email: t.email, name: t.name, line: t.line, city: t.city, region: t.region,
+    founder: t.founder, whatsapp, email: t.email, name: t.name, line: t.line, city: t.city, region,
     since: t.since ? Number(t.since) : null, about: t.about, why: t.why, searchWords: t.searchWords, howToOrder: t.howToOrder, offer: t.offer, proof: t.proof,
     deliversTo: t.deliversTo, readyIn: t.readyIn, payBy: t.payBy, returns: t.returns,
     category: choose('category', categories.map((c) => c.name), 'Please choose what fits best. “Other” is fine too.'),
     sellsIn: choose('sellsIn', sellsIn, 'Please choose where you sell.'),
     stage: choose('stage', stages, 'Please choose your stage.'),
     revenue: choose('revenue', revenues, ''),
-    openToInvestors: choose('investors', ['yes', 'no'], 'Please choose yes or no.') === 'yes',
+    openToInvestors: choose('investors', ['yes', 'no'], '') === 'yes',
     lookingFor: wishes.filter((w) => clean(raw.lookingFor, true).split('\n').includes(w)),
     products, orderBy, orderTo, links,
   };

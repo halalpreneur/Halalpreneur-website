@@ -86,7 +86,7 @@
 .check-again .careful{margin:0}
 .check-again+form{padding-top:20px}
 .decide h2+form .hint,.decide h2+.hint{margin-bottom:10px}
-.side textarea{display:block;width:100%;padding:12px 14px;border:2px solid var(--ink);border-radius:6px;background:#fff;font:500 17px/1.45 Anek,system-ui,sans-serif;resize:vertical}
+.tell textarea,.side textarea{display:block;width:100%;padding:12px 14px;border:2px solid var(--ink);border-radius:6px;background:#fff;font:500 17px/1.45 Anek,system-ui,sans-serif;resize:vertical}
 #notes form{display:grid;gap:12px}
 .notes{list-style:none;margin:20px 0 0;padding:0}
 .notes li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;border-top:2px solid var(--ink);padding:12px 0 4px}
@@ -163,3 +163,5 @@
 .pick-words input{width:28px;height:28px;margin:0;accent-color:var(--red)}
 .connect{margin-top:18px;display:grid;gap:10px}
 .connect select{width:100%}
+.tell{display:grid;gap:10px}
+.messages .in{display:grid;gap:12px;align-content:start}

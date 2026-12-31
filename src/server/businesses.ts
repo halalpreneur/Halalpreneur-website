@@ -16,6 +16,7 @@ export interface Row {
   delivers_to: string; ready_in: string; pay_by: string; returns: string; ticked: string[]; live_since: string;
   offer: string; links: { name: string; url: string }[]; looking_for: string[]; proof: string; open_to_investors: number;
   founder_photo: string; logo: string; photos: string[]; photos_missing: number;
+  more_code: string; place_no: number;
   agreed_at: string; slug: string; checked_on: string; featured: number; to_founder: string;
 }
 interface SavedProduct { name: string; price: string; photo?: string } // photo = its name in our storage
@@ -26,7 +27,7 @@ export interface Note { id: number; note: string; created_at: string }
 const publicColumns = [
   'founder', 'name', 'line', 'category', 'city', 'region', 'sells_in', 'stage', 'since', 'about', 'why', 'products', 'search_words',
   'order_by', 'order_to', 'how_to_order', 'delivers_to', 'ready_in', 'pay_by', 'returns', 'offer', 'links', 'looking_for', 'proof', 'open_to_investors',
-  'founder_photo', 'logo', 'photos',
+  'founder_photo', 'logo', 'photos', 'place_no',
 ].join(', ');
 
 const lists = ['products', 'links', 'looking_for', 'photos', 'ticked'] as const; // saved as JSON text
@@ -128,6 +129,8 @@ async function newSlug(b: Row): Promise<string> {
 /** MAS ticked all points. For a live business this means: he checked it again today. */
 export async function approve(b: Row) {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // like 2026-12-28
+  // The first time it goes live it gets its place: 1, 2, 3... Up to 50 it is "One of the first 50"
+  await db('UPDATE businesses SET place_no = (SELECT MAX(place_no) + 1 FROM businesses) WHERE id = ? AND place_no = 0', b.id).run();
   await change(b, { status: 'approved', slug: b.slug || (await newSlug(b)), checked_on: today, live_since: b.live_since || today, ticked: JSON.stringify(checks.map((c) => c.key)), to_founder: '' });
   await makeRateLink(b.id);
 }
@@ -205,6 +208,23 @@ export async function addPhoto(b: Row, place: PhotoPlace, photo: Photo): Promise
   if (old) await deletePhotos([old]);
   return true;
 }
+/** Names of photos that are already in our storage. The keys are the names in the form: logo, productPhoto1... */
+export type NewPhotos = { photos?: string[]; logo?: string; founderPhoto?: string } & { [product: `productPhoto${number}`]: string };
+
+/** Puts photos that a founder added later into the listing. Gives back the names it used. */
+export async function putPhotos(b: Row, photos: NewPhotos, products: Record<number, string>): Promise<string[]> {
+  const more = (photos.photos ?? []).slice(0, Math.max(0, maxPhotos - b.photos.length));
+  const newProducts = b.products.map((p, i) => (products[i] ? { ...p, photo: products[i] } : p));
+  const used = [...more, photos.logo, photos.founderPhoto, ...b.products.map((_, i) => products[i])].filter((name) => !!name) as string[];
+  if (!used.length) return [];
+  const old = [photos.logo && b.logo, photos.founderPhoto && b.founder_photo, ...b.products.map((p, i) => products[i] && p.photo)].filter((name) => !!name) as string[];
+  await change(b, {
+    ticked: without(b, ['photos']), photos: JSON.stringify([...b.photos, ...more]), logo: photos.logo ?? b.logo,
+    founder_photo: photos.founderPhoto ?? b.founder_photo, products: JSON.stringify(newProducts),
+  });
+  await deletePhotos(old);
+  return used;
+}
 export async function removePhoto(b: Row, name: string) {
   if (b.logo === name) await change(b, { logo: '' });
   else if (b.founder_photo === name) await change(b, { founder_photo: '' });
@@ -224,10 +244,11 @@ export const deleteNote = (b: Row, id: number) => db('DELETE FROM admin_notes WH
 
 /** Our Privacy page promises this: when a founder asks, everything about them goes. */
 export async function deleteForEver(b: Row) {
+  const waiting = await db('SELECT photos FROM additions WHERE business_id = ?', b.id).first<string>('photos');
   await env.DB.batch([
-    ...['live_businesses', 'supports', 'reports', 'admin_notes', 'word_links', 'ratings', 'rate_links'].map((table) => db(`DELETE FROM ${table} WHERE business_id = ?`, b.id)),
-    ...['events', 'intro_requests'].map((table) => db(`UPDATE ${table} SET business_id = NULL WHERE business_id = ?`, b.id)),
+    ...['live_businesses', 'supports', 'reports', 'admin_notes', 'word_links', 'ratings', 'rate_links', 'additions'].map((table) => db(`DELETE FROM ${table} WHERE business_id = ?`, b.id)),
+    ...['events', 'intro_requests', 'shop_tips'].map((table) => db(`UPDATE ${table} SET business_id = NULL WHERE business_id = ?`, b.id)),
     db('DELETE FROM businesses WHERE id = ?', b.id),
   ]);
-  await deletePhotos([...b.photos, b.logo, b.founder_photo, ...productPhotos(b)].filter(Boolean));
+  await deletePhotos([...b.photos, b.logo, b.founder_photo, ...productPhotos(b), ...Object.values(JSON.parse(waiting ?? '{}') as NewPhotos).flat()].filter(Boolean));
 }

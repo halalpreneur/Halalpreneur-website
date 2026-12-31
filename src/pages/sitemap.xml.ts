@@ -4,7 +4,7 @@ import { liveAddresses } from '../server/live';
 
 export const prerender = false;
 
-const pages = ['/', '/explore', '/list', '/investors', '/member', '/about', '/privacy', '/terms'];
+const pages = ['/', '/explore', '/list', '/investors', '/member', '/suggest', '/about', '/privacy', '/terms'];
 
 export const GET: APIRoute = async ({ locals }) => {
   const businesses = await liveAddresses(); // null = the database does not answer

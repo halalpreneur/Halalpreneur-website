@@ -6,14 +6,15 @@ import RateAsk from '../RateAsk.astro';
 import BusinessLabel from '../BusinessLabel.astro';
 import OpenLabel from '../OpenLabel.astro';
 import type { Business } from '../../data/businesses';
-import { myLinks } from '../../data/my-links';
 import type { Link } from '../../data/search';
 
 interface Props {
   businesses: Business[]; // the first 4 are shown, the others wait for a search
   links: Link[];
+  second?: boolean; // Home speaks to founders first, so our line is not the title of the page
 }
-const { businesses, links } = Astro.props;
+const { businesses, links, second } = Astro.props;
+const Title = second ? 'h2' : 'h1';
 const shown = businesses.slice(0, 4);
 ---
 
@@ -24,7 +25,7 @@ const shown = businesses.slice(0, 4);
     <div class="lab red big deal">
       <div class="in">
         <div class="say">
-          <h1><span>Buy from</span> <span>the ummah.</span> <span>Build</span> <span>the ummah.</span></h1>
+          <Title class="our-line"><span>Buy from</span> <span>the ummah.</span> <span>Build</span> <span>the ummah.</span></Title>
           <p class="lead">
             <b>Assalamu alaikum.</b> Find Muslim founders in your city and order from them directly.
           </p>
@@ -32,12 +33,6 @@ const shown = businesses.slice(0, 4);
         <div class="win arch pop">
           <i></i><img src="/photos/hero-cake.webp" alt="Pink layered cake with purple flowers" fetchpriority="high" />
         </div>
-        {shown.length === 0 && (
-          <div class="opening">
-            <p>We are opening now. The first founders are on their way.</p>
-            <a class="btn" href={myLinks.instagram} target="_blank" rel="noopener noreferrer">Follow on Instagram</a>
-          </div>
-        )}
       </div>
     </div>
     <h2 class="vh">Newest businesses</h2>
@@ -45,7 +40,7 @@ const shown = businesses.slice(0, 4);
       {shown.map((b, i) => (
         <BusinessLabel business={b} now class="deal" style={`animation-delay:${120 + i * 90}ms`} />
       ))}
-      {shown.length < 4 && <OpenLabel class="deal" title={shown.length ? undefined : 'Be the first founder here'} />}
+      {shown.length < 4 && <OpenLabel class="deal" />}
     </div>
   </div>
 </section>
@@ -53,9 +48,7 @@ const shown = businesses.slice(0, 4);
 <template id="all-labels">{businesses.map((b) => <BusinessLabel business={b} />)}</template>
 <div class="wrap under">
   <p>
-    {shown.length > 0
-      ? 'Every founder here tells us their business is Muslim-owned. I check each page by hand before you see it.'
-      : 'Only Muslim-owned businesses, and I check each page by hand before you see it.'}
+    Every founder here tells us their business is Muslim-owned. I check each page by hand before you see it.
   </p>
 </div>
 

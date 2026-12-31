@@ -1,0 +1,57 @@
+---
+// "Add more" ( /list/more/<code> ): the founder's own link. Here they add answers and photos to a listing they sent before.
+// Nothing goes live by itself. MAS looks at it in admin first.
+import Layout from '../../../layouts/Layout.astro';
+import Contact from '../../../components/Contact.astro';
+import Extras from '../../../components/form/Extras.astro';
+import FormExtras from '../../../components/FormExtras.astro';
+import NotHere from '../../../components/NotHere.astro';
+import { byMoreCode, forFounder } from '../../../server/more';
+import '../../../styles/pages.css';
+import '../../../styles/form.css';
+
+export const prerender = false;
+
+const code = Astro.params.code!;
+const b = await byMoreCode(code);
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer'); // the secret link is not told to other websites
+if (!b) Astro.response.status = 404;
+const mine = b && (await forFounder(b));
+const has = mine && [
+  mine.has.photos && `${mine.has.photos} ${mine.has.photos === 1 ? 'photo' : 'photos'}`, mine.has.logo && 'a logo', mine.has.founderPhoto && 'a photo of you',
+].filter(Boolean);
+---
+
+{!b || !mine ? (
+  <Layout title="Page not found | Halalpreneur" description="Halalpreneur, the home of Muslim businesses." hideFromGoogle><NotHere /></Layout>
+) : (
+  <Layout title="Add more to your page | Halalpreneur" description="Add more to your page." hideFromGoogle>
+    <div class="wrap form-page only-one">
+      <div class="form-side">
+        <h1 class="form-title">Add more to {mine.name}</h1>
+        <p class="lead">Everything here is optional. Change what you like, then send it. I look at it, and then it goes on your page.</p>
+        {mine.waiting && <p class="offer">You sent something before, and it is with me. You can still change it here.</p>}
+        <p class="note">This link is only for you. Please do not share it.</p>
+        <form id="more" novalidate autocomplete="off" data-code={code} data-answers={JSON.stringify(mine.answers)}>
+          <div class="sheet"><div class="in all-steps">
+            {has && has.length > 0 && <p class="note">I have {has.join(', ')} already. A new logo or a new photo of you replaces the old one.</p>}
+            <Extras later />
+            <FormExtras />
+          </div></div>
+          <div class="buttons"><button class="btn wide" id="send-more">Send it to MAS</button></div>
+        </form>
+        <div class="sheet" id="more-thanks" hidden><div class="in step">
+          <h2 tabindex="-1">JazakAllahu khairan</h2>
+          <p id="more-news">It is with me now. I look at it, and then it goes on your page.</p>
+          <a class="btn ink" href="/suggest">I know another good shop</a>
+        </div></div>
+        <p class="note help">To change your name, city, order number or main line, please <Contact />.</p>
+      </div>
+    </div>
+  </Layout>
+)}
+
+<script>
+  import '../../../scripts/more-form';
+</script>

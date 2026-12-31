@@ -6,17 +6,11 @@ import { labelColour } from '../data/categories';
 import { buyingFacts } from '../data/listing';
 import { orderButton, productButton } from '../data/order';
 import type { Shots } from './draft';
+import { addressOf } from './live-page-photos';
 import type { Shot } from './shrink-photo';
 
 const page = document.getElementById('live')!;
 const find = <T extends HTMLElement>(what: string) => page.querySelector<T>(what)!;
-
-// One address for each photo, so we do not make a new one at every letter
-const addresses = new WeakMap<Blob, string>();
-export function addressOf(blob: Blob): string {
-  if (!addresses.has(blob)) addresses.set(blob, URL.createObjectURL(blob));
-  return addresses.get(blob)!;
-}
 
 function show(name: string, text: string) {
   const place = find(`[data-show="${name}"]`);

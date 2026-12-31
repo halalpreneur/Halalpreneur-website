@@ -25,6 +25,18 @@ export async function readPhoto(form: FormData, field: string): Promise<Photo | 
   return { big: read[0], small: read[1], type };
 }
 
+/** Takes all these photos out of the form. "wrong" = what to tell the founder, for each field. */
+export async function readPhotos(form: FormData, fields: string[]) {
+  const photos = new Map<string, Photo>();
+  const wrong: Record<string, string> = {};
+  for (const field of fields) {
+    const photo = await readPhoto(form, field);
+    if (photo === 'wrong') wrong[field] = 'This file is not a photo we can use. Please choose another one.';
+    else if (photo !== 'none') photos.set(field, photo);
+  }
+  return { photos, wrong };
+}
+
 /** Saves both sizes. Gives the name of the photo, or nothing when the storage is full for today. */
 export async function savePhoto(ref: string, photo: Photo): Promise<string> {
   const name = `${ref}/${crypto.randomUUID()}`;

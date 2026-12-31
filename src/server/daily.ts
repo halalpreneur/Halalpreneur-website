@@ -6,6 +6,8 @@ import { sendEmail } from './notify';
 /** What waits, how to say it, and where it is in the database. */
 const lists = [
   { one: 'new business', many: 'new businesses', from: "businesses WHERE status = 'new'", since: 'created_at' },
+  { one: 'founder who added more', many: 'founders who added more', from: 'additions', since: 'created_at' },
+  { one: 'shop tip', many: 'shop tips', from: "shop_tips WHERE status = 'new' AND business_id IS NULL", since: 'created_at' },
   { one: 'new rating', many: 'new ratings', from: "ratings WHERE stars IS NOT NULL AND status = 'waiting'", since: 'rated_at' },
   { one: 'report', many: 'reports', from: "reports WHERE status = 'new'", since: 'created_at' },
   { one: 'investor request', many: 'investor requests', from: "intro_requests WHERE status = 'new'", since: 'created_at' },

@@ -1,11 +1,12 @@
 // The founder form sends here ( /api/list ). This code runs on the server, not on the phone.
 import type { APIRoute } from 'astro';
 import { env, waitUntil } from 'cloudflare:workers';
-import { checkListing, maxPhotos, promises, type Listing } from '../../data/listing';
+import { checkListing, maxPhotos, photoNeeded, promises, type Listing } from '../../data/listing';
 import { answer, atMost } from '../../server/answer';
 import { tellMas } from '../../server/notify';
-import { deletePhotos, readPhoto, savePhoto, type Photo } from '../../server/photos';
+import { deletePhotos, readPhotos, savePhoto, type Photo } from '../../server/photos';
 import { notTooMany, robotCheck } from '../../server/spam';
+import { joined } from '../../server/tips';
 
 export const prerender = false; // run for every request, do not make a finished page when we build
 
@@ -37,24 +38,23 @@ export const POST: APIRoute = async ({ request, url }) => {
     if (!__TEST__ && sendId.startsWith('00000000-')) return answer(400, { message: 'This is only for testing.' });
 
     // The internet broke after we saved it? Then this is the second try, and it is already here.
-    const before = await findRef(sendId);
-    if (before) return answer(200, { ref: before, photosMissing: 0 });
+    const before = await findOld(sendId);
+    if (before) return answer(200, { ...before, photosMissing: 0 });
 
     const robot = await robotCheck(raw, String(form.get('human') ?? ''));
     if (robot) return answer(400, { message: robot, again: true });
 
     const { errors, listing, slots } = checkListing(raw);
     const fields = ['founderPhoto', 'logo', ...Array.from({ length: maxPhotos }, (_, i) => `photo${i + 1}`), ...slots.map((n) => `productPhoto${n}`)];
-    const photos = new Map<string, Photo>();
-    for (const field of fields) {
-      const photo = await readPhoto(form, field);
-      if (photo === 'wrong') errors[field] = 'This file is not a photo we can use. Please choose another one.';
-      else if (photo !== 'none') photos.set(field, photo);
-    }
+    const { photos, wrong } = await readPhotos(form, fields);
+    Object.assign(errors, wrong);
+    if (!photos.has('photo1')) errors.photos ??= photoNeeded;
     if (Object.keys(errors).length) return answer(400, { errors });
 
     const saved = await save(sendId, listing, slots, photos);
 
+    // Somebody told us about this shop? Then their phone can hear that it is live. A mistake here must not stop the founder
+    waitUntil(joined(saved.ref, raw.invite, listing).catch((error) => console.error('The tip was not found.', error)));
     // The form is safe now. The email goes out after the founder has the answer.
     waitUntil(
       tellMas({ ref: saved.ref, name: listing.name, category: listing.category, city: listing.city }, env.SITE_URL || url.origin)
@@ -68,7 +68,8 @@ export const POST: APIRoute = async ({ request, url }) => {
   }
 };
 
-const findRef = (sendId: string) => env.DB.prepare('SELECT ref FROM businesses WHERE send_id = ?').bind(sendId).first<string>('ref');
+// more = the end of the founder's own link "Add more"
+const findOld = (sendId: string) => env.DB.prepare('SELECT ref, more_code AS more FROM businesses WHERE send_id = ?').bind(sendId).first<{ ref: string; more: string }>();
 
 // Like HP-7K3F2M. Without 0, O, 1, I and L, because people mix them up.
 function newRef(): string {
@@ -78,6 +79,7 @@ function newRef(): string {
 
 async function save(sendId: string, b: Listing, slots: number[], photos: Map<string, Photo>) {
   const ref = newRef();
+  const more = crypto.randomUUID().replaceAll('-', '').slice(0, 24);
   const names = new Map<string, string>();
   await Promise.all([...photos].map(async ([field, photo]) => names.set(field, await savePhoto(ref, photo))));
   const saved = [...names.values()].filter(Boolean);
@@ -86,7 +88,7 @@ async function save(sendId: string, b: Listing, slots: number[], photos: Map<str
   const products = b.products.map((p, i) => ({ ...p, photo: names.get(`productPhoto${slots[i]}`) || undefined })); // JSON leaves "undefined" out
 
   const row: Record<string, string | number | null> = {
-    ref, send_id: sendId,
+    ref, send_id: sendId, more_code: more,
     private_whatsapp: b.whatsapp, private_email: b.email, private_revenue: b.revenue,
     founder: b.founder, name: b.name, line: b.line, category: b.category, city: b.city, region: b.region,
     sells_in: b.sellsIn, stage: b.stage, since: b.since, about: b.about, why: b.why,
@@ -104,12 +106,12 @@ async function save(sendId: string, b: Listing, slots: number[], photos: Map<str
     const { meta } = await env.DB.prepare(
       `INSERT INTO businesses (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')}) ON CONFLICT (send_id) DO NOTHING`,
     ).bind(...Object.values(row)).run();
-    if (meta.changes) return { ref, photosMissing };
+    if (meta.changes) return { ref, more, photosMissing };
   } catch (error) {
     await deletePhotos(saved); // no row, so nobody would ever find these photos
     throw error;
   }
   // The same form arrived twice at the same moment. Keep the first one.
   await deletePhotos(saved);
-  return { ref: (await findRef(sendId))!, photosMissing: 0 };
+  return { ...(await findOld(sendId))!, photosMissing: 0 };
 }

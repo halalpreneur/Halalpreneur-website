@@ -3,7 +3,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { liveBusinesses, waitingFounders } from '../test-data/made-up.mjs';
-import { approve, browserTool, load, loadLiveOnes, loadMessages, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendJson, sql, startSite } from './local-site.mjs';
+import { approve, browserTool, load, loadLiveOnes, loadMessages, loadMore, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendJson, sql, startSite } from './local-site.mjs';
 
 let bad = 0;
 const check = (name, ok, more = '') => {
@@ -54,6 +54,8 @@ for (const path of ['/b/nothing-here', '/b/HP-234567', "/b/x'%20OR%201=1", '/b/%
 title('All 11 made-up businesses');
 const refs = await loadLiveOnes(site, cookie);
 await loadMessages(site);
+await loadTips(site);
+await loadMore(site, bilal.ref);
 loadVisitors();
 const live = sql('SELECT * FROM live_businesses');
 const slugs = live.map((b) => b.slug);
@@ -299,6 +301,7 @@ for (const b of rows) {
   secret('revenue', b.private_revenue);
   secret('founder number', b.ref);
   secret('send number', b.send_id);
+  secret('“Add more” link', b.more_code);
   secret('message to founder', b.to_founder);
   secret('time it was sent', b.agreed_at);
   if (!isLive(b)) for (const key of ['name', 'founder', 'line', 'about', 'order_to', 'slug']) secret(`not live: ${key}`, b[key]);
@@ -308,15 +311,18 @@ for (const r of sql('SELECT message FROM reports')) secret('report', r.message);
 for (const r of sql('SELECT * FROM intro_requests')) for (const key of ['name', 'email', 'linkedin', 'note']) secret(`investor ${key}`, r[key]);
 for (const r of sql("SELECT words, ticket FROM ratings WHERE status <> 'shown'")) for (const key of ['words', 'ticket']) if (!r[key].startsWith('made-up')) secret(`rating not approved: ${key}`, r[key]);
 for (const r of sql('SELECT code FROM rate_links')) secret('rating link', r.code);
+for (const t of sql('SELECT * FROM shop_tips')) for (const key of ['shop', 'instagram', 'code']) secret(`shop tip ${key}`, t[key]);
+for (const t of sql('SELECT ticket FROM tip_tickets')) secret('ticket of a helper', t.ticket);
+for (const a of sql('SELECT answers FROM additions')) secret('answers that wait for MAS', JSON.parse(a.answers).proof);
 for (const c of sql('SELECT * FROM contacts')) for (const key of ['name', 'whatsapp', 'email']) secret(`contact ${key}`, c[key].replace('+', ''));
 for (const e of sql("SELECT DISTINCT visit FROM events WHERE visit NOT LIKE 'made-up%'")) secret('visit number', e.visit);
 for (const s of sql("SELECT browser_id FROM supports WHERE browser_id NOT LIKE 'made-up%'")) secret('browser number', s.browser_id);
 for (const name of readFileSync('.dev.vars', 'utf8').matchAll(/^\w+=(.+)$/gm)) secret('setting', name[1].trim());
 // Some made-up founders use one number for both. That number is public then.
-for (const b of live) secrets.delete(b.order_to.replace(/\D/g, ''));
+for (const b of live) for (const known of [b.order_to.replace(/\D/g, ''), b.name]) secrets.delete(known);
 // 2. Open every public address like a stranger, and follow every link. Look at the whole source, and at the headers.
 const seen = new Map();
-const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/member', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/api/count', '/api/interest', '/api/need', '/api/member', '/api/order', '/api/rate', '/rate/000000000000', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
+const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/member', '/suggest', '/list/more/aaaaaaaaaaaaaaaaaaaaaaaa', '/api/more', '/api/suggest', '/api/tip-news', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/api/count', '/api/interest', '/api/need', '/api/member', '/api/order', '/api/rate', '/rate/000000000000', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
 while (todo.length) {
   const path = todo.pop();
   if (seen.has(path)) continue;
@@ -336,7 +342,7 @@ const columns = sql("SELECT name FROM pragma_table_info('live_businesses')").map
 check('the public table has no place for a private answer', !columns.some((c) => /private|ref|note|to_founder|agreed|send_id/.test(c)), columns);
 // 3. The code: public pages may not even use the private reader
 const code = readdirSync('src', { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(astro|ts)$/.test(f.name)).map((f) => `${f.parentPath}/${f.name}`);
-const wrong = code.filter((f) => !/\/admin\/|server\/(businesses|messages|data|ratings-admin)\.ts|layouts\/Admin/.test(f) && /server\/(businesses|messages|data|ratings-admin)'/.test(readFileSync(f, 'utf8')));
+const wrong = code.filter((f) => !/\/admin\/|server\/(businesses|messages|data|ratings-admin|more|tips)\.ts|pages\/(api|list)\/more|layouts\/Admin/.test(f) && /server\/(businesses|messages|data|ratings-admin|more)'|readTips|countNewTips/.test(readFileSync(f, 'utf8')));
 check('only admin uses the private readers', !wrong.length, wrong);
 
 title('The database does not answer');

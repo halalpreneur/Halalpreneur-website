@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import type { Business, FullBusiness, OrderWay, Product } from '../data/businesses';
 import type { Link } from '../data/search';
 
-const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo, live_since, rating_count, rating_sum';
+const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo, live_since, place_no, rating_count, rating_sum';
 const newestFirst = 'live_since DESC, business_id DESC';
 type Row = Record<string, string | number | null>;
 
@@ -17,7 +17,7 @@ const asLabel = (r: Row): Business => ({
   slug: String(r.slug), name: String(r.name), founder: String(r.founder), line: String(r.line),
   category: String(r.category), city: String(r.city), region: String(r.region), sellsIn: String(r.sells_in), stage: String(r.stage), story: String(r.why),
   featured: r.featured === 1, openToInvestors: r.open_to_investors === 1,
-  supports: Number(r.supports), rated: { count: Number(r.rating_count), sum: Number(r.rating_sum) }, liveSince: String(r.live_since), priceFrom: Number(r.price_from), 
+  supports: Number(r.supports), rated: { count: Number(r.rating_count), sum: Number(r.rating_sum) }, liveSince: String(r.live_since), placeNo: Number(r.place_no), priceFrom: Number(r.price_from), 
   products: JSON.parse(String(r.products)).map((p: Product) => ({ name: p.name, price: p.price, photo: photoAddress(r.slug, p.photo) })), searchWords: String(r.search_words),
   photo: photoAddress(r.slug, JSON.parse(String(r.photos))[0]),
   founderPhoto: photoAddress(r.slug, r.founder_photo),

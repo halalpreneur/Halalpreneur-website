@@ -20,15 +20,17 @@ const shots = process.env.SHOTS; // a folder for screenshots, if you want them
 
 let bad = 0;
 // Two parts run at the same time, so each one keeps its own lines and prints them at the end.
+const running = [];
 const newReport = () => {
   const lines = [];
+  running.push(lines);
   return {
     title: (text) => lines.push('\n' + text),
     check: (name, ok, more = '') => {
       if (!ok) bad++;
       lines.push(`${ok ? '  ok ' : 'FAIL '} ${name}${ok ? '' : ' ' + JSON.stringify(more)}`);
     },
-    print: () => console.log(lines.join('\n')),
+    print: () => { console.log(lines.join('\n')); lines.length = 0; },
   };
 };
 const { title, check, print } = newReport();
@@ -125,41 +127,25 @@ const secret = Buffer.from('Exif\0\0GPS-SECRET-PLACE');
 const withPlace = Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1, 0, secret.length + 2]), secret, jpg.subarray(2)]);
 const file = (name, buffer, mimeType = 'image/jpeg') => ({ name, buffer, mimeType });
 const cake = readFileSync('test-data/photos/sample-cake.jpg');
+const dark = await page.evaluate(() => {
+  const c = Object.assign(document.createElement('canvas'), { width: 900, height: 900 });
+  const p = c.getContext('2d');
+  for (let i = 0; i < 81; i++) { p.fillStyle = `rgb(${20 + (i * 7) % 60} ${15 + (i * 11) % 45} ${10 + (i * 5) % 40})`; p.fillRect((i % 9) * 100, Math.floor(i / 9) * 100, 100, 100); }
+  return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+});
 
 // ---------- 2. Missing answers ----------
 title('Missing answers');
 await page.goto(site + '/list/form');
 await next();
-check('stays on step 1', (await at()).startsWith('Step 1'), await at());
-check('says what is missing', (await errorOf('founder')) === 'Please write your name.', await errorOf('founder'));
-check('the first empty box is ready to type', await page.evaluate(() => document.activeElement.id === 'founder'));
+check('stays on step 1', (await at()) === 'Step 1 of 4', await at());
+check('says what is missing', (await errorOf('name')).startsWith('Please'), await errorOf('name'));
+check('the first empty box is ready to type', await page.evaluate(() => document.activeElement.id === 'name'));
 await photo('1-missing');
-await page.fill('#founder', 'Test Sana Mirza');
-check('the message goes away while typing', await page.locator('[data-q="founder"] .error').isHidden());
-await page.fill('#whatsapp', '12345');
-await page.locator('#email').focus();
-check('a wrong number is told at once', (await errorOf('whatsapp')).startsWith('Please check this number'));
-await page.fill('#whatsapp', '98765 43210');
-check('shows the number like we read it', (await page.locator('[data-echo="whatsapp"]').textContent()) === 'I read it as +91 98765 43210');
-await page.fill('#email', 'test@example.com');
+await page.fill('#name', 'Test');
+check('the message goes away while typing', await page.locator('[data-q="name"] .error').isHidden());
 
-// ---------- 3. Wrong files ----------
-title('Wrong files');
-const founderPhoto = page.locator('[data-picker="founderPhoto"] input');
-const waitPhoto = (q) => page.waitForFunction((q) => document.querySelector(`[data-q="${q}"] [data-busy]`).hidden, q);
-await founderPhoto.setInputFiles(file('price-list.jpg', Buffer.from('this is only text')));
-await waitPhoto('founderPhoto');
-check('a text file with a photo name', (await errorOf('founderPhoto')).includes('not a photo'), await errorOf('founderPhoto'));
-await founderPhoto.setInputFiles(file('broken.jpg', withPlace.subarray(0, 300)));
-await waitPhoto('founderPhoto');
-check('a broken photo', (await errorOf('founderPhoto')).includes('does not open'), await errorOf('founderPhoto'));
-await photo('2-wrong-file');
-await founderPhoto.setInputFiles(file('me.jpg', withPlace));
-await page.waitForSelector('[data-q="founderPhoto"] .shots img');
-check('a good photo is taken', await page.locator('[data-q="founderPhoto"] .error').isHidden());
-await next();
-
-// ---------- 4. Very long text ----------
+// ---------- 3. Very long text ----------
 title('Very long text');
 await page.fill('#name', 'W'.repeat(51));
 await page.fill('#line', 'Cakes '.repeat(40));
@@ -176,41 +162,112 @@ await page.click('#look form button');
 await page.fill('#name', "Crumbs <b>by</b> Sana's");
 await page.fill('#line', 'Birthday cakes and desserts, baked at home');
 await page.selectOption('#category', 'Food and drinks');
-await page.fill('#city', 'Hyderabad');
-await page.fill('#region', 'Telangana');
+await page.fill('#city', 'A village nobody knows');
+await next();
+check('an unknown city: asks for the state', await page.locator('#region').isVisible() && !!(await errorOf('region')), await errorOf('region'));
+await page.fill('#city', '');
+await page.locator('#city').pressSequentially('hyder');
+await page.locator('.cities li').first().tap();
+check('a tapped city knows its state', (await page.inputValue('#city')) === 'Hyderabad' && !(await page.locator('#region').isVisible()));
 await photo('4-business');
 await next();
 
-// ---------- 5. Saving on the phone, and the Back button ----------
-title('Saving on the phone');
+// ---------- 4. The photo ----------
+title('The photo');
+await next();
+check('without a photo it stays here and says why', (await at()) === 'Step 2 of 4' && (await errorOf('photos')).includes('one photo'), await errorOf('photos'));
+const shop = page.locator('[data-picker="photos"] input');
+const waitPhoto = (q) => page.waitForFunction((q) => document.querySelector(`[data-q="${q}"] [data-busy]`).hidden, q);
+await shop.setInputFiles(file('price-list.jpg', Buffer.from('this is only text')));
+await waitPhoto('photos');
+check('a text file with a photo name', (await errorOf('photos')).includes('not a photo'), await errorOf('photos'));
+await shop.setInputFiles(file('broken.jpg', withPlace.subarray(0, 300)));
+await waitPhoto('photos');
+check('a broken photo', (await errorOf('photos')).includes('does not open'), await errorOf('photos'));
+await photo('2-wrong-file');
+const count = () => page.locator('[data-q="photos"] .shots img').count();
+const bright = () => page.evaluate(async () => {
+  const image = document.querySelector('[data-q="photos"] .shots img');
+  await image.decode();
+  const c = Object.assign(document.createElement('canvas'), { width: 20, height: 20 }).getContext('2d');
+  c.drawImage(image, 0, 0, 20, 20);
+  const d = c.getImageData(0, 0, 20, 20).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+  return sum / 400;
+});
+await shop.setInputFiles(file('dark.jpg', Buffer.from(dark, 'base64')));
+await page.waitForSelector('[data-q="photos"] .shots img');
+await waitPhoto('photos');
+const before = await bright();
+check('a dark photo is noticed', await page.getByText('This photo looks dark').isVisible());
+await page.getByRole('button', { name: 'Make it brighter' }).tap();
+await page.getByRole('button', { name: 'Undo brighter' }).waitFor();
+const after = await bright();
+check('one tap makes it brighter', after > before + 40, [before, after]);
+await photo('4-brighter');
+await page.getByRole('button', { name: 'Undo brighter' }).tap();
+await page.getByRole('button', { name: 'Make it brighter' }).waitFor();
+check('and back', Math.abs((await bright()) - before) < 3);
+await page.click('[aria-label="Remove photo 1"]');
+await shop.setInputFiles([...Array.from({ length: 6 }, (_, i) => file(`cake${i}.jpg`, i ? cake : withPlace))]);
+await page.waitForFunction(() => document.querySelectorAll('[data-q="photos"] .shots img').length === 5);
+await waitPhoto('photos');
+check('6 photos: takes 5 and says so', (await errorOf('photos')).includes('up to 5'), await errorOf('photos'));
+check('a photo with good light is left alone', !(await page.locator('.shots li', { has: page.locator('[aria-label="Remove photo 3"]') }).getByText('looks dark').count()));
+await page.click('[aria-label="Make photo 2 the first"]');
+await page.click('[aria-label="Remove photo 5"]');
+check('remove and change the order', (await count()) === 4);
+await page.fill('#product1', 'Custom birthday cake, 1 kg');
+await next();
+check('a product without a price', (await errorOf('product1')).startsWith('Please add a price'));
+await page.fill('#price1', '1200');
+await photo('5-photo');
+await next();
+
+// ---------- 5. Orders, and saving on the phone ----------
+title('Orders, and saving on the phone');
 await page.goBack();
-check('the Back button of the phone goes one step back', (await at()).startsWith('Step 2'), await at());
+check('the Back button of the phone goes one step back', (await at()) === 'Step 2 of 4', await at());
 await next();
 await pick('sellsIn', 'my city');
+await page.fill('#orderTo', '12345');
+await page.locator('#orderTo').blur();
+check('a wrong number is told at once', (await errorOf('orderTo')).startsWith('Please check this number'), await errorOf('orderTo'));
+await page.fill('#orderTo', '91234 56780');
+check('shows the number like we read it', (await page.locator('[data-echo="orderTo"]').textContent()) === 'I read it as +91 91234 56780');
+check('WhatsApp: nobody types a number twice', !(await page.locator('#whatsapp').isVisible()));
+await pick('orderBy', 'website');
+check('a number is not kept as a link', (await page.inputValue('#orderTo')) === '');
+check('with a website I ask for a private number', await page.locator('#whatsapp').isVisible());
+await pick('orderBy', 'whatsapp');
+await page.fill('#orderTo', '91234 56780');
+await page.click('#other-number');
+await page.fill('#whatsapp', '98765 43210');
+await photo('6-order');
 // A real founder needs some minutes. We say the form was opened a minute ago, so we do not have to wait.
 await page.evaluate(() => {
   const draft = JSON.parse(localStorage.getItem('hp-listing'));
   localStorage.setItem('hp-listing', JSON.stringify({ ...draft, startedAt: Date.now() - 60_000 }));
 });
 await page.reload();
-check('after closing, the same step opens', (await at()).startsWith('Step 3'), await at());
-check('the answers are still there', (await page.inputValue('#name')) === "Crumbs <b>by</b> Sana's" && (await page.isChecked('input[value="my city"]')));
-await page.waitForSelector('[data-q="founderPhoto"] .shots img', { state: 'attached' });
-check('the photo is still there', true);
-await pick('stage', 'Launched');
-await page.fill('#about', 'x'.repeat(5000));
-check('the counter says how much is too much', (await page.locator('[data-q="about"] .counter').textContent()).includes('4400 too many'));
+check('after closing, the same step opens', (await at()) === 'Step 3 of 4', await at());
+check('the answers are still there', (await page.inputValue('#name')) === "Crumbs <b>by</b> Sana's" && (await page.isChecked('input[value="my city"]')) && (await page.inputValue('#whatsapp')) === '98765 43210');
+await page.waitForSelector('[data-q="photos"] .shots img', { state: 'attached' });
+check('the photos are still there', (await count()) === 4);
 await next();
-check('stays on step 3', (await at()).startsWith('Step 3'));
-const story = 'I bake fresh cakes for birthdays and nikahs.\n\n\n\nنیا کیک 🎂 हर दिन. No eggs if you ask.';
-await page.fill('#about', story);
-await page.fill('#since', '2022');
-await photo('5-more');
+check('step 4 is the last one', (await at()) === 'Step 4 of 4', await at());
+check('says what is public and what is private', (await page.locator('#public-order').textContent()).includes('+919123456780') && (await page.locator('#private-answers').textContent()) === '+919876543210', await page.locator('.who').textContent());
 await next();
-await page.fill('#product1', 'Custom birthday cake, 1 kg');
-await next();
-check('a product without a price', (await errorOf('product1')).startsWith('Please add a price'));
-await page.fill('#price1', '1200');
+check('name and ticks are needed', !!(await errorOf('founder')) && (await errorOf('promises')).startsWith('Please tick all 4'));
+await page.fill('#founder', 'Test Sana Mirza');
+for (const n of [1, 2, 3, 4]) await page.check(`input[name="promise${n}"]`);
+await photo('7-check');
+
+// ---------- The extra answers ----------
+title('More answers, if the founder likes');
+const open = async (step) => { await page.click(`[data-go="${step}"]`); check(`part ${step} opens`, (await at()) === 'Extra, if you like', await at()); };
+await open(4);
 check('the photo comes only after a product has a name', await page.locator('[data-q="productPhoto1"]').isVisible() && !(await page.locator('[data-q="productPhoto2"]').isVisible()));
 await page.locator('[data-picker="productPhoto1"] input').setInputFiles(file('cake.jpg', cake));
 await page.waitForSelector('[data-q="productPhoto1"] .shots img');
@@ -218,61 +275,54 @@ await page.fill('#product2', 'Wedding cakes');
 await page.fill('#price2', 'Ask for price');
 await page.fill('#searchWords', 'birthday cake, janamdin ka cake');
 await page.fill('#offer', '10% off your first cake with code HP10');
-await photo('6-products');
+await photo('8-products');
 await next();
-await pick('orderBy', 'whatsapp');
-await page.click('#same-number');
-check('one tap uses the own number', (await page.inputValue('#orderTo')) === '98765 43210');
-await pick('orderBy', 'website');
-check('a number is not kept as a link', (await page.inputValue('#orderTo')) === '');
-await pick('orderBy', 'whatsapp');
-await page.fill('#orderTo', '91234 56780');
+check('"Done" comes back to the end', (await at()) === 'Step 4 of 4', await at());
+await open(5);
 await page.fill('#deliversTo', 'All of Hyderabad');
 await page.fill('#payBy', 'UPI: sana@okbank');
 await page.fill('#howToOrder', 'Order 2 days before.');
 await next();
-check('a UPI ID stays private', (await errorOf('payBy')).length > 5 && (await at()).startsWith('Step 5'), await errorOf('payBy'));
+check('a UPI ID stays private', (await errorOf('payBy')).length > 5 && (await at()) === 'Extra, if you like', await errorOf('payBy'));
 await page.fill('#payBy', 'UPI or cash');
-await photo('7-order');
 await next();
-await page.locator('[data-picker="photos"] input').setInputFiles([...Array.from({ length: 6 }, (_, i) => file(`cake${i}.jpg`, i ? cake : withPlace))]);
-await page.waitForFunction(() => document.querySelectorAll('[data-q="photos"] .shots img').length === 5);
-await waitPhoto('photos');
-check('6 photos: takes 5 and says so', (await errorOf('photos')).includes('up to 5'), await errorOf('photos'));
-await page.click('[aria-label="Make photo 2 the first"]');
-await page.click('[aria-label="Remove photo 5"]');
-check('remove and change the order', (await page.locator('[data-q="photos"] .shots img').count()) === 4);
+await open(6);
+await page.fill('#about', 'x'.repeat(5000));
+check('the counter says how much is too much', (await page.locator('[data-q="about"] .counter').textContent()).includes('4400 too many'));
+await next();
+check('too long: stays here', (await at()) === 'Extra, if you like');
+await page.fill('#about', 'I bake fresh cakes for birthdays and nikahs.\n\n\n\nنیا کیک 🎂 हर दिन. No eggs if you ask.');
+await page.locator('[data-picker="founderPhoto"] input').setInputFiles(file('me.jpg', withPlace));
+await page.waitForSelector('[data-q="founderPhoto"] .shots img');
+await page.fill('#proof', '1,200 cakes delivered');
+await page.fill('#since', '2022');
+await next();
+await open(7);
 await page.locator('[data-picker="logo"] input').setInputFiles(file('logo.png', Buffer.from(drawn.logo, 'base64'), 'image/png'));
 await page.waitForSelector('[data-q="logo"] .shots img');
-await photo('8-photos');
-await next();
 await page.fill('#link-instagram', 'facebook.com/sana');
 await next();
-check('a Facebook link under Instagram', (await errorOf('link-instagram')).includes('not a Instagram') || (await errorOf('link-instagram')).includes('Instagram'), await errorOf('link-instagram'));
+check('a Facebook link under Instagram', (await errorOf('link-instagram')).includes('Instagram'), await errorOf('link-instagram'));
 await page.fill('#link-instagram', '@crumbsbysana');
 await page.fill('#link-website', 'http://crumbs.example.com');
-await photo('9-links');
 await next();
+await open(8);
 await pick('lookingFor', 'Customers');
 await pick('lookingFor', 'Advice');
-await page.fill('#proof', '1,200 cakes delivered');
 await pick('investors', 'yes');
+await page.fill('#email', 'test@example.com');
 await page.selectOption('#revenue', '₹50,000 to ₹1 lakh');
-await photo('10-growing');
 await next();
-await photo('11-check');
-await next();
-check('the 4 ticks are needed', (await errorOf('promises')).startsWith('Please tick all 4'));
-for (const n of [1, 2, 3, 4]) await page.check(`input[name="promise${n}"]`);
+check('email and income are told as private', (await page.locator('#private-answers').textContent()).includes('test@example.com'));
 await page.locator('.sheet [data-look]').click();
 check('typed code is only text on the live page', (await page.locator('#live [data-show="name"]').textContent()) === "Crumbs <b>by</b> Sana's");
 check('the live page has “Order this”, the product photo and only the points with an answer', (await page.locator('#live [data-products] .btn').count()) === 2 && (await page.locator('#live [data-products] img').count()) === 1 && (await page.locator('#live [data-facts] dt').allTextContents()).join() === 'Delivery area,How to pay,Good to know', await page.locator('#live [data-facts]').textContent());
 if (shots) await page.locator('#live').screenshot({ path: `${shots}/12-live.png` });
 await page.click('#look form button');
-await page.click('[data-go="1"]');
-check('"Change" opens the right step', (await at()).startsWith('Step 2'));
+await page.click('[data-go="0"]');
+check('"Change" opens the right step', (await at()) === 'Step 1 of 4');
 await next();
-check('"Done" comes back to the end', (await at()).startsWith('Step 9'), await at());
+check('and "Done" comes back', (await at()) === 'Step 4 of 4', await at());
 
 // ---------- 6. Sending ----------
 title('Sending');
@@ -319,15 +369,72 @@ check('the test page shows all 4 emails', (await page.locator('.email').count())
 check('the email holds nothing private', !/98765|91234|example\.com\/?"?>|test@|50,000/.test(await page.locator('#email').textContent()));
 await photo('14-email');
 await page.goto(site + '/list/form');
-check('after sending the form is empty', (await page.inputValue('#founder')) === '' && (await at()).startsWith('Step 1'));
+check('after sending the form is empty', (await page.inputValue('#name')) === '' && (await at()).startsWith('Step 1'));
+
+// ---------- 7. The short way: a home baker who gives only what is needed, then adds more with the own link ----------
+title('Only the short form');
+await page.goto(site + '/list/form');
+const began = Date.now();
+await page.fill('#name', 'Test Ammi’s Cakes');
+await page.fill('#line', 'Fresh cakes for birthdays');
+await page.selectOption('#category', 'Food and drinks');
+await page.locator('#city').pressSequentially('kozhi');
+await page.locator('.cities li').first().tap();
+await next();
+await page.locator('[data-picker="photos"] input').setInputFiles(file('cake.jpg', cake));
+await page.waitForSelector('[data-q="photos"] .shots img');
+await next();
+await page.fill('#orderTo', '+44 7700 900123');
+await pick('sellsIn', 'my city');
+await next();
+await page.fill('#founder', 'Test Shabana');
+for (const n of [1, 2, 3, 4]) await page.check(`input[name="promise${n}"]`);
+check('nothing private was asked', (await page.locator('#private-answers').textContent()).startsWith('Nothing'));
+await page.waitForTimeout(Math.max(0, 16_000 - (Date.now() - began))); // robots are faster than 15 seconds
+await next();
+await page.waitForURL('**/list/thanks?ref=*');
+const short = () => sql("SELECT * FROM businesses WHERE founder = 'Test Shabana'")[0] ?? {};
+let s = short();
+check('10 answers and 1 photo are enough', s.status === 'new' && s.region === 'Kerala' && s.stage === 'Launched' && s.open_to_investors === 0 && s.about === '' && JSON.parse(s.photos).length === 1, s);
+check('MAS can write to the order number', s.private_whatsapp === '+447700900123' && s.order_to === '+447700900123');
+check('no “Add more” link for other people', !/list\/more/.test(await fetch(site + '/list/thanks').then((r) => r.text())));
+
+title('Add more, with the own link');
+await page.click('#add-more');
+await page.waitForURL(`**/list/more/${s.more_code}`);
+const html = await fetch(page.url()).then((r) => r.text());
+check('the page behind the link shows no number and nothing private', !/900123|private_|name="(email|revenue|whatsapp|orderTo)"/.test(html));
+check('search engines do not keep it', /noindex/.test(html));
+await page.fill('#product1', 'Birthday cake, 1 kg');
+await page.fill('#price1', '1200');
+await page.fill('#about', 'Call me 98765 43210');
+await page.waitForTimeout(3200);
+await page.click('#send-more');
+check('a phone number in the story is stopped', !!(await errorOf('about')), await errorOf('about'));
+await page.fill('#about', 'I bake at home.');
+await page.locator('[data-picker="photos"] input').setInputFiles(file('two.jpg', cake));
+await page.waitForSelector('[data-q="photos"] .shots img');
+await photo('15-more');
+await page.click('#send-more');
+await page.waitForFunction(() => /JazakAllahu/.test(document.querySelector('main').innerText) && !document.querySelector('#send-more')?.offsetParent);
+const packet = sql(`SELECT * FROM additions WHERE business_id = ${s.id}`)[0];
+check('it waits for MAS', JSON.parse(packet?.answers ?? '{}').about === 'I bake at home.' && JSON.parse(packet.photos).photos.length === 1, packet);
+s = short();
+check('and nothing changed by itself', s.about === '' && s.products === '[]' && JSON.parse(s.photos).length === 1, s);
+const more = async (answers, code = s.more_code) => { const body = new FormData(); body.set('answers', JSON.stringify({ seconds: 60, code, ...answers })); return fetch(site + '/api/more', { method: 'POST', body, headers: { origin: site, 'cf-connecting-ip': `more-${Math.random()}` } }); };
+check('a wrong link is stopped', (await more({ about: 'x' }, 'a'.repeat(24))).status === 404 && (await more({ about: 'x' }, "' OR 1=1")).status === 404);
+await more({ orderTo: '+447700900999', whatsapp: '+447700900999', name: 'Stolen', city: 'Pune' });
+check('the link can’t change name, city or number', !/900999|Stolen|Pune/.test(sql(`SELECT answers FROM additions WHERE business_id = ${s.id}`)[0].answers));
+sql(`DELETE FROM additions WHERE business_id = ${s.id}`);
 
 check('no errors on the pages', pageErrors.length === 0, pageErrors);
 await browser.close();
 print();
 }
 
-// ---------- 7. A bad person who skips the form ----------
+// ---------- 8. A bad person who skips the form ----------
 async function likeARobot() {
+const cake = readFileSync('test-data/photos/sample-cake.jpg');
 const { title, check, print } = newReport();
 title('Skipping the form');
 let person = 0;
@@ -335,11 +442,11 @@ async function post(change = {}, files = {}, address = `10.0.0.${++person}`) {
   const answers = { founder: 'Test Robot', whatsapp: '9876543210', name: 'Robot', line: 'x', category: 'Other', city: 'Pune', region: 'MH', sellsIn: 'online', stage: 'Idea', about: 'x', orderBy: 'phone', orderTo: '9876543210', investors: 'no', promise1: 'yes', promise2: 'yes', promise3: 'yes', promise4: 'yes', sendId: crypto.randomUUID(), seconds: 90, ...change };
   const body = new FormData();
   body.set('answers', JSON.stringify(answers));
+  for (const size of ['big', 'small']) if (!('photo1-big' in files)) body.set(`photo1-${size}`, new Blob([cake]), 'a.jpg'); // one photo is needed
   for (const [name, bytes] of Object.entries(files)) body.set(name, new Blob([bytes], { type: 'image/jpeg' }), 'a.jpg');
   const r = await fetch(site + '/api/list', { method: 'POST', body, headers: { origin: site, 'cf-connecting-ip': address } });
   return { status: r.status, ...(await r.json().catch(() => ({}))) };
 }
-const cake = readFileSync('test-data/photos/sample-cake.jpg');
 const heavy = Buffer.concat([cake, Buffer.alloc(700_000)]);
 const refused = async (name, change, files, field) => {
   const r = await post(change, files);
@@ -358,6 +465,10 @@ await refused('a missing tick', { promise4: '' }, {}, 'promises');
 await refused('a text file as photo', {}, { 'photo1-big': 'text', 'photo1-small': 'text' }, 'photo1');
 await refused('only one of the two sizes', {}, { 'logo-big': cake }, 'logo');
 await refused('a photo that is too heavy', {}, { 'photo1-big': heavy, 'photo1-small': cake }, 'photo1');
+const bare = new FormData();
+bare.set('answers', JSON.stringify({ founder: 'Test Robot', name: 'Robot', line: 'x', category: 'Other', city: 'Pune', sellsIn: 'online', stage: 'Idea', orderBy: 'whatsapp', orderTo: '9876543210', promise1: 'yes', promise2: 'yes', promise3: 'yes', promise4: 'yes', sendId: crypto.randomUUID(), seconds: 90 }));
+const noPhoto = await fetch(site + '/api/list', { method: 'POST', body: bare, headers: { origin: site, 'cf-connecting-ip': '10.0.1.1' } }).then((r) => r.json());
+check('no photo at all', Object.keys(noPhoto.errors ?? {}).join() === 'photos', noPhoto);
 await refused('a wrong send number', { sendId: "x' OR 1=1 --" });
 const trick = "Robert'); DROP TABLE businesses;--";
 check('a name with database commands is only a name', (await post({ name: trick })).status === 200 && sql("SELECT name FROM businesses WHERE founder = 'Test Robot'")[0]?.name === trick);
@@ -373,7 +484,7 @@ check('more than 10 in a minute are stopped', many.at(-1) === 429, many);
 print();
 }
 
-const crash = (error) => { bad++; console.error(error); };
+const crash = (error) => { console.log(running.map((r) => r.join("\n")).join("\n")); bad++; console.error(error); };
 await Promise.all([likeAFounder().catch(crash), likeARobot().catch(crash)]);
 cleanUp();
 stop();

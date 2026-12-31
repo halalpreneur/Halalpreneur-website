@@ -1,6 +1,6 @@
 // Takes the real pages out of the test website, filled with made-up businesses, for the preview link.
-import { waitingFounders, liveBusinesses } from '../test-data/made-up.mjs';
-import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
+import { founderAddedMore, waitingFounders, liveBusinesses } from '../test-data/made-up.mjs';
+import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadMore, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
 
 export const words = 'WORDS-FROM-THE-FORM'; // the preview puts in what MAS ticked and wrote
 
@@ -19,7 +19,11 @@ export async function readPages(finished) {
     // The rating link of Rahman Woodcraft, the live business in admin
     const code = sql("SELECT code FROM rate_links JOIN live_businesses USING (business_id) WHERE slug = 'rahman-woodcraft'")[0].code;
     const rate = await fetch(`${site}/rate/${code}`).then((r) => r.text());
-    for (const set of Object.values(sets)) set['/rate/example'] = rate;
+    // And the page behind the "Add more" link, before the founder has sent anything
+    sql('DELETE FROM additions');
+    const [{ more_code }] = sql("SELECT more_code FROM businesses JOIN live_businesses ON business_id = businesses.id WHERE live_businesses.slug = 'rahman-woodcraft'");
+    const more = (await fetch(`${site}/list/more/${more_code}`).then((r) => r.text())).replaceAll(more_code, 'example');
+    for (const set of Object.values(sets)) Object.assign(set, { '/rate/example': rate, '/list/more/example': more });
     return { sets, admin: { ...data.pages, ...admin }, contactsFile: data.contactsFile };
   } finally {
     removeMadeUp();
@@ -33,7 +37,7 @@ async function readPublicPages(site, cookie, finished) {
   const read = async () => {
     const live = sql('SELECT slug, name, photos, founder_photo, products FROM live_businesses');
     const pages = {};
-    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/about', '/privacy', '/terms', ...finished, ...live.map((b) => `/b/${b.slug}`)]) {
+    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/suggest', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`])]) {
       let html = await fetch(site + address).then((r) => r.text());
       // Back to the names of the photo files, because the preview has those
       for (const row of live) {
@@ -43,7 +47,8 @@ async function readPublicPages(site, cookie, finished) {
         if (face) put(row.founder_photo, face);
         JSON.parse(row.products).forEach((p, i) => p.photo && put(p.photo, productPhotos[i + 1]));
       }
-      pages[address] = html;
+      // The pictures of the kit carry an address. In the preview that is not our own computer
+      pages[address] = html.replaceAll(new RegExp(`${site}(/b/[^"&]*)`, 'g'), 'https://example.com$1');
     }
     return pages;
   };
@@ -81,6 +86,8 @@ async function readDataPages(site, cookie) {
 async function readAdminPages(site, cookie) {
   const refs = await loadWaitingOnes(site, cookie);
   await loadMessages(site);
+  await loadTips(site);
+  await loadMore(site, refs[4]);
   const rows = sql(`SELECT ref, status, photos, products FROM businesses WHERE ${isMadeUp}`);
   const pages = {};
   const keep = async (address, path, login = cookie) => {
@@ -92,8 +99,9 @@ async function readAdminPages(site, cookie) {
       JSON.parse(row.photos).forEach((name, i) => put(name, photos[i]));
       JSON.parse(row.products).forEach((p, i) => p.photo && put(p.photo, productPhotos[i + 1]));
     }
+    html = html.replaceAll(/\/admin\/photo\/[\w-]+\/[\w-]+-(big|small)/g, `/photos/${founderAddedMore.photo}`); // what the founder added
     html = html.replaceAll(site, 'https://example.com').replaceAll(encodeURIComponent(site), encodeURIComponent('https://example.com'));
-    html = html.replaceAll(/(\/|%2F)rate(\/|%2F)[\da-f]{12}/g, '$1rate$2example'); // one rating page is enough for the preview
+    html = html.replaceAll(/(\/|%2F)rate(\/|%2F)[\da-f]{12}/g, '$1rate$2example').replaceAll(/(list(?:\/|%2F)more(?:\/|%2F))[\da-f]{24}/g, '$1example').replaceAll(/invite(=|%3D)[\da-f]{16}/g, 'invite$1example'); // one rating page is enough for the preview
     if (html.includes(adminKey())) throw new Error('The admin key is in a page!');
     pages[address] = html;
   };
@@ -102,6 +110,7 @@ async function readAdminPages(site, cookie) {
   for (const status of ['new', 'needs a fix', 'approved', 'rejected', 'removed', 'all']) await keep(`/admin/show/${status.replaceAll(' ', '-')}`, `/admin?show=${status}`);
   await keep('/admin/messages', '/admin/messages');
   await keep('/admin/ratings', '/admin/ratings');
+  await keep('/admin/shops', '/admin/shops');
   for (const { ref, status } of rows) {
     await keep(`/admin/${ref}`, `/admin/${ref}`);
     await keep(`/admin/${ref}/edit`, `/admin/${ref}/edit`);

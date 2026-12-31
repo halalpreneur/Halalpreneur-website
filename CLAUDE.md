@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 13, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 14, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -80,9 +80,12 @@ These give the meaning in simple words. Show the reference with each one.
 
 | Page | Address | What it holds |
 | --- | --- | --- |
-| Home | / | The search bar first ("What do you need?" and "City"), newest businesses, categories, "What are you looking for?", Ummah in numbers, a reminder, founder story, how we check, list your business, About me. Must look good and honest with 0, 1 or 5 businesses |
+| Home | / | **With fewer than 10 live businesses Home speaks to founders first:** "Be one of the first 50", one lit match for each live business. It changes by itself at 10. **From 10 on:** the search bar first ("What do you need?" and "City"), newest businesses, categories, "What are you looking for?", Ummah in numbers, a reminder, founder story, how we check, list your business, About me. Must look good and honest with 0, 1 or 5 businesses |
 | Explore | /explore | The same search bar, and categories. Results in this order: in their city, delivers there or works online, close matches. Each label says why it is shown. Never a dead end. The address keeps the search, like `/explore?q=cake&city=Hyderabad` |
 | Business page | /b/[slug] | Photos (open big, with swipe and zoom), name, founder, order button, the box "Checked by Halalpreneur", products with photo, price and "Order this", the buying facts as short points, story, links, support button, share, report, similar businesses |
+| Founder kit | /b/[slug]/kit | Made by the phone for every live business: Story picture, QR poster (A4), 8 parcel labels, badge "Find us on Halalpreneur", 6 colours |
+| I know a good shop | /suggest | Shop name, city, Instagram. Goes only to me in admin. Nothing is on the website before the owner says yes |
+| Add more | /list/more/[code] | The founder's own secret link: add answers and photos later. It waits until I tap "Use these answers" |
 | For founders | /list | What you get, what to keep ready, how it works, questions, rules, "Start your listing" |
 | Founder form | /list/form | The form below |
 | For investors | /investors | What you can see, open founders with the filters stage and category, how an introduction works, what we never do, a short request form |
@@ -91,14 +94,27 @@ These give the meaning in simple words. Show the reference with each one.
 
 ## 📝 The founder form (inside the website, works like a Google Form)
 
-Many founders are beginners filling this on a phone. Use short steps, easy words, examples and a progress bar. Save it by itself on their own phone while they type. * means they must answer.
+Many founders are beginners filling this on a phone. Use short steps, easy words, examples and a progress bar. Save it by itself on their own phone while they type.
 
-- **You:** founder name*, WhatsApp number to reach you* (private), email (private), founder photo
-- **Business:** name*, one line* (90 letters), category*, city*, state or country*, where you sell* (my city, across India, online, outside India), stage* (idea, building, launched), year started, about* (600 letters), why I started (400 letters)
+**The quick listing, 4 steps, about 2 minutes.** Only these are needed:
+
+1. **Your business:** name, one line, category, city (we know the state from the city)
+2. **One good photo:** at least 1, up to 5. One good and one bad example, and "Make it brighter". Product name and price are asked, but can stay empty
+3. **Orders:** how people order (WhatsApp is chosen already), the public number or link, where they sell, can people buy now
+4. **Check and send:** founder name and the 4 ticks
+
+The order number on WhatsApp is also where I write to them. If they order another way, or want another number for me, the private WhatsApp number is asked.
+
+**Everything else below is optional.** They add it in the form (step 4 shows "Add"), or any day later with their own link "Add more". That page never shows a private answer, and can't change name, city or order number.
+
+All answers:
+
+- **You:** founder name*, WhatsApp number to reach you (private), email (private), founder photo
+- **Business:** name*, one line* (90 letters), category*, city*, state or country, where you sell* (my city, across India, online, outside India), stage* (idea, building, launched), year started, about (600 letters), why I started (400 letters)
 - **Selling:** up to 4 products with prices and a photo each, how customers order* (WhatsApp, website, app, Instagram, phone call), public order number or link*, the buying facts (delivery area, ready in, how to pay, returns; all can stay empty, no UPI ID), anything else people should know (200 letters), the words customers use to find them (200 letters, public), an offer for our visitors
-- **Photos:** logo, up to 5 photos
+- **Photos:** logo, 1* to 5 photos
 - **Links:** Instagram, YouTube, website, LinkedIn, Facebook, app, marketplace, Google Maps, one other link
-- **Growth:** what I am looking for, one thing I am proud of, open to investor introductions* (yes or no), monthly revenue range (private)
+- **Growth:** what I am looking for, one thing I am proud of, open to investor introductions (yes or no, empty means no), monthly revenue range (private)
 - **Ticks*:** "This is a Muslim-owned business." · "Halalpreneur may show my public answers and photos on its website, Instagram and YouTube. I can ask to remove them at any time." · "My answers and photos are true and my own, and I will not ask the public for investment." · "I am 18 or older."
 
 **Categories:** Food and drinks; Fashion and clothing; Beauty and personal care; Health and fitness; Education; Tech and apps; Services; Travel; Gifts and home; Retail and e-commerce; Media and content; Social impact; Other.
@@ -111,7 +127,7 @@ Many founders are beginners filling this on a phone. Use short steps, easy words
 
 - When a founder sends the form, I get **one email**: business name, category, city, and a button to open it in admin. Do not put private numbers or answers in the email.
 - **At once** I also get an email for a **report** and for an **investor request**.
-- **Once a day** (9 in the morning, India) I get one short email with everything that waits: new businesses, ratings, reports, investor requests. Nothing waits = no email.
+- **Once a day** (9 in the morning, India) I get one short email with everything that waits: new businesses, more answers from founders, good shops to invite, ratings, reports, investor requests. Nothing waits = no email.
 - None of these emails holds private answers, names of visitors or their words. After 20 reports or investor requests in one day the daily email tells the rest, so a robot can't use up the free emails.
 - Send it with **Resend**, free plan, from `onboarding@resend.dev` to my own email. Without my own domain it can send only to me, and that is enough.
 - Save the form first, then send the email. If the email fails, the form must still be safe and marked "new" in admin.
@@ -150,7 +166,9 @@ To count people, use a random visit number in the browser. Never connect it to a
 | `word_links` | Search words that I connected to a business or category in admin |
 | `contacts` | Name, city, WhatsApp or email, ticks, member number |
 | `supports` | Which browser supported which business, once each |
-| `events` | The counts above |
+| `events` | The counts above, and scans of a founder's QR code |
+| `additions` | What a founder sent with "Add more", until I say yes or no |
+| `shop_tips`, `tip_tickets` | "I know a good shop", and a random ticket so the phone of the helper can see that the shop is live |
 | `intro_requests`, `reports`, `admin_notes` | Investor requests, reports, my private notes |
 
 **The guard:** public pages read only `live_businesses`. Only the approve action writes there, and it copies public answers one by one. A private answer can never appear by mistake.

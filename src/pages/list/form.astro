@@ -1,20 +1,26 @@
 ---
-// The founder form ( /list/form ). Nine short steps, one after the other.
+// The founder form ( /list/form ). Four short steps for a good page. More is possible, now or later.
 // The rules for the answers are in src/data/listing.ts. The code that runs it is src/scripts/founder-form.ts.
 import Layout from '../../layouts/Layout.astro';
 import Choices from '../../components/form/Choices.astro';
 import Contact from '../../components/Contact.astro';
+import Extras from '../../components/form/Extras.astro';
 import LivePage from '../../components/form/LivePage.astro';
 import PhotoPicker from '../../components/form/PhotoPicker.astro';
 import Question from '../../components/form/Question.astro';
 import { categories } from '../../data/categories';
-import { buyingFacts, linkKinds, maxPhotos, maxProducts, promises, revenues, steps, wishes } from '../../data/listing';
+import { lastStep, maxPhotos, promises, steps } from '../../data/listing';
+import { invited } from '../../server/tips';
 import '../../styles/pages.css';
+import '../../styles/search.css'; // the list of cities under the City box
 import '../../styles/form.css';
 
 export const prerender = false; // the link preview needs our full address, and only the server knows it
 
-const same = (list: string[]) => list.map((text) => ({ value: text, text }));
+// MAS invited this shop: name, city and Instagram are already filled in
+const code = Astro.url.searchParams.get('invite') ?? '';
+const tip = code ? await invited(code).catch(() => null) : null;
+const quick = steps.slice(0, lastStep + 1);
 ---
 
 <Layout title="Start your listing | Halalpreneur" description="Fill one easy form and get a free page for your Muslim-owned business.">
@@ -25,7 +31,7 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
       <div class="progress" id="progress">
         <!-- One match for each step. A finished step lights its match. -->
         <div class="matches" aria-hidden="true">
-          {steps.map(() => (
+          {quick.map(() => (
             <svg viewBox="0 0 24 34">
               <path class="flame" d="M12 0C19 7 21 12 19 17C17 22 7 22 5 17C3 12 9 8 12 0Z"></path>
               <rect class="stick" x="10" y="15" width="4" height="19"></rect>
@@ -33,9 +39,10 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
             </svg>
           ))}
         </div>
-        <p class="where"><b id="where">Step 1 of {steps.length}</b><span id="saved" aria-live="polite"></span></p>
+        <p class="where"><b id="where">Step 1 of {quick.length}</b><span id="saved" aria-live="polite"></span></p>
       </div>
 
+      {tip && <p class="offer">Somebody likes your work and told me about {tip.shop}. I filled in what I know. Please check it.</p>}
       <noscript><p class="offer">This form needs JavaScript. Please switch it on in your browser, or open this page in Chrome or Safari.</p></noscript>
 
       <div class="again" id="again" hidden>
@@ -43,22 +50,15 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
         <button type="button" class="text" data-ask-clear>Start again</button>
       </div>
 
-      <form id="listing" novalidate autocomplete="on">
+      <form id="listing" novalidate autocomplete="on" data-invited={tip ? JSON.stringify({ name: tip.shop, city: tip.city, instagram: tip.instagram }) : undefined}>
+        <!-- The end of the invitation link, when somebody told us about this shop -->
+        <input type="hidden" name="invite" value={tip ? code : ''} />
         <div class="sheet"><div class="in">
 
           <section class="step" data-step="0">
-            <h2 tabindex="-1">About you</h2>
-            <p>Answer in your own simple words. Your answers save by themselves on this device, so you can stop and come back. A star <span class="star">*</span> means I need this answer.</p>
-            <Question name="founder" title="Your name" must hint="Everyone will see this name, so write it like customers know you." autocomplete="name" autocapitalize="words" />
-            <Question name="whatsapp" title="Your WhatsApp number" must onlyMas hint="I use it only to talk to you about your listing. Outside India, start with + and your country code." type="tel" inputmode="tel" autocomplete="tel" />
-            <Question name="email" title="Your email" onlyMas type="email" inputmode="email" autocomplete="email" autocapitalize="none" />
-            <PhotoPicker name="founderPhoto" title="A photo of you" hint="People like to buy from a person they can see. If you do not want to show your face, leave it empty." button="Add your photo" />
-          </section>
-
-          <section class="step" data-step="1" hidden>
             <h2 tabindex="-1">Your business</h2>
-            <p>I do not list alcohol, pork, gambling, adult content, loans with interest, or “fixed return” offers. <a href="/list#rules" target="_blank" rel="noopener noreferrer">See the rules</a></p>
-            <Question name="name" title="Name of your business" must hint="Like on your shop, your packet or your Instagram." autocomplete="organization" autocapitalize="words" />
+            <p>About 2 minutes. Your answers save by themselves on this phone. A star <span class="star">*</span> means I need this answer.</p>
+            <Question name="name" title="Name of your business" must autocomplete="organization" autocapitalize="words" />
             <Question name="line" title="What do you sell, in one line?" must counter hint="Example: Birthday cakes and desserts, baked at home" />
             <div class="q" data-q="category">
               <label for="category">What kind of business is it?<span class="star" aria-hidden="true"> *</span></label>
@@ -68,110 +68,74 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
               </select>
               <p class="error" id="category-error" hidden></p>
             </div>
-            <Question name="city" title="Your city" must hint="Example: Hyderabad" autocomplete="address-level2" autocapitalize="words" />
-            <Question name="region" title="Your state or country" must hint="Example: Telangana. Outside India, write the country." autocomplete="address-level1" autocapitalize="words" />
+            <div class="with-region">
+              <Question name="city" title="Your city" must hint="Write the first letters and tap your city." autocomplete="off" autocapitalize="words" />
+              <button type="button" class="text" id="other-region" hidden>Not right? Change the state</button>
+              <div id="region-box" hidden><Question name="region" title="Your state or country" must hint="Outside India, write the country." autocomplete="address-level1" autocapitalize="words" /></div>
+            </div>
+            <p class="note">I do not list alcohol, pork, gambling, adult content, loans with interest, or “fixed return” offers. <a href="/list#rules" target="_blank" rel="noopener noreferrer">See the rules</a></p>
+          </section>
+
+          <section class="step" data-step="1" hidden>
+            <h2 tabindex="-1">One good photo</h2>
+            <p>The photo sells more than words. One is enough. You do not need a camera, only a window.</p>
+            <div class="guide">
+              <figure><img src="/photos/guide-good.jpg" alt="Soap bars from near, in clear daylight, on a clean table." width="480" height="480" /><figcaption><b>Good</b> Near a window, close, clean table</figcaption></figure>
+              <figure class="bad"><img src="/photos/guide-bad.jpg" alt="The same soap, dark, crooked and not sharp." width="480" height="480" /><figcaption><b>Not good</b> Dark, shaky, crooked</figcaption></figure>
+            </div>
+            <PhotoPicker name="photos" title="Your best photo" must hint={`Only photos you took of your own work. You can add up to ${maxPhotos}, the first one is the big one.`} button="Add a photo" max={maxPhotos} />
+            <fieldset class="q product" data-q="product1" aria-describedby="product1-error">
+              <legend>What is in the photo?</legend>
+              <p class="hint">Example: Birthday cake, 1 kg. Price: 1200. You can leave this empty, but a price brings more orders.</p>
+              <div class="product-row">
+                <label>Name<input type="text" name="product1" id="product1" autocomplete="off" /></label>
+                <label>Price<input type="text" name="price1" id="price1" autocomplete="off" /></label>
+              </div>
+              <p class="error" id="product1-error" hidden></p>
+            </fieldset>
           </section>
 
           <section class="step" data-step="2" hidden>
-            <h2 tabindex="-1">Tell people more</h2>
-            <Choices name="sellsIn" title="Where do you sell?" must options={[
-              { value: 'my city', text: 'In my city' },
-              { value: 'across India', text: 'Across India' },
-              { value: 'online', text: 'Online', note: 'Classes, apps, digital work' },
-              { value: 'outside India', text: 'Outside India' },
-            ]} />
-            <Choices name="stage" title="How far are you?" must options={[
-              { value: 'Idea', text: 'Idea', note: 'I have not started yet' },
-              { value: 'Building', text: 'Building', note: 'I am getting it ready' },
-              { value: 'Launched', text: 'Launched', note: 'People can buy now' },
-            ]} />
-            <Question name="about" title="What should people know about your business?" must counter rows={5} hint="What you make, who it is for, and what makes it good. Example: I bake fresh cakes at home for birthdays and nikahs. No eggs if you ask." />
-            <Question name="why" title="Why did you start?" counter rows={4} hint="One true story is enough. Example: I baked a cake for my sister, and her friends asked who made it." />
-            <Question name="since" title="Which year did you start?" hint="Example: 2022" inputmode="numeric" autocomplete="off" />
-          </section>
-
-          <section class="step" data-step="3" hidden>
-            <h2 tabindex="-1">What you sell</h2>
-            <p>Add up to {maxProducts} products or services. A price helps people decide. Only a number means rupees. For other money write it, like AED 40. You can also write “Ask for price”.</p>
-            {Array.from({ length: maxProducts }, (_, i) => i + 1).map((n) => (
-              <fieldset class="q product" data-q={`product${n}`} aria-describedby={`product${n}-error`}>
-                <legend>Product {n}</legend>
-                {n === 1 && <p class="hint">Example: Custom birthday cake, 1 kg. Price: 1200. A place for the next one opens by itself.</p>}
-                <div class="product-row">
-                  <label>Name<input type="text" name={`product${n}`} id={`product${n}`} autocomplete="off" /></label>
-                  <label>Price<input type="text" name={`price${n}`} id={`price${n}`} autocomplete="off" /></label>
-                </div>
-                <p class="error" id={`product${n}-error`} hidden></p>
-                <PhotoPicker name={`productPhoto${n}`} title={`Photo of product ${n}`} hint="Products with a photo get more orders. You can leave it empty." button="Add its photo" />
-              </fieldset>
-            ))}
-            <Question name="searchWords" title="Which words do customers use to find you?" counter rows={3} hint="Write what people type or say when they need you, with a comma between. Hinglish is good. Example: birthday cake, eggless cake, janamdin ka cake, cake for nikah" />
-            <Question name="offer" title="An offer for our visitors" hint="It brings the first orders. Example: 10% off your first cake with code HP10" />
-          </section>
-
-          <section class="step" data-step="4" hidden>
-            <h2 tabindex="-1">How people order</h2>
-            <p>Your page gets one big order button. Where should it lead?</p>
-            <Choices name="orderBy" title="People order by" must options={[
+            <h2 tabindex="-1">Orders</h2>
+            <p>Your page gets one big order button. Customers talk to you and pay you directly.</p>
+            <Choices name="orderBy" title="People order by" must chosen={['whatsapp']} options={[
               { value: 'whatsapp', text: 'WhatsApp', note: 'Easiest for most people' },
               { value: 'phone', text: 'Phone call' },
               { value: 'instagram', text: 'Instagram message' },
               { value: 'website', text: 'My website' },
               { value: 'app', text: 'My app' },
             ]} />
-            <div id="order-to" hidden>
+            <div id="order-to">
               <Question name="orderTo" title="Number for orders" must hint=" " autocomplete="off" autocapitalize="none" />
-              <button type="button" class="text" id="same-number" hidden>Use my own WhatsApp number here</button>
+              <div id="same-for-me" hidden>
+                <p class="note">I message you on this number too, when your page is live.</p>
+                <button type="button" class="text" id="other-number">Use another, private number for me</button>
+              </div>
             </div>
-            <p>Short answers are best. They stand on your page as points, so people do not have to ask. Leave empty what does not fit.</p>
-            {buyingFacts.map((f) => <Question name={f.key} title={f.ask} hint={f.example} autocomplete="off" />)}
-            <Question name="howToOrder" title="Anything else people should know?" counter rows={3} hint="Example: Please order 2 days before. Tell me the name for the cake." />
-          </section>
-
-          <section class="step" data-step="5" hidden>
-            <h2 tabindex="-1">Photos</h2>
-            <p>Good photos bring the most orders. Use daylight, and only photos you took of your own work.</p>
-            <PhotoPicker name="photos" title={`Photos of your products or work, up to ${maxPhotos}`} hint="The first one is the big one on your page. 3 to 5 is best." button="Add photos" max={maxPhotos} />
-            <PhotoPicker name="logo" title="Your logo" hint="No logo yet? No problem, leave it empty." button="Add your logo" />
-          </section>
-
-          <section class="step" data-step="6" hidden>
-            <h2 tabindex="-1">Your links</h2>
-            <p>All links together on one page. Add only what you have and leave the rest empty.</p>
-            {linkKinds.map((l) => (
-              <Question name={`link-${l.key}`} title={l.name} hint={l.fromName || l.example.includes('.com') ? `Example: ${l.example}` : l.example} inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" />
-            ))}
-          </section>
-
-          <section class="step" data-step="7" hidden>
-            <h2 tabindex="-1">Growing</h2>
-            <Choices name="lookingFor" title="What are you looking for?" hint="Tap all that fit. People see this on your page." many options={same(wishes)} />
-            <Question name="proof" title="One thing you are proud of" counter hint="Something true. Example: 1,200 cakes delivered" />
-            <Choices name="investors" title="May I introduce you to investors?" must hint="If one asks to meet you, I ask you first. Nothing is promised, and your numbers stay private." options={[
-              { value: 'yes', text: 'Yes, ask me' },
-              { value: 'no', text: 'No, thank you' },
+            <div id="my-number" hidden><Question name="whatsapp" title="Your own WhatsApp number" must onlyMas hint="Here I tell you when your page is live." type="tel" inputmode="tel" autocomplete="tel" /></div>
+            <Choices name="sellsIn" title="Where do you sell?" must options={[
+              { value: 'my city', text: 'In my city' },
+              { value: 'across India', text: 'Across India' },
+              { value: 'online', text: 'Online', note: 'Classes, apps, digital work' },
+              { value: 'outside India', text: 'Outside India' },
             ]} />
-            <div class="q" data-q="revenue">
-              <label for="revenue">Income of the business in one month</label>
-              <p class="private">Private. Only I see this.</p>
-              <select id="revenue" name="revenue" aria-describedby="revenue-error">
-                <option value="">I do not want to say</option>
-                {revenues.map((r) => <option>{r}</option>)}
-              </select>
-              <p class="error" id="revenue-error" hidden></p>
-            </div>
+            <Choices name="stage" title="Can people buy now?" must chosen={['Launched']} options={[
+              { value: 'Launched', text: 'Yes, now' },
+              { value: 'Building', text: 'Soon', note: 'I am getting it ready' },
+              { value: 'Idea', text: 'Not yet', note: 'It is an idea' },
+            ]} />
           </section>
 
-          <section class="step" data-step="8" hidden>
+          <section class="step" data-step="3" hidden>
             <h2 tabindex="-1">Check and send</h2>
-            <p>Look at your page once. Then tick the 4 boxes and send it to me.</p>
+            <Question name="founder" title="Your name" must hint="Everyone will see this name, so write it like customers know you." autocomplete="name" autocapitalize="words" />
             <button type="button" class="btn line look" data-look>See my page</button>
             <dl class="facts who">
               <dt>Everyone sees</dt><dd id="public-order"></dd>
               <dt>Only I see</dt><dd id="private-answers"></dd>
             </dl>
-            <ul class="review" id="review" aria-label="All steps">
-              {steps.slice(0, -1).map((s, i) => (
+            <ul class="review" data-rows aria-label="Your answers">
+              {quick.slice(0, -1).map((s, i) => (
                 <li><span><b>{s.title}</b><span class="error" data-review={i}></span></span><button type="button" class="text" data-go={i} aria-label={`Change: ${s.title}`}>Change</button></li>
               ))}
             </ul>
@@ -183,8 +147,19 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
               <p class="error" id="promises-error" hidden></p>
             </fieldset>
             <p class="note">How I keep your details: <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>. The rules of the website: <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>.</p>
+            <div class="extras">
+              <h3>You can send it now</h3>
+              <p>That is all I need. More answers bring more orders, and you can add them now or later. After sending you get your own link for that.</p>
+              <ul class="review" data-rows aria-label="More, if you like">
+                {steps.map((s, i) => s.more && (
+                  <li><span><b>{s.title}</b><span class="why">{s.more}</span><span class="error" data-review={i}></span></span><button type="button" class="text" data-go={i} aria-label={`Add: ${s.title}`}>Add</button></li>
+                ))}
+              </ul>
+            </div>
             <div id="human"></div>
           </section>
+
+          <Extras />
 
           <!-- A trap. People never see this box, but robots fill every box they find. -->
           <div class="trap" aria-hidden="true"><label>Leave this empty<input type="text" name="leave-empty" tabindex="-1" autocomplete="off" /></label></div>

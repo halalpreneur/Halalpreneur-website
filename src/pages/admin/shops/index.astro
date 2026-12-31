@@ -1,0 +1,66 @@
+---
+// Shops that people told us about ( /admin/shops ). MAS writes to the owner. Nothing here is on the website.
+import Admin from '../../../layouts/Admin.astro';
+import { env } from 'cloudflare:workers';
+import { daysAgo } from '../../../data/days';
+import { statusNames } from '../../../data/review';
+import { inviteMessage } from '../../../data/tips';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+import { readTips } from '../../../server/tips';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
+const tips = await readTips();
+const parts = [
+  { title: 'To invite', items: tips.filter((t) => !t.ref && t.status === 'new') },
+  { title: 'Invited, no answer yet', items: tips.filter((t) => !t.ref && t.status === 'invited') },
+  { title: 'They sent the form', items: tips.filter((t) => t.ref) },
+  { title: 'Not now', items: tips.filter((t) => !t.ref && t.status === 'no') },
+];
+const waiting = parts[0].items.length;
+---
+
+<Admin title={waiting ? `(${waiting}) Shops | Admin` : 'Shops | Admin'} mas>
+  <h1>Good shops</h1>
+  <p class="lead">People told you about these shops. Look at the Instagram page first, then invite the owner. A shop comes on the website only when the owner sends the form and you approve it.</p>
+  {!tips.length && <p class="lead empty">No tips yet. Share the page <a href="/suggest" target="_blank">I know a good shop</a> in your Story.</p>}
+  {parts.map((part, i) => part.items.length > 0 && (
+    <details class="rating-part" open={i === 0}>
+      <summary>{part.title} ({part.items.length})</summary>
+      <div class="messages">
+        {part.items.map((t) => (
+          <article class="sheet private-part"><div class="in">
+            <h2>{t.shop}</h2>
+            <p class="state">{t.people > 1 && <b class="status approved">{t.people} people told you</b>}<span>{t.city}</span><span>{daysAgo(t.created_at)}</span></p>
+            <p><a href={`https://www.instagram.com/${t.instagram}/`} target="_blank" rel="noopener noreferrer">Look at @{t.instagram}</a></p>
+            {t.ref && <p><a href={`/admin/${t.ref}`}>{t.business}</a>: {statusNames[t.business_status!]}</p>}
+            {!t.ref && t.status !== 'no' && (
+              <div class="tell">
+                <label for={`words-${t.id}`}>Your message to the owner. You can change it here first.</label>
+                <textarea id={`words-${t.id}`} rows="9">{inviteMessage(t.shop, `${site}/list/form?invite=${t.code}`)}</textarea>
+                <div class="row">
+                  <button class="btn ink" type="button" data-copy={`#words-${t.id}`}>1. Copy the message</button>
+                  <a class="btn line" href={`https://ig.me/m/${t.instagram}`} target="_blank" rel="noopener noreferrer">2. Open the chat</a>
+                </div>
+              </div>
+            )}
+            <form method="post" action="/admin/shops/do" class="row">
+              <input type="hidden" name="id" value={t.id} />
+              {!t.ref && t.status === 'new' && <button class="btn wa" name="action" value="invited">3. I sent it</button>}
+              {!t.ref && t.status !== 'new' && <button class="btn line" name="action" value="new">Back to “To invite”</button>}
+              {!t.ref && t.status !== 'no' && <button class="text" name="action" value="no">Not now</button>}
+              <button class="text" name="action" value="delete">Delete</button>
+            </form>
+          </div></article>
+        ))}
+      </div>
+    </details>
+  ))}
+</Admin>
+
+<script>
+  import '../../../scripts/copy';
+</script>
