@@ -23,13 +23,38 @@ const icon = (svg, size) => `<style>*{margin:0}svg{display:block;width:${size}px
 // "full" fills the whole square and keeps the logo in the middle, because Android may cut it into a circle
 const full = `<svg viewBox="-14 -14 128 128" xmlns="http://www.w3.org/2000/svg"><rect x="-14" y="-14" width="128" height="128" fill="#0B3B36"/>${square.replace(/^<svg[^>]*>/, '').replace('</svg>', '')}</svg>`;
 
-mkdirSync('public/icons', { recursive: true });
+
+// The opening screen of the app on an iPhone: one matchbox label in the middle, on our green
+const opening = `<style>
+@font-face{font-family:R;src:url(${file('public/fonts/rozha.woff2', 'font/woff2')})}
+@font-face{font-family:A;font-weight:100 800;src:url(${file('public/fonts/anek.woff2', 'font/woff2')})}
+*{box-sizing:border-box;margin:0}body{background:#117A50;height:100vh;display:grid;place-items:center}
+.lab{width:66vw;aspect-ratio:3/4;background:#C2431C;color:#FFF3DC;border-radius:12px;padding:11px}
+.in{height:100%;border:2px solid;border-radius:6px;outline:1px solid;outline-offset:-7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vw;text-align:center}
+svg{width:27vw;display:block}b{font:800 7.2vw/1 A}p{font:650 4.1vw/1.35 A}</style>
+<div class="lab"><div class="in">${logo}<b>Halalpreneur</b><p>Buy from the ummah.<br>Build the ummah.</p></div></div>`;
+// Two pictures that Android shows next to the button "Install". Only our own drawings and words, never a made-up shop
+const poster = (colour, ink, words, picture) => `<style>
+@font-face{font-family:R;src:url(${file('public/fonts/rozha.woff2', 'font/woff2')})}
+*{box-sizing:border-box;margin:0}body{background:#117A50;padding:36px;height:100vh}
+.lab{height:100%;background:${colour};color:${ink};border-radius:20px;padding:20px}
+.in{height:100%;border:5px solid;border-radius:11px;outline:2px solid;outline-offset:-16px;padding:80px 50px 50px;display:flex;flex-direction:column;gap:56px;text-align:center}
+h1{font:400 84px/1.05 R}.win{flex:1;min-height:0;border:5px solid;border-radius:999px 999px 6px 6px;background:#0B4A32;overflow:hidden;display:grid;place-items:end center}
+.win>*{width:100%;height:94%;object-fit:contain;object-position:50% 100%;display:block}.win>svg{height:76%;align-self:center}</style>
+<div class="lab"><div class="in"><h1>${words}</h1><div class="win">${picture}</div></div></div>`;
+const hatch = '<svg width="0" height="0" style="position:absolute"><defs><pattern id="h1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="2" height="6" fill="#4A0D1A"/></pattern></defs></svg>';
+const iphones = JSON.parse(readFileSync('src/data/iphones.json', 'utf8'));
+
+mkdirSync('public/icons/open', { recursive: true });
 const browser = await browserTool().launch();
-for (const [name, html, width, height] of [
+for (const [name, html, width, height, sharp = 1] of [
   ['192.png', icon(logo, 192), 192, 192], ['512.png', icon(logo, 512), 512, 512], ['full.png', icon(full, 512), 512, 512],
   ['apple.png', icon(square, 180), 180, 180], ['share.jpg', share, 1200, 630],
+  ['app-1.jpg', poster('#C2431C', '#FFF3DC', 'Muslim shops, one tap away', `<img src="${file('public/photos/hero-cake.webp', 'image/webp')}">`), 720, 1280],
+  ['app-2.jpg', hatch + poster('#FFC72E', '#4A0D1A', 'Your saved shops open without internet', readFileSync('src/art/phone.svg', 'utf8')), 720, 1280],
+  ...iphones.map(([w, h, sharp]) => [`open/${w * sharp}x${h * sharp}.png`, opening, w, h, sharp]),
 ]) {
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: sharp });
   await page.setContent(html);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: `public/icons/${name}`, omitBackground: name.endsWith('png'), ...(name.endsWith('jpg') && { type: 'jpeg', quality: 86 }) });

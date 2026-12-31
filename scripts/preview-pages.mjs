@@ -1,4 +1,5 @@
 // Takes the real pages out of the test website, filled with made-up businesses, for the preview link.
+import { renderSVG } from 'uqr';
 import { founderAddedMore, waitingFounders, liveBusinesses } from '../test-data/made-up.mjs';
 import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadMore, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
 
@@ -37,8 +38,10 @@ async function readPublicPages(site, cookie, finished) {
   const read = async () => {
     const live = sql('SELECT slug, name, photos, founder_photo, products FROM live_businesses');
     const pages = {};
-    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/me', '/saved', '/suggest', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`])]) {
+    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`])]) {
       let html = await fetch(site + address).then((r) => r.text());
+      // The QR code must not lead to our own computer
+      if (address === '/app') html = html.replace(/(<div class="qr"[^>]*>)[\s\S]*?<\/svg>/, (_, box) => box + renderSVG('https://example.com/app', { border: 2, whiteColor: '#FFF3DC', blackColor: '#4A0D1A' }));
       // Back to the names of the photo files, because the preview has those
       for (const row of live) {
         const { photos, face, productPhotos = {} } = liveBusinesses.find((b) => b.name === row.name);

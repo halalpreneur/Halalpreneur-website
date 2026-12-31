@@ -5,7 +5,9 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import TabBar from '../components/TabBar.astro';
 import Message from '../components/Message.astro';
+import AppAsk from '../components/AppAsk.astro';
 import Contact from '../components/Contact.astro';
+import iphones from '../data/iphones.json'; // width, height, sharpness
 import '../styles/global.css';
 
 interface Props {
@@ -31,6 +33,8 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
     {hideFromGoogle && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple.png" />
+    <!-- The opening screen on an iPhone. It wants one picture for each screen size ( scripts/make-icons.mjs draws them ) -->
+    {iphones.map(([w, h, sharp]) => <link rel="apple-touch-startup-image" href={`/icons/open/${w * sharp}x${h * sharp}.png`} media={`(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:${sharp}) and (orientation:portrait)`} />)}
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="Halalpreneur" />
     <!-- The link preview: what WhatsApp, Instagram and others show when someone shares this page -->
@@ -69,7 +73,7 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
     <Header />
     <main data-page={hideFromGoogle ? undefined : page}><slot /></main>
     <Footer />
-    {!oneTask && <TabBar />}
+    {!oneTask && <><AppAsk /><TabBar /></>}
     <p class="toast" id="toast" role="status"></p>
     <Message id="report-message" title="Report a listing">
       <p>
@@ -82,11 +86,16 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
 
 <script>
   import '../scripts/saved'; // the hearts
-  import { count } from '../scripts/visit';
+  import '../scripts/keep'; // opens without internet
+  import { isApp } from '../scripts/install';
+  import { count, openedBefore } from '../scripts/visit';
+
+  document.documentElement.classList.toggle('is-app', isApp);
 
   // Counts that this page was opened. The admin pages have another frame, so they are never counted.
   const page = document.querySelector<HTMLElement>('[data-page]')?.dataset.page; // "not found" and test pages have none
   const slug = page?.match(/^\/b\/([^/]+)$/)?.[1];
   if (page) count('page', slug ? { slug } : { page });
+  if (page && isApp && !openedBefore()) count('app', { step: 'opened' });
   if (slug && new URLSearchParams(location.search).get('from') === 'qr') count('scan', { slug }); // a poster or a parcel
 </script>

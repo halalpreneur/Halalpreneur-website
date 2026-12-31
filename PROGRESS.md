@@ -28,6 +28,7 @@
 - Step 12: on a phone it feels like an app. A bar at the bottom (Home, Search, List shop, Saved, Me), one heart on every shop that saves and supports, the pages `/saved` and `/me`, Home about 4 phone screens instead of 12, small labels two in a row on Explore, investors see what a founder sells and the city, "we" instead of "I", and much less to download. `npm run test:website` proves the heart, the bar and the pages.
 
 - New logo: the jumping H is in the header, footer, browser icon, app icons, link preview, member card and founder kit. All rules are in `docs/LOGO.md`.
+- Step 13: everybody can put Halalpreneur on the phone. The page `/app`, a way out of Instagram, a kind question at a good moment, an opening screen, and the website opens without internet with the day of each page. New versions come by themselves. Admin → Data shows how many add it and open it. `npm run test:app` proves it, with the internet and the server switched off.
 
 ## ➡️ Next
 
@@ -68,6 +69,7 @@ The database tables make themselves at the first visit.
 | `src/layouts` | The frame around every page |
 | `src/styles` | Colours, fonts, shapes. `global.css` for all pages, `search.css` for the search bar and results, `home.css` only for Home, `sections.css` for big sections that moved to About and For founders, `me.css` for Me, `pages.css` for all other pages |
 | `src/data` | What we know about a business, categories, reminders, the order button, my links |
+| `src/app` | The helper that keeps pages on the phone for days without internet |
 | `src/scripts` | Code that runs on the visitor's phone: the search bar, the founder form, making photos small, saving the unfinished form |
 | `src/pages/api` | Code that runs on the server. `list.ts` gets the founder form, `support.ts`, `report.ts` and `intro.ts` the other buttons |
 | `src/pages/admin` | The admin page. `do.ts` does what the buttons say, `login.ts` checks the key |
@@ -77,11 +79,19 @@ The database tables make themselves at the first visit.
 | `migrations` | The database tables. Never change an old file, add a new one |
 | `src/art` | The drawings (cake, pot, scissors...) |
 | `public` | Photos, fonts and app icons, sent to the visitor as they are |
-| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` `test-people.mjs`, `test-shops.mjs`, `test-search.mjs`, `test-ratings.mjs` and `test-live.mjs` test everything, `test-all.mjs` runs them all. `make-icons.mjs` draws the app icons and the link preview picture. `samples.mjs` loads or removes the made-up businesses |
+| `scripts` | `make-preview.mjs` packs the website into one file for the preview link. `check-links.mjs` looks for broken links. `test-website.mjs`, `test-form.mjs`, `test-admin.mjs` `test-people.mjs`, `test-shops.mjs`, `test-app.mjs`, `test-search.mjs`, `test-ratings.mjs` and `test-live.mjs` test everything, `test-all.mjs` runs them all. `make-icons.mjs` draws the app icons and the link preview picture. `samples.mjs` loads or removes the made-up businesses |
 | `test-data` | The made-up businesses, their photos, and the made-up numbers for the Data page (`visitors` in `made-up.mjs`). The website itself never uses this folder |
 | `design`, `my-content` | The finished design and MAS's own words. Not part of the website |
 
 ## 🛠️ Notes for Claude
+
+- **Without internet:** `src/app/service-worker.js` is the helper on the phone. `scripts/make-service-worker.mjs` adds the list of our files after each build → `/sw.js`. Pages: internet first, copy only when it fails or after 8 seconds. Scripts: copy first (their names change when they change). Four boxes: `files`, `pages`, `photos`, `mine` (shops with a heart). A new public page must be added to `allowed` there if it should open offline. Never add a private one: `test:app` looks for them.
+- The helper writes the yellow line by looking for `<p class="offline" … hidden></p>` in `Header.astro`, and it cuts labels at `<div class="shop"`. Change these only together.
+- `src/scripts/keep.ts` starts the helper, and loads a page new after 30 minutes of sleep (not while somebody types). To switch the helper off one day: publish a `/sw.js` that deletes all caches and calls `registration.unregister()`. Do not only delete the file.
+- **Installing:** all rules are in `src/scripts/install.ts` (weeks, 3 times, the links out of Instagram). `data-install` on a part hides it inside the app. The memory of the question is `localStorage` "app-ask".
+- **Saved shops move** with `?moved=a,b` (Instagram → browser) and with the cookie `moved` for one day (Safari → app on an iPhone, because Apple copies only cookies). `takeOver()` in `saved.ts` reads both.
+- **Opening screens** for iPhones: sizes in `src/data/iphones.json`, drawn by `node scripts/make-icons.mjs`. A new iPhone size = one more line there. Android makes its own from the icon and the green in the manifest.
+- "No internet" in the preview bar only pretends.
 
 - **The bar at the bottom:** `TabBar.astro`. `--bar` (in `global.css`) = how high it is, 0 on a laptop. Everything that sticks to the bottom must stand on `bottom:var(--bar)`. `<Layout oneTask>` = a page without the bar (form, Add more).
 - **The heart:** `Heart.astro` + `src/scripts/saved.ts`. The phone keeps `saved` = `{slug: {on, told, at}}` and `support-number`. `told: false` = our server does not know it yet, the next page tries again. `/api/support` gets `on: true` or `false` and gives back the real count. `/saved/labels?shops=a,b` gives fresh labels (`theseLive()` in `live.ts`).
@@ -94,7 +104,7 @@ The database tables make themselves at the first visit.
 
 - Start again with one command: `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
 - **Made-up businesses:** `npm run samples` loads them, `npm run samples:remove` takes them out. They go in through the real form and the real Approve button. The tests and the preview remove them at the end, so load them again after.
-- **Tests: `npm test`** runs all of them in about 2 minutes, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:website`, `test:form`, `test:admin`, `test:people`, `test:shops`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
+- **Tests: `npm test`** runs all of them in about 2 minutes, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:website`, `test:form`, `test:admin`, `test:people`, `test:shops`, `test:app`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
 - Update the preview: publish `preview/halalpreneur.html` as `index.html` to artifact slug `11391460-da0a-464f-9a33-85ad0c3c0771`.
 - The preview may offer files (capability `downloads`), so the card and the contacts CSV can really be saved there. "New visitor" in the bar forgets the member card, so the invite comes again.
 - **Home before 10 businesses:** the numbers 10 and 50 are in `src/data/opening.ts`. `place_no` = the place of a business in the row, given at the first Approve and never changed. "One of the first 50" is read from it.

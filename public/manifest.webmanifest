@@ -14,9 +14,14 @@
     { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/icons/full.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "screenshots": [
+    { "src": "/icons/app-1.jpg", "sizes": "720x1280", "type": "image/jpeg", "form_factor": "narrow", "label": "Muslim shops, one tap away" },
+    { "src": "/icons/app-2.jpg", "sizes": "720x1280", "type": "image/jpeg", "form_factor": "narrow", "label": "Your saved shops open without internet" }
+  ],
+  "categories": ["shopping"],
   "shortcuts": [
-    { "name": "Find a shop", "url": "/explore" },
-    { "name": "My saved shops", "url": "/saved" },
-    { "name": "List your business", "url": "/list" }
+    { "name": "Find a shop", "url": "/explore", "icons": [{ "src": "/icons/192.png", "sizes": "192x192" }] },
+    { "name": "My saved shops", "url": "/saved", "icons": [{ "src": "/icons/192.png", "sizes": "192x192" }] },
+    { "name": "List your business", "url": "/list", "icons": [{ "src": "/icons/192.png", "sizes": "192x192" }] }
   ]
 }

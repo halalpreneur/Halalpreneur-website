@@ -19,7 +19,3 @@
 .go:hover b{text-decoration:underline;text-underline-offset:4px}
 .go:focus-visible{outline-offset:-2px;--foc:var(--red)}
 
-/* The steps of "Add to my phone" */
-.install{display:grid;gap:16px}
-.install ol{margin:6px 0 0;padding-left:1.3em;display:grid;gap:6px}
-

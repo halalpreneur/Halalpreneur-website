@@ -1,0 +1,56 @@
+---
+// Small drawings of a phone screen for the page /app. The pink ring shows where to tap.
+interface Props { name: 'apple-menu' | 'apple-share' | 'apple-list' | 'apple-add' | 'android-menu' | 'android-list' | 'android-add' | 'home' }
+const { name } = Astro.props;
+const top = name === 'android-menu' || name === 'android-list'; // the top of a phone, or its lower end
+---
+
+<svg class="drawing" viewBox="0 0 240 170" aria-hidden="true">
+  <!-- The phone -->
+  <path class="phone" d={top ? 'M26 172V30Q26 10 46 10H194Q214 10 214 30V172' : 'M26 -2V140Q26 160 46 160H194Q214 160 214 140V-2'}></path>
+  {name === 'apple-menu' && <>
+    <rect class="soft" x="42" y="14" width="156" height="78" rx="6"></rect>
+    <rect class="box" x="42" y="108" width="108" height="32" rx="16"></rect><text x="96" y="129" text-anchor="middle">halalpreneur</text>
+    <circle class="ring" cx="180" cy="124" r="21"></circle><g class="ink"><circle cx="171" cy="124" r="3.4"></circle><circle cx="180" cy="124" r="3.4"></circle><circle cx="189" cy="124" r="3.4"></circle></g>
+  </>}
+  {name === 'apple-share' && <>
+    <rect class="soft" x="42" y="6" width="156" height="36" rx="6"></rect>
+    <rect class="box" x="42" y="56" width="156" height="88" rx="8"></rect>
+    <rect class="hit" x="49" y="63" width="142" height="36" rx="6"></rect><path class="line" d="M66 78V91H84V78M75 86V69M69 75L75 69L81 75"></path><text x="96" y="87">Share</text>
+    <path class="line thin" d="M60 122H160"></path>
+  </>}
+  {name === 'apple-list' && <>
+    <rect class="box" x="42" y="10" width="156" height="134" rx="8"></rect>
+    <path class="line thin" d="M58 28H140M58 48H156"></path>
+    <rect class="hit" x="47" y="64" width="146" height="40" rx="6"></rect><rect class="line" x="55" y="75" width="18" height="18" rx="4"></rect><path class="line" d="M64 80V88M60 84H68"></path><text class="xs" x="80" y="88">Add to Home Screen</text>
+    <path class="line thin" d="M58 124H130"></path>
+  </>}
+  {name === 'apple-add' && <>
+    <rect class="box" x="42" y="10" width="156" height="134" rx="8"></rect>
+    <rect class="hit" x="146" y="18" width="46" height="30" rx="15"></rect><text x="169" y="38" text-anchor="middle">Add</text>
+    <g transform="translate(54 56) scale(.36)"><rect class="logo" width="100" height="100" rx="18"></rect><use href="#logo-h"></use></g><text x="100" y="79">Halalpreneur</text>
+    <path class="line thin" d="M54 102H186"></path><text class="s" x="54" y="126">Open as Web App</text><rect class="on" x="158" y="112" width="32" height="20" rx="10"></rect><circle class="knob" cx="180" cy="122" r="7"></circle>
+  </>}
+  {name === 'android-menu' && <>
+    <rect class="box" x="42" y="34" width="108" height="32" rx="16"></rect><text x="96" y="55" text-anchor="middle">halalpreneur</text>
+    <circle class="ring" cx="182" cy="50" r="21"></circle><g class="ink"><circle cx="182" cy="41" r="3.4"></circle><circle cx="182" cy="50" r="3.4"></circle><circle cx="182" cy="59" r="3.4"></circle></g>
+    <rect class="soft" x="42" y="86" width="156" height="90" rx="6"></rect>
+  </>}
+  {name === 'android-list' && <>
+    <rect class="soft" x="42" y="30" width="156" height="150" rx="6"></rect>
+    <rect class="box" x="56" y="24" width="146" height="152" rx="8"></rect>
+    <path class="line thin" d="M72 46H150M72 66H170"></path>
+    <rect class="hit" x="61" y="82" width="136" height="44" rx="6"></rect><text class="s" x="70" y="101">Install and</text><text class="s" x="70" y="118">create shortcut</text>
+    <path class="line thin" d="M72 146H140"></path>
+  </>}
+  {name === 'android-add' && <>
+    <rect class="soft" x="42" y="4" width="156" height="34" rx="6"></rect>
+    <rect class="box" x="42" y="48" width="156" height="98" rx="8"></rect>
+    <g transform="translate(54 60) scale(.32)"><rect class="logo" width="100" height="100" rx="18"></rect><use href="#logo-h"></use></g><text x="96" y="82">Halalpreneur</text>
+    <rect class="hit" x="116" y="104" width="74" height="32" rx="16"></rect><text x="153" y="125" text-anchor="middle">Install</text>
+  </>}
+  {name === 'home' && <>
+    {[[48, 14], [102, 14], [156, 14], [48, 72], [156, 72]].map(([x, y]) => <rect class="soft" x={x} y={y} width="36" height="36" rx="8"></rect>)}
+    <g transform="translate(100 68) scale(.44)"><rect class="logo" width="100" height="100" rx="18"></rect><use href="#logo-h"></use></g><text class="s light" x="120" y="130" text-anchor="middle">Halalpreneur</text>
+  </>}
+</svg>

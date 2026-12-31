@@ -21,7 +21,8 @@ export async function readData(days: number) {
     ask(`SELECT kind, detail, COUNT(DISTINCT visit) AS visits, COUNT(*) AS n FROM events
          WHERE kind IN ('invite-seen', 'invite-opened', 'contact') AND ${inTime} GROUP BY kind, detail
          UNION ALL SELECT 'visitors', '', COUNT(DISTINCT visit), COUNT(*) FROM events WHERE kind = 'page' AND ${inTime}
-         UNION ALL SELECT 'card', '', COUNT(DISTINCT visit), COUNT(*) FROM events WHERE kind = 'share' AND detail = 'card' AND ${inTime}`),
+         UNION ALL SELECT 'card', '', COUNT(DISTINCT visit), COUNT(*) FROM events WHERE kind = 'share' AND detail = 'card' AND ${inTime}
+         UNION ALL SELECT 'app', detail, COUNT(DISTINCT visit), COUNT(*) FROM events WHERE kind = 'app' AND ${inTime} GROUP BY detail`),
     ask(`SELECT category, city, COUNT(*) AS n FROM interests WHERE ${inTime} GROUP BY category, city ORDER BY n DESC`),
     ask(`SELECT words, category, group_concat(DISTINCT NULLIF(city, '')) AS cities, COUNT(DISTINCT s_visit) AS searched, COUNT(DISTINCT n_visit) AS asked, MAX(created_at) AS last FROM (
            SELECT detail AS words, CASE WHEN detail = '' THEN category ELSE '' END AS category, city, visit AS s_visit, NULL AS n_visit, created_at FROM events WHERE kind = 'search' AND results = 0 AND ${inTime}
@@ -43,6 +44,7 @@ export async function readData(days: number) {
   return {
     visitors: step('visitors')?.visits ?? 0, seen: step('invite-seen')?.visits ?? 0, opened: step('invite-opened')?.visits ?? 0,
     whatsapp, email, contacts: whatsapp + email, cards: step('card')?.visits ?? 0,
+    app: Object.fromEntries(['asked', 'outside', 'added', 'opened'].map((name) => [name, step('app', name)?.visits ?? 0])),
     wishes: wishes.results as { category: string; city: string; n: number }[],
     missing: missing.results as unknown as Missing[],
     links: links.results as unknown as WordLink[],

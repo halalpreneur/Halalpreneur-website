@@ -68,6 +68,10 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **New line in Privacy** ("The heart: save and support"): please read it once
 - [ ] **Feature one shop** in Admin when you are live. It gets the big label on Explore. Change it every week, then people see something new
 
+- [ ] **The words on the page `/app`** and the question "Keep it on your phone?": do they sound like you?
+- [ ] **New lines in Privacy** ("For days without internet" and "If you add us to your phone"): please read them once
+- [ ] **After "Not now" we wait 4 weeks,** then 12 weeks, and after 3 times we never ask again. Want it different? Tell me
+
 ## 📸 Photos
 
 - [ ] **The good and bad photo example** in the form shows soap from the design. Later you can use two photos of a real product
@@ -90,7 +94,14 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 
 - [ ] **Try it like an app** on a real iPhone and a real Android phone: the bar at the bottom, a heart, Saved, the arrow back, and the order button above the bar. I could only test with a computer that acts like a phone
 - [ ] Send the website link to yourself on WhatsApp and on Instagram. Do you see the picture and the name?
-- [ ] Try "Add to my phone" on the page Me, once on an iPhone and once on an Android phone. I could only test it on a computer
+- [ ] **Out of Instagram (most important):** send yourself the link `/app` in an Instagram chat and tap it. Does "Open in Chrome" (Android) or "Open in Safari" (iPhone) really open the browser? If nothing happens, tap it a second time: it tries another way. Then try "Copy link" and the three dots. Tell me what worked, because no official rule exists for this
+- [ ] **Are the words of the menu right?** Instagram: "Open in external browser". Chrome: "Install and create shortcut". iPhone: the button next to the address, "Share", "Add to Home Screen". They change often. Send me a photo of the screen if yours is different
+- [ ] **Install it** from `/app`, once on Android and once on an iPhone. Look at the icon, the opening screen (red label on green), the top near the camera and the bar at the bottom
+- [ ] **Saved shops come along:** save 2 shops in Instagram, open the browser with our button. Are they there? On an iPhone: open `/app` in Safari, add it, open the app. Are they there too?
+- [ ] **Flight mode:** open 2 shops, save 1 other, switch on flight mode, close the app and open it again. You should see the yellow line "You are offline" with the day. Switch the internet on: the line goes away by itself
+- [ ] **The question "Keep it on your phone?"** comes about 4 seconds after a heart, or when you come back from WhatsApp. Is it nice or too much?
+- [ ] **A new version:** after we change something small, open the app. Do you see the change without doing anything?
+- [ ] When all this works, put the link `/app` in your Instagram bio
 - [ ] The setting `SITE_URL` must be there, or the daily email has no button to open admin
 - [ ] Send yourself one report from a business page. Does the email come? Next morning after 9: does the daily email come? Look in Spam too
 - [ ] Open a founder kit, save the poster and scan the code with a second phone. Print one page to see if it is sharp
@@ -104,6 +115,7 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 ## ✅ Done
 
 - [x] The new logo on the whole website (by Claude, rules in `docs/LOGO.md`)
+- [x] The page `/app`, the way out of Instagram, opening without internet, the opening screen (step 13, by Claude)
 - [x] The bar at the bottom, the heart, Saved, Me, shorter Home and small labels (step 12, by Claude)
 - [x] Founder form and email to you (step 3, by Claude)
 - [x] Admin page (step 4, by Claude)
