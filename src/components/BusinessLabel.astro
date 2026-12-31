@@ -35,7 +35,7 @@ const { why } = placeOf(find, cityName(b.city), '');
       {b.photo ? <img src={`${b.photo}-small`} alt="" loading={now ? undefined : 'lazy'} /> : <Art name={category.art} />}
     </div>
     <h3>{b.name}</h3>
-    <p class="rated">{b.rated.count ? <><Stars rated={b.rated} />{average(b.rated)} ({b.rated.count.toLocaleString('en-IN')}<span class="vh"> ratings</span>)</> : 'New'}</p>
+    <p class="rated">{b.rated.count ? <><Stars rated={b.rated} /><span>{average(b.rated)} ({b.rated.count.toLocaleString('en-IN')}<span class="vh"> {b.rated.count === 1 ? 'rating' : 'ratings'}</span>)</span></> : 'New'}</p>
     <p class="what">{b.line}</p>
     <p class="why">{why}</p>
   </div>

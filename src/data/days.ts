@@ -4,3 +4,5 @@ export function daysAgo(utc: string): string {
   const days = day(Date.now()) - day(Date.parse(utc.replace(' ', 'T') + 'Z'));
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
 }
+/** 2026-12-28 gives "28 December 2026" */
+export const dayText = (day: string) => new Date(day).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

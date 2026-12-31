@@ -2,11 +2,11 @@
 // and that table has no place for a private answer.
 // Nothing is remembered between two visits, so a page shows at once what MAS approved or removed.
 import { env } from 'cloudflare:workers';
-import type { Business, FullBusiness, OrderWay } from '../data/businesses';
+import type { Business, FullBusiness, OrderWay, Product } from '../data/businesses';
 import type { Link } from '../data/search';
 
-const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo, checked_on, rating_count, rating_sum';
-const newestFirst = 'checked_on DESC, business_id DESC';
+const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo, live_since, rating_count, rating_sum';
+const newestFirst = 'live_since DESC, business_id DESC';
 type Row = Record<string, string | number | null>;
 
 // A photo is saved as "HP-7K3F2M/<name>". The first part is the founder's own number, so we leave it out:
@@ -17,13 +17,16 @@ const asLabel = (r: Row): Business => ({
   slug: String(r.slug), name: String(r.name), founder: String(r.founder), line: String(r.line),
   category: String(r.category), city: String(r.city), region: String(r.region), sellsIn: String(r.sells_in), stage: String(r.stage), story: String(r.why),
   featured: r.featured === 1, openToInvestors: r.open_to_investors === 1,
-  supports: Number(r.supports), rated: { count: Number(r.rating_count), sum: Number(r.rating_sum) }, checkedOn: String(r.checked_on), priceFrom: Number(r.price_from), products: JSON.parse(String(r.products)), searchWords: String(r.search_words),
+  supports: Number(r.supports), rated: { count: Number(r.rating_count), sum: Number(r.rating_sum) }, liveSince: String(r.live_since), priceFrom: Number(r.price_from), 
+  products: JSON.parse(String(r.products)).map((p: Product) => ({ name: p.name, price: p.price, photo: photoAddress(r.slug, p.photo) })), searchWords: String(r.search_words),
   photo: photoAddress(r.slug, JSON.parse(String(r.photos))[0]),
   founderPhoto: photoAddress(r.slug, r.founder_photo),
 });
 const asFull = (r: Row): FullBusiness => ({
   ...asLabel(r),
   since: r.since as number | null, ratings: JSON.parse(String(r.ratings)),
+  checkedOn: String(r.checked_on), ticked: JSON.parse(String(r.ticked)),
+  deliversTo: String(r.delivers_to), readyIn: String(r.ready_in), payBy: String(r.pay_by), returns: String(r.returns),
   about: String(r.about), howToOrder: String(r.how_to_order), offer: String(r.offer), proof: String(r.proof),
   lookingFor: JSON.parse(String(r.looking_for)), orderBy: r.order_by as OrderWay, orderTo: String(r.order_to),
   links: JSON.parse(String(r.links)), logo: photoAddress(r.slug, r.logo),
@@ -87,9 +90,9 @@ export const exampleSlug = () =>
 
 /** The name of a photo in our storage, but only when a live business shows it now. */
 export async function livePhoto(slug: string, name: string): Promise<string | undefined> {
-  const row = await inTime(env.DB.prepare('SELECT photos, logo, founder_photo FROM live_businesses WHERE slug = ?').bind(slug).first<Row>());
+  const row = await inTime(env.DB.prepare('SELECT photos, logo, founder_photo, products FROM live_businesses WHERE slug = ?').bind(slug).first<Row>());
   if (!row) return undefined;
-  return [...JSON.parse(String(row.photos)), row.logo, row.founder_photo].find((saved) => saved && saved.split('/')[1] === name);
+  return [...JSON.parse(String(row.photos)), row.logo, row.founder_photo, ...JSON.parse(String(row.products)).map((p: Product) => p.photo)].find((saved) => saved && saved.split('/')[1] === name);
 }
 
 /** Saves one support. The database allows each browser only once for each business. Gives back the real count. */

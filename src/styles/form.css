@@ -57,6 +57,9 @@
 .product-row{display:grid;grid-template-columns:2fr 1fr;gap:10px;padding-top:6px}
 .product-row label{font-weight:600}
 .product-row input{margin-top:4px!important}
+.product .q{margin-top:14px}
+.product .q .title{font-size:17px}
+.product .q>.pick{min-height:60px}
 #order-to{display:grid;gap:4px;justify-items:start}
 #order-to .q{width:100%}
 .sheet .text{font-size:17px;text-align:left}
@@ -104,9 +107,15 @@
 .live .part{display:grid;gap:14px;padding:24px 22px;border-radius:10px}
 .live .part:not(.on-crm){border:2px solid var(--crm)}
 .live .heading{font:400 28px/1.1 Rozha,serif}
-.live .price li{font-size:18px;padding:12px 0}
-.live .price span:last-child{white-space:normal;text-align:right}
-.live .photos:empty,.live .price:empty,.live .links:empty{display:none}
+.live .products>ul>li{grid-template-columns:84px 1fr;gap:8px 14px}
+.live .products>ul>li p{font-size:18px}
+.live .products>ul>li .btn{grid-column:2;justify-self:start;min-height:44px;font-size:16px}
+.live .products .no-shot{grid-template-columns:1fr}
+.live .products .no-shot .btn{grid-column:1}
+.live .products .shot{grid-row:1/3;align-self:start}
+.live .points{margin:0}
+.live .points>div{grid-template-columns:7em 1fr}
+.live .photos:empty,.live .points:empty,.live .products:has(>ul:empty),.live .links:empty{display:none}
 .live [data-founder-photo]{aspect-ratio:4/3;object-fit:cover;border-radius:6px}
 .live .btn{width:auto}
 .live .btn.full{width:100%}
@@ -137,3 +146,5 @@ dialog.full .live .links .btn{width:auto}
 @media(max-width:420px){
 .buttons .btn{padding-inline:14px;font-size:17px}
 }
+.email .small-title{margin:0;padding:22px 20px 0}
+.email[data-example] .facts{padding-top:10px}

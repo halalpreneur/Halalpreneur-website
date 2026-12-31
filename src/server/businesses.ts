@@ -1,7 +1,8 @@
 // Reads and changes the businesses for the admin page. PRIVATE: public pages must never use this file.
 import { env } from 'cloudflare:workers';
 import type { Listing } from '../data/listing';
-import { linkKinds, maxPhotos } from '../data/listing';
+import { buyingFacts, linkKinds, maxPhotos } from '../data/listing';
+import { checks } from '../data/checks';
 import type { OrderWay } from '../data/businesses';
 import { makeRateLink, ratingsToLive } from './ratings-admin';
 import { deletePhotos, savePhoto, type Photo } from './photos';
@@ -11,22 +12,24 @@ export interface Row {
   private_whatsapp: string; private_email: string; private_revenue: string;
   founder: string; name: string; line: string; category: string; city: string; region: string;
   sells_in: string; stage: string; since: number | null; about: string; why: string;
-  products: { name: string; price: string }[]; search_words: string; order_by: OrderWay; order_to: string; how_to_order: string;
+  products: SavedProduct[]; search_words: string; order_by: OrderWay; order_to: string; how_to_order: string;
+  delivers_to: string; ready_in: string; pay_by: string; returns: string; ticked: string[]; live_since: string;
   offer: string; links: { name: string; url: string }[]; looking_for: string[]; proof: string; open_to_investors: number;
   founder_photo: string; logo: string; photos: string[]; photos_missing: number;
   agreed_at: string; slug: string; checked_on: string; featured: number; to_founder: string;
 }
+interface SavedProduct { name: string; price: string; photo?: string } // photo = its name in our storage
 export interface Note { id: number; note: string; created_at: string }
 
 // The guard: ONLY these columns are copied to the public table, one by one.
 // A private answer is not in this list, and the public table has no place for it.
 const publicColumns = [
   'founder', 'name', 'line', 'category', 'city', 'region', 'sells_in', 'stage', 'since', 'about', 'why', 'products', 'search_words',
-  'order_by', 'order_to', 'how_to_order', 'offer', 'links', 'looking_for', 'proof', 'open_to_investors',
+  'order_by', 'order_to', 'how_to_order', 'delivers_to', 'ready_in', 'pay_by', 'returns', 'offer', 'links', 'looking_for', 'proof', 'open_to_investors',
   'founder_photo', 'logo', 'photos',
 ].join(', ');
 
-const lists = ['products', 'links', 'looking_for', 'photos'] as const; // saved as JSON text
+const lists = ['products', 'links', 'looking_for', 'photos', 'ticked'] as const; // saved as JSON text
 const open = (row: Record<string, unknown>) => {
   for (const key of lists) row[key] = JSON.parse(String(row[key]));
   return row as unknown as Row;
@@ -95,8 +98,8 @@ export function priceFrom(products: { price: string }[]): number {
 const copyToLive = (id: number, products: { price: string }[]) => [
   db('DELETE FROM live_businesses WHERE business_id = ?', id),
   db(
-    `INSERT INTO live_businesses (business_id, slug, checked_on, featured, price_from, supports, ${publicColumns})
-     SELECT id, slug, checked_on, featured, ?, (SELECT COUNT(*) FROM supports WHERE business_id = businesses.id), ${publicColumns}
+    `INSERT INTO live_businesses (business_id, slug, checked_on, live_since, ticked, featured, price_from, supports, ${publicColumns})
+     SELECT id, slug, checked_on, live_since, ticked, featured, ?, (SELECT COUNT(*) FROM supports WHERE business_id = businesses.id), ${publicColumns}
      FROM businesses WHERE id = ? AND status = 'approved'`,
     priceFrom(products), id,
   ),
@@ -122,23 +125,42 @@ async function newSlug(b: Row): Promise<string> {
   return `${name}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
+/** MAS ticked all points. For a live business this means: he checked it again today. */
 export async function approve(b: Row) {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // like 2026-12-28
-  await change(b, { status: 'approved', slug: b.slug || (await newSlug(b)), checked_on: today, to_founder: '' });
+  await change(b, { status: 'approved', slug: b.slug || (await newSlug(b)), checked_on: today, live_since: b.live_since || today, ticked: JSON.stringify(checks.map((c) => c.key)), to_founder: '' });
   await makeRateLink(b.id);
 }
 export const setStatus = (b: Row, status: 'needs a fix' | 'rejected' | 'removed', toFounder = '') => change(b, { status, to_founder: toFounder, featured: 0 });
 export const setFeatured = (b: Row, on: boolean) => change(b, { featured: on ? 1 : 0 });
 
-export const saveAnswers = (b: Row, a: Listing) =>
-  change(b, {
+// The public box says only what MAS really looked at. A new price, link or photo is not checked yet,
+// so its tick goes away until he checks again.
+const without = (b: Row, points: string[]) => JSON.stringify(b.ticked.filter((key) => !points.includes(key)));
+
+/** "slots" = the old place (1 to 4) of each product, so it keeps its photo. */
+export async function saveAnswers(b: Row, a: Listing, slots: number[]) {
+  const products: SavedProduct[] = a.products.map((p, i) => ({ ...p, ...(b.products[slots[i] - 1]?.photo && { photo: b.products[slots[i] - 1].photo }) }));
+  const text = (list: unknown[]) => JSON.stringify(list);
+  const isNew = [
+    text(products) !== text(b.products) && 'prices',
+    text(a.links) !== text(b.links) && 'links',
+    (a.orderBy !== b.order_by || a.orderTo !== b.order_to) && 'number',
+  ].filter((key) => key !== false);
+  await change(b, {
+    ticked: without(b, isNew),
     private_whatsapp: a.whatsapp, private_email: a.email, private_revenue: a.revenue,
     founder: a.founder, name: a.name, line: a.line, category: a.category, city: a.city, region: a.region,
     sells_in: a.sellsIn, stage: a.stage, since: a.since, about: a.about, why: a.why,
-    products: JSON.stringify(a.products), search_words: a.searchWords, order_by: a.orderBy, order_to: a.orderTo, how_to_order: a.howToOrder,
+    products: text(products), search_words: a.searchWords, order_by: a.orderBy, order_to: a.orderTo, how_to_order: a.howToOrder,
+    delivers_to: a.deliversTo, ready_in: a.readyIn, pay_by: a.payBy, returns: a.returns,
     offer: a.offer, links: JSON.stringify(a.links), looking_for: JSON.stringify(a.lookingFor), proof: a.proof,
     open_to_investors: a.openToInvestors ? 1 : 0,
-  }, a.products);
+  }, products);
+  const kept = products.map((p) => p.photo);
+  await deletePhotos(productPhotos(b).filter((name) => !kept.includes(name))); // a product went away
+}
+const productPhotos = (b: Row) => b.products.flatMap((p) => p.photo || []);
 
 /** The saved answers with the names of the form, to fill the edit page. */
 export function asForm(b: Row): Record<string, string> {
@@ -150,27 +172,44 @@ export function asForm(b: Row): Record<string, string> {
     lookingFor: b.looking_for.join('\n'),
   };
   b.products.forEach((p, i) => Object.assign(form, { [`product${i + 1}`]: p.name, [`price${i + 1}`]: p.price }));
+  for (const f of buyingFacts) form[f.key] = b[f.column];
   for (const kind of linkKinds) form[`link-${kind.key}`] = b.links.find((l) => l.name === kind.name)?.url ?? '';
   return form;
 }
 
 // ---------- Photos ----------
 
-export type PhotoPlace = 'photos' | 'logo' | 'founder_photo';
+// "product-1" is the first product
+export type PhotoPlace = 'photos' | 'logo' | 'founder_photo' | `product-${number}`;
+export const isPhotoPlace = (text: string): text is PhotoPlace => /^(photos|logo|founder_photo|product-[1-4])$/.test(text);
+const withPhoto = (b: Row, i: number, photo?: string) => JSON.stringify(b.products.map((p, n) => (n === i ? { name: p.name, price: p.price, ...(photo && { photo }) } : p)));
 
 /** False = there is no room, or the storage is full for today. */
 export async function addPhoto(b: Row, place: PhotoPlace, photo: Photo): Promise<boolean> {
   if (place === 'photos' && b.photos.length >= maxPhotos) return false;
+  const product = place.startsWith('product-') ? Number(place.slice(8)) - 1 : -1;
+  if (product >= b.products.length) return false;
   const name = await savePhoto(b.ref, photo);
   if (!name) return false;
-  await change(b, { [place]: place === 'photos' ? JSON.stringify([...b.photos, name]) : name });
-  if (place !== 'photos' && b[place]) await deletePhotos([b[place]]); // the old logo or founder photo
+  const ticked = without(b, ['photos']);
+  let old = ''; // the photo that the new one replaces
+  if (product >= 0) {
+    old = b.products[product].photo ?? '';
+    await change(b, { ticked, products: withPhoto(b, product, name) });
+  } else if (place === 'photos') {
+    await change(b, { ticked, photos: JSON.stringify([...b.photos, name]) });
+  } else {
+    old = b[place as 'logo' | 'founder_photo'];
+    await change(b, { ticked, [place]: name });
+  }
+  if (old) await deletePhotos([old]);
   return true;
 }
 export async function removePhoto(b: Row, name: string) {
   if (b.logo === name) await change(b, { logo: '' });
   else if (b.founder_photo === name) await change(b, { founder_photo: '' });
   else if (b.photos.includes(name)) await change(b, { photos: JSON.stringify(b.photos.filter((p) => p !== name)) });
+  else if (b.products.some((p) => p.photo === name)) await change(b, { products: withPhoto(b, b.products.findIndex((p) => p.photo === name)) });
   else return; // not a photo of this business
   await deletePhotos([name]);
 }
@@ -190,5 +229,5 @@ export async function deleteForEver(b: Row) {
     ...['events', 'intro_requests'].map((table) => db(`UPDATE ${table} SET business_id = NULL WHERE business_id = ?`, b.id)),
     db('DELETE FROM businesses WHERE id = ?', b.id),
   ]);
-  await deletePhotos([...b.photos, b.logo, b.founder_photo].filter(Boolean));
+  await deletePhotos([...b.photos, b.logo, b.founder_photo, ...productPhotos(b)].filter(Boolean));
 }

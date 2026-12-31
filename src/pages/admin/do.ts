@@ -1,8 +1,8 @@
 // Everything MAS can do with a business ( /admin/do ): approve, reject, notes, photos...
 import type { APIRoute } from 'astro';
-import { checks } from '../../data/review';
+import { checks } from '../../data/checks';
 import { clean, isRef } from '../../data/listing';
-import { addNote, addPhoto, approve, deleteForEver, deleteNote, firstPhoto, readBusiness, removePhoto, setFeatured, setStatus, type PhotoPlace } from '../../server/businesses';
+import { addNote, addPhoto, approve, deleteForEver, deleteNote, firstPhoto, readBusiness, removePhoto, setFeatured, setStatus, isPhotoPlace } from '../../server/businesses';
 import { goTo, plain, stopStrangers } from '../../server/login';
 import { changeRateLink } from '../../server/ratings-admin';
 import { readPhoto } from '../../server/photos';
@@ -25,7 +25,7 @@ export const POST: APIRoute = async ({ request }) => {
     case 'approve': {
       if (checks.some((c) => form.get(`ok-${c.key}`) !== 'yes')) return done('ticks', '#decide');
       await approve(b);
-      return done('approved');
+      return done(b.status === 'approved' ? 'checked' : 'approved'); // b = how it was before
     }
     case 'fix': {
       const points = checks.filter((c) => form.get(`fix-${c.key}`) === 'yes').map((c) => c.fix);
@@ -66,9 +66,9 @@ export const POST: APIRoute = async ({ request }) => {
       await firstPhoto(b, text('photo'));
       return done('photo', '#photos');
     case 'photo-add': {
-      const place = text('place') as PhotoPlace;
+      const place = text('place');
       const photo = await readPhoto(form, 'photo');
-      if (!['photos', 'logo', 'founder_photo'].includes(place) || typeof photo === 'string') return done('no-photo', '#photos');
+      if (!isPhotoPlace(place) || typeof photo === 'string') return done('no-photo', '#photos');
       return done((await addPhoto(b, place, photo)) ? 'photo' : 'no-photo', '#photos');
     }
     default:

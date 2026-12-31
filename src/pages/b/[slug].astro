@@ -3,6 +3,9 @@
 // This one file is the template for every business. The answers come from the database at every visit.
 import Layout from '../../layouts/Layout.astro';
 import Art from '../../components/Art.astro';
+import Checked from '../../components/Checked.astro';
+import PhotoViewer from '../../components/PhotoViewer.astro';
+import Products from '../../components/Products.astro';
 import BusinessLabel from '../../components/BusinessLabel.astro';
 import Invite from '../../components/Invite.astro';
 import NotHere from '../../components/NotHere.astro';
@@ -14,6 +17,8 @@ import ShareButton from '../../components/ShareButton.astro';
 import Sorry from '../../components/Sorry.astro';
 import Stars from '../../components/Stars.astro';
 import SupportButton from '../../components/SupportButton.astro';
+import { dayText } from '../../data/days';
+import { buyingFacts } from '../../data/listing';
 import { count, firstName, priceText } from '../../data/businesses';
 import { categoryOf, labelColour } from '../../data/categories';
 import { safeLink } from '../../data/order';
@@ -32,7 +37,9 @@ const similar = found?.similar ?? [];
 const category = categoryOf(b?.category ?? '');
 const colour = labelColour(b?.name ?? '');
 const first = b ? firstName(b) : '';
-const checked = b && new Date(b.checkedOn).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+// "Before you order": short points. An empty one is not shown
+const facts = b ? [...buyingFacts.map((f) => ({ title: f.title, text: b[f.key] })), { title: 'Good to know', text: b.howToOrder }].filter((f) => f.text) : [];
+const allPhotos = b ? (b.photo ? 1 : 0) + b.morePhotos.length + b.products.filter((p) => p.photo).length + (b.founderPhoto ? 1 : 0) : 0;
 const links = (b?.links ?? []).map((l) => ({ ...l, url: safeLink(l.url) })).filter((l) => l.url);
 const by = b && `${b.line.replace(/\.$/, '')}. By ${b.founder}`;
 const ratings = b && count(b.rated.count, 'rating', 'ratings');
@@ -52,8 +59,9 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
           <div class="in">
             <div class="edge"><span>{b.city}</span><span>{b.since ? `since ${b.since}` : b.region}</span></div>
             <div class:list={['win', category.window, !b.photo && 'obj']}>
-              {b.photo ? <img src={`${b.photo}-big`} alt={b.line} fetchpriority="high" /> : <Art name={category.art} />}
+              {b.photo ? <a href={`${b.photo}-big`} target="_blank" rel="noopener noreferrer" data-big={b.line}><img src={`${b.photo}-big`} alt={b.line} fetchpriority="high" /></a> : <Art name={category.art} />}
             </div>
+            {b.photo && <p class="see" aria-hidden="true">{allPhotos > 1 ? `Tap to see ${allPhotos} photos` : 'Tap to see it big'}</p>}
             {b.proof && <p class="what strong">{b.proof}</p>}
           </div>
         </div>
@@ -64,6 +72,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
           </div>
           <p class="lead">{by}.</p>
           {b.rated.count ? <a class="rated" href="#ratings"><Stars rated={b.rated} />{average(b.rated)} from {ratings}</a> : <p class="rated">New, no ratings yet</p>}
+          <a class="see-check" href="#checked">Checked by Halalpreneur on {dayText(b.checkedOn)}</a>
           <dl class="facts">
             <dt>Owner</dt><dd>Muslim, as told by the founder</dd>
             <dt>Price</dt><dd>{priceText(b)}</dd>
@@ -83,27 +92,34 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
       </div>
     </section>
 
+    <Checked business={b} />
+
     <section class="sec">
       <div class:list={['wrap', b.products.length > 0 && 'duo top-aligned']}>
         <div class="stack">
           <h2>What {first} sells</h2>
           <p class="lead lines">{b.about}</p>
-          {b.howToOrder && <p class="lead lines"><b>How to order:</b> {b.howToOrder}</p>}
-          {b.morePhotos.length > 0 && (
-            <div class:list={['photos', b.morePhotos.length > 1 && 'pairs']}>
-              {b.morePhotos.map((photo, i) => <img src={`${photo}-big`} alt={`${b.name}, photo ${i + 2}`} loading="lazy" />)}
+          {facts.length > 0 && (
+            <div>
+              <h3>Before you order</h3>
+              <dl class="points">{facts.map((f) => <div><dt>{f.title}</dt><dd class="lines">{f.text}</dd></div>)}</dl>
             </div>
           )}
         </div>
-        {b.products.length > 0 && <ul class="price">{b.products.map((p) => <li><span>{p.name}</span><span>{p.price}</span></li>)}</ul>}
+        {b.products.length > 0 && <Products business={b} />}
       </div>
+      {b.morePhotos.length > 0 && (
+        <div class="wrap photos" data-many={b.morePhotos.length}>
+          {b.morePhotos.map((photo, i) => <a href={`${photo}-big`} target="_blank" rel="noopener noreferrer" data-big={`${b.name}, photo ${i + 2}`}><img src={`${photo}-big`} alt={`${b.name}, photo ${i + 2}`} loading="lazy" /></a>)}
+        </div>
+      )}
     </section>
 
     {(b.story || links.length > 0 || b.lookingFor.length > 0 || b.founderPhoto) && (
       <section class="on-crm story">
         <div class="pic">
           {b.founderPhoto ? (
-            <img src={`${b.founderPhoto}-big`} alt={b.founder} loading="lazy" />
+            <a href={`${b.founderPhoto}-big`} target="_blank" rel="noopener noreferrer" data-big={b.founder}><img src={`${b.founderPhoto}-big`} alt={b.founder} loading="lazy" /></a>
           ) : (
             <div class:list={['win plate obj', colour === 'crm' ? 'mus' : colour]}><Art name={category.art} /></div>
           )}
@@ -158,23 +174,28 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
           </>
         )}
         <div class:list={['notice', similar.length > 0 && 'line-above']}>
-          <p>
-            This page is written by the founder. Halalpreneur checked it on {checked}, but does not verify claims, certify
-            halal status, handle payments or give investment advice.
-          </p>
+          <p>{b.founder} wrote this page. Is something wrong here? Please tell me.</p>
           <button class="text" data-opens="report-business">Report this page</button>
         </div>
       </div>
     </section>
 
-    <!-- On a phone the order button stays at the bottom, when the big one is not on the screen. -->
+    <!-- On a phone the order button stays at the bottom, when no other order button is on the screen. -->
     <div class="orderbar" id="orderbar" hidden><OrderButton business={b} /></div>
     <ReportForm slug={b.slug} name={b.name} />
+    {allPhotos > 0 && <PhotoViewer title={`Photos of ${b.name}`} />}
   </Layout>
 )}
 
 <script>
   const bar = document.getElementById('orderbar');
-  const order = document.getElementById('order');
-  if (bar && order) new IntersectionObserver(([big]) => (bar.hidden = big.isIntersecting)).observe(order);
+  const others = ['#order', '#products > ul'].map((place) => document.querySelector(place)).filter((place) => !!place);
+  if (bar) {
+    const seen = new Set<Element>();
+    const watch = new IntersectionObserver((changes) => {
+      for (const { target, isIntersecting } of changes) seen[isIntersecting ? 'add' : 'delete'](target);
+      bar.hidden = seen.size > 0;
+    });
+    for (const place of others) watch.observe(place);
+  }
 </script>

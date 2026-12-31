@@ -3,6 +3,14 @@
 import { bigCities, cityName, isTown, otherNames, stateFor, towns } from '../data/india';
 import { mistakes, sound } from '../data/spelling';
 
+/** The city stays on this phone, so nobody has to choose it twice. We never get it from here. */
+export function savedCity(): string {
+  try { return localStorage.getItem('city') ?? ''; } catch { return ''; }
+}
+export function saveCity(city: string) {
+  try { localStorage.setItem('city', city); } catch {}
+}
+
 const big = new Set(bigCities);
 const sounds = towns.map((t) => ({ name: t.name, sound: sound(t.name.toLowerCase()) }));
 
@@ -38,42 +46,52 @@ export function cityBox(input: HTMLInputElement, changed: (city: string) => void
   const list = document.createElement('ul');
   list.className = 'cities';
   list.id = `${input.id}-list`;
-  list.role = 'listbox';
-  list.ariaLabel = 'Cities';
   list.hidden = true;
-  input.after(list);
-  input.role = 'combobox';
-  input.autocomplete = 'off';
-  input.setAttribute('aria-controls', list.id);
-  input.setAttribute('aria-autocomplete', 'list');
+  // What a screen reader needs to know. We write real attributes, because older browsers do not know
+  // short ways like "input.role = …" and say nothing then.
+  const say = (element: Element, about: Record<string, string>) => { for (const [name, text] of Object.entries(about)) element.setAttribute(name, text); };
+  say(list, { role: 'listbox', 'aria-label': 'Cities' });
+  say(input, { role: 'combobox', autocomplete: 'off', 'aria-autocomplete': 'list', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-controls': list.id });
+  // A hidden line that is read aloud: how many cities there are, and which one was taken
+  const news = document.createElement('span');
+  news.className = 'vh';
+  say(news, { role: 'status' });
+  input.after(list, news);
   let on = -1; // the line that the arrow keys are on
   let last = input.value;
 
   const lines = () => [...list.children] as HTMLElement[];
   const mark = (n: number) => {
     on = n;
-    lines().forEach((line, i) => (line.ariaSelected = String(i === n)));
+    lines().forEach((line, i) => (line.setAttribute('aria-selected', String(i === n))));
     if (n < 0) input.removeAttribute('aria-activedescendant');
-    else input.setAttribute('aria-activedescendant', lines()[n].id);
+    else {
+      input.setAttribute('aria-activedescendant', lines()[n].id);
+      lines()[n].scrollIntoView({ block: 'nearest' });
+    }
   };
   const close = () => {
     list.hidden = true;
-    input.ariaExpanded = 'false';
+    input.setAttribute('aria-expanded', 'false');
     mark(-1);
   };
   const open = (names: string[]) => {
     list.replaceChildren(...names.map((name, i) => {
       const line = document.createElement('li');
-      line.role = 'option';
+      line.setAttribute('role', 'option');
       line.id = `${list.id}-${i}`;
       line.dataset.city = name;
       line.textContent = name || all;
       const state = stateFor(name);
-      if (state && state !== name) line.append(Object.assign(document.createElement('small'), { textContent: state }));
+      if (state && state !== name) {
+        // The hidden comma is for screen readers. Without it they say “IndoreMadhya Pradesh”
+        line.append(Object.assign(document.createElement('span'), { className: 'vh', textContent: ', ' }), Object.assign(document.createElement('small'), { textContent: state }));
+      }
       return line;
     }));
     list.hidden = !names.length;
-    input.ariaExpanded = String(names.length > 0);
+    input.setAttribute('aria-expanded', String(names.length > 0));
+    news.textContent = names.length ? `${names.length} ${names.length === 1 ? 'city' : 'cities'}. Use the arrow keys to choose.` : input.value.trim() ? 'This city is not in the list. You can still use it.' : '';
     mark(-1);
   };
   const take = (city: string) => {
@@ -81,6 +99,7 @@ export function cityBox(input: HTMLInputElement, changed: (city: string) => void
     close();
     if (city === last) return;
     last = city;
+    news.textContent = `City: ${city || all || 'empty'}`;
     changed(city);
   };
   const tidy = () => take(repair(input.value));
@@ -105,7 +124,7 @@ export function cityBox(input: HTMLInputElement, changed: (city: string) => void
     else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count) {
       event.preventDefault();
       list.hidden = false;
-      input.ariaExpanded = 'true';
+      input.setAttribute('aria-expanded', 'true');
       mark((on + (event.key === 'ArrowDown' ? 1 : on < 0 ? 0 : -1) + count) % count);
     } else if (event.key === 'Enter') {
       // Enter takes the marked line. "indo" + Enter takes the first one, Indore.

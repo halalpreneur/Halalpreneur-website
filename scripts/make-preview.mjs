@@ -78,7 +78,7 @@ const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
 const result = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Halalpreneur preview</title>
-<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can say what you need and your city in one search bar, with spelling mistakes or in Hinglish, and see why each business is shown. You can open every business page, tap I support this, and switch between 0, 1, 5 and 11 businesses at the top, or see the kind message when the database is away. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. You can sort by highest rated, newest or lowest price, read ratings, tap order, tap Next day and rate the business with stars. You can tap what you are looking for, get a numbered member card in the size of an Instagram Story and save it. The Admin button opens the private admin page with a login, a list of new businesses, a checklist, and a data page with what people want. All businesses are made up and the forms only pretend to send.">
+<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can say what you need and your city in one search bar, with spelling mistakes or in Hinglish, and see why each business is shown. You can open every business page, tap I support this, and switch between 0, 1, 5 and 11 businesses at the top, or see the kind message when the database is away. Each business page shows what was checked and when, has an Order this button for every product, and photos that open big with swipe and zoom. You can fill the whole founder form with photos, see the page grow while you type, and see the notification email. You can sort by highest rated, newest or lowest price, read ratings, tap order, tap Next day and rate the business with stars. You can tap what you are looking for, get a numbered member card in the size of an Instagram Story and save it. The Admin button opens the private admin page with a login, a list of new businesses, a checklist, and a data page with what people want. All businesses are made up and the forms only pretend to send.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${[...fonts].join('\n')}</style><style id="page-css"></style>
 <style>#switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 16px;background:#4A0D1A;color:#FFF3DC;font:600 14px/1.3 Anek,sans-serif}
@@ -88,7 +88,7 @@ const result = `<!DOCTYPE html>
 #photo-big{width:min(900px,94vw)}#photo-big img{width:100%;border-radius:6px}</style></head>
 <body><div id="switch" role="group" aria-label="Only in this preview: how many businesses"><span>Businesses to show:</span>
 <button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><p id="say" role="status" hidden></p></div>
-<div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
+<div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p style="white-space:pre-line"></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
 <script type="application/json" id="data">${json({ sets, admin, styles, photos, contactsFile })}</script>
 <script>{
   const { sets, admin, styles, photos, contactsFile } = JSON.parse(document.getElementById('data').textContent);
@@ -248,7 +248,7 @@ const result = `<!DOCTYPE html>
       return void save(card.download, new Blob([Uint8Array.from(letters, (l) => l.charCodeAt(0))], { type: 'image/png' }));
     }
     const photo = event.target.closest('a[href^="data:image"]');
-    if (photo) { event.preventDefault(); box.firstElementChild.src = photo.href; return box.showModal(); }
+    if (photo && !event.defaultPrevented) { event.preventDefault(); box.firstElementChild.src = photo.href; return box.showModal(); }
     const link = event.target.closest('a[href^="/"]');
     if (link?.getAttribute('href') === '/admin/data/contacts.csv') { event.preventDefault(); return void save('halalpreneur-contacts.csv', '\\uFEFF' + contactsFile); }
     if (link?.hasAttribute('download')) { event.preventDefault(); scrollTo(0, 0); return say('Preview: on the real website this saves a CSV file on your phone.'); }

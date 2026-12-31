@@ -204,9 +204,26 @@ try {
   check('choose the main photo', JSON.parse(liveRow(newOne).photos)[0] === second);
   await openPart('Change photos');
   await page.locator('.photo-list button', { hasText: 'Delete' }).first().tap();
-  await page.waitForFunction(() => document.querySelectorAll('.shots li').length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('.shots li').length === 3); // the main photo, the logo and one product
   const gone = await fetch(`${site}/admin/photo/${second}-big`, { headers: { cookie } });
   check('delete a photo, also from the storage', JSON.parse(row(newOne).photos).length === 1 && gone.status === 404);
+
+  // MAS changed photos and answers, so the public box says less until he looks again
+  const boxOf = async () => (await (await fetch(`${site}/b/${liveRow(newOne).slug}`)).text()).split('id="checked"')[1].split('</section>')[0];
+  check('after a change the page says less in “Checked by Halalpreneur”', !JSON.parse(liveRow(newOne).ticked).includes('photos') && !(await boxOf()).includes('hotos'), liveRow(newOne).ticked);
+  check('and admin asks to check again', (await page.locator('.check-again .careful').textContent()).includes('You changed something'));
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/again.png`, fullPage: true });
+  sql("UPDATE live_businesses SET live_since = '2026-01-02', checked_on = '2026-01-02' WHERE slug = ?", liveRow(newOne).slug);
+  sql("UPDATE businesses SET live_since = '2026-01-02', checked_on = '2026-01-02' WHERE ref = ?", newOne);
+  for (const tick of await page.locator('.check-again [type=checkbox]').all()) await tick.check();
+  await page.tap('text=I checked it today');
+  check('check again: all points and today’s date, but not “new” again', (await says('Checked again')) && JSON.parse(liveRow(newOne).ticked).length === 6 && liveRow(newOne).checked_on > '2026-06' && liveRow(newOne).live_since === '2026-01-02' && (await boxOf()).includes('hotos'), liveRow(newOne));
+  const productPhoto = () => JSON.parse(liveRow(newOne).products)[0].photo;
+  check('the product has its photo', !!productPhoto());
+  await openPart('Change photos');
+  await page.locator('.photo-list button', { hasText: 'Delete' }).last().tap();
+  await page.waitForFunction(() => document.querySelectorAll('.shots li').length === 2);
+  check('delete the photo of a product', !productPhoto() && JSON.parse(liveRow(newOne).products).length === 2);
 
   await page.fill('#note', 'Call after Asr');
   await page.tap('text=Save note');

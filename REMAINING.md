@@ -12,6 +12,7 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **YouTube link** (must start with `https://`). Shows in the footer and on About
 - [ ] **Purevesting link**. Shows on About
 - [ ] **WhatsApp Channel link**. Shows in the footer and in the yellow part of Home
+- [ ] **Name to show.** Now the website says "MAS". Want your full name? Write it to me
 - [ ] **Contact email**. Shows on About, Privacy, Terms and Report. Now people can only reach you on Instagram. ⚠️ Everyone can see this email, so do not use your private one
 
 ## 👀 Please check or decide
@@ -29,7 +30,7 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **The 3 WhatsApp messages to founders** (live, needs a fix, sorry): open Admin in the preview and read them. Are these your words? They end with "May Allah put barakah in your work" when you say no. Tell me what to change
 - [ ] **The 6 points before Approve:** you must tick all 6. Is that good, or too strict?
 
-- [ ] **Look at "Messages" in Admin** in the preview: there you find reports and investor requests. You get no email for them, so open admin often. Do you want an email for these too? Tell me
+- [ ] **Look at "Messages" in Admin** in the preview: there you find reports and investor requests. You get an email at once for each one
 - [ ] **The words after an investor sends the request:** "I look at your LinkedIn page first, then I write to you by email." Is that right?
 - [ ] **"Feature it" in admin:** a featured business comes first in "Meet the people" and gets the big story on Home. Do you like it like this?
 
@@ -43,10 +44,15 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **"We look for a founder who makes it":** the box "Tell us what you need" promises this. Is that right for you?
 - [ ] **Founders who are listed already** have no search words. Add them in admin with "Edit answers", or ask the founder
 
-- [ ] **Check new ratings** (Admin → Ratings) every few days. They wait there until you tap "Show it", and you get no email. Do you want an email? Tell me
+- [ ] **Check new ratings** (Admin → Ratings) every few days. They wait there until you tap "Show it". The daily email reminds you
 - [ ] **The message with the rating link:** read it in Admin → a live business → "Rating link". Are these your words? It asks founders not to send it to family or friends
 - [ ] **Founders who are live already:** send each one the rating link once, with the green button in "Rating link"
 - [ ] **The question comes 12 hours after the order tap.** Good for food, maybe early for parcels ("Not now" asks again after 3 days). Want another time? Tell me
+- [ ] **The box "Checked by Halalpreneur":** open a business in the preview. It shows the 6 points from admin to everyone. Tick a point only when you really looked. In "No investment or fixed return offer" and "Nothing haram on the page", are these your words?
+- [ ] **When you change a price, link, number or photo in admin,** that point leaves the box. Open "Check it again", look, tick, and the date is new
+- [ ] **Founders who are listed already** have no product photos and no buying facts (delivery area, ready in, how to pay, returns). Ask them on WhatsApp, and add it in admin with "Edit" and "Change photos"
+- [ ] **The daily email comes at 9 in the morning** (India). Want another time? Tell me
+- [ ] **New lines in Terms ("What Checked by Halalpreneur means") and Privacy** (emails, city in the message): please read them once
 - [ ] **The new rules for ratings** in Terms and Privacy: please read them once
 
 ## 📸 Photos
@@ -69,6 +75,8 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 
 - [ ] Send the website link to yourself on WhatsApp and on Instagram. Do you see the picture and the name?
 - [ ] Try "Add to my phone" on Home, once on an iPhone and once on an Android phone. I could only test it on a computer
+- [ ] The setting `SITE_URL` must be there, or the daily email has no button to open admin
+- [ ] Send yourself one report from a business page. Does the email come? Next morning after 9: does the daily email come? Look in Spam too
 - [ ] Send one founder form yourself, approve it, and look at it. Then delete it
 - [ ] When you remove a business, WhatsApp can still show its old picture in old chats. We can't change that
 
@@ -78,4 +86,5 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 - [x] Admin page (step 4, by Claude)
 - [x] The website reads from the database, support, report and investor request work (step 5, by Claude)
 - [x] "What are you looking for?", the invite, the member card and the Data page (step 6, by Claude)
+- [x] The box "Checked by Halalpreneur", "Order this", product photos, big photos and the new emails (step 10, by Claude)
 - [x] Link previews, "Add to my phone", list of pages for Google, safety check and live build (step 7, by Claude)

@@ -4,7 +4,7 @@ import Admin from '../../../layouts/Admin.astro';
 import Choices from '../../../components/form/Choices.astro';
 import Question from '../../../components/form/Question.astro';
 import { categories } from '../../../data/categories';
-import { checkListing, isRef, linkKinds, maxProducts, orderWays, promises, revenues, sellsIn, stages, wishes } from '../../../data/listing';
+import { buyingFacts, checkListing, isRef, linkKinds, maxProducts, orderWays, promises, revenues, sellsIn, stages, wishes } from '../../../data/listing';
 import { asForm, readBusiness, saveAnswers } from '../../../server/businesses';
 import { goTo, isMas, keepPrivate, plain, stopStrangers } from '../../../server/login';
 
@@ -31,7 +31,7 @@ if (Astro.request.method === 'POST') {
   const checked = checkListing({ ...v, ...Object.fromEntries(promises.map((_, i) => [`promise${i + 1}`, 'yes'])) });
   errors = checked.errors;
   if (!Object.keys(errors).length) {
-    await saveAnswers(b, checked.listing);
+    await saveAnswers(b, checked.listing, checked.slots);
     return goTo(`/admin/${ref}?done=saved`);
   }
   Astro.response.status = 400;
@@ -45,7 +45,7 @@ const wrong = Object.keys(errors).length;
 <Admin title={`Edit ${b.name} | Admin`} mas>
   <a class="back" href={`/admin/${ref}`}>Back without saving</a>
   <h1>Edit {b.name}</h1>
-  {b.status === 'approved' && <p class="lead">This business is live. When you save, the public page changes too.</p>}
+  {b.status === 'approved' && <p class="lead">This business is live. When you save, the public page changes too. If you change a price, a link or the order number, please check it again after.</p>}
   {wrong > 0 && <p class="done bad" role="alert">Not saved yet. {wrong === 1 ? 'One answer needs' : `${wrong} answers need`} a change. Look for the red text.</p>}
 
   <form method="post" action={`/admin/${ref}/edit`} class="edit" novalidate>
@@ -71,6 +71,7 @@ const wrong = Object.keys(errors).length;
       {Array.from({ length: maxProducts }, (_, i) => i + 1).map((n) => (
         <fieldset class:list={['q product', errors[`product${n}`] && 'wrong']}>
           <legend>Product {n}</legend>
+          {b.products[n - 1]?.photo && <p class="hint">It has a photo. If this place gets another product, change the photo too.</p>}
           <div class="product-row">
             <label>Name<input type="text" name={`product${n}`} value={v[`product${n}`]} /></label>
             <label>Price<input type="text" name={`price${n}`} value={v[`price${n}`]} /></label>
@@ -81,7 +82,8 @@ const wrong = Object.keys(errors).length;
       <Question name="searchWords" title="Which words do customers use to find this?" hint="With a comma between them. Hinglish and other names help the search. Everyone may see them." rows={3} {...q('searchWords')} />
       <Choices name="orderBy" title="People order by" options={orderWays.map((value) => ({ value, text: orderNames[value] }))} chosen={[v.orderBy]} error={errors.orderBy} />
       <Question name="orderTo" title="Public order number or link" must autocapitalize="none" {...q('orderTo')} />
-      <Question name="howToOrder" title="How to order" rows={3} {...q('howToOrder')} />
+      {buyingFacts.map((f) => <Question name={f.key} title={f.title} hint={f.example} {...q(f.key)} />)}
+      <Question name="howToOrder" title="Good to know" rows={3} {...q('howToOrder')} />
       <Question name="offer" title="Offer" {...q('offer')} />
     </div></section>
 

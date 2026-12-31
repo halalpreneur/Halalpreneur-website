@@ -2,7 +2,7 @@
 // Only for testing ( /test/email ): shows how the email to MAS looks.
 // On the live website this page does not exist.
 import Layout from '../../layouts/Layout.astro';
-import { newListingEmail } from '../../data/email';
+import { dailyEmail, introEmail, newListingEmail, reportEmail } from '../../data/email';
 import '../../styles/pages.css';
 import '../../styles/form.css';
 
@@ -10,12 +10,20 @@ export const getStaticPaths = () => (__TEST__ ? [{ params: { page: 'email' } }] 
 
 const example = { ref: 'HP-7K3F2M', name: 'Crumbs by Sana', category: 'Food and drinks', city: 'Hyderabad' };
 const email = newListingEmail(example, 'https://example.com');
+const others = [
+  { when: 'At once, when somebody reports a page', email: reportEmail(example, 'https://example.com') },
+  { when: 'At once, when an investor asks for an introduction', email: introEmail({ business: example.name, category: '' }, 'https://example.com') },
+  { when: 'Once a day at 9 in the morning, and only when something waits', email: dailyEmail([
+    { one: 'new business', many: 'new businesses', count: 1, days: 2 },
+    { one: 'new rating', many: 'new ratings', count: 4, days: 1 },
+  ], 'https://example.com')! },
+];
 ---
 
 <Layout title="The email to MAS | Halalpreneur" description="Only for testing." hideFromGoogle>
   <section class="wrap page">
-    <h1>The email you get</h1>
-    <p class="lead intro">MAS, this is a test page. When a founder sends the form, this email comes to you. Fill the form first, and you see it with your own answers.</p>
+    <h1>The emails you get</h1>
+    <p class="lead intro">MAS, this is a test page. When a founder sends the form, the first email comes to you. Fill the form first, and you see it with your own answers.</p>
     <div class="email">
       <dl class="facts">
         <dt>From</dt><dd>Halalpreneur (onboarding@resend.dev)</dd>
@@ -24,6 +32,13 @@ const email = newListingEmail(example, 'https://example.com');
       </dl>
       <div id="email" set:html={email.html} />
     </div>
+    {others.map((o) => (
+      <div class="email" data-example>
+        <h2 class="small-title">{o.when}</h2>
+        <dl class="facts"><dt>Subject</dt><dd>{o.email.subject}</dd></dl>
+        <div set:html={o.email.html} />
+      </div>
+    ))}
     <p class="note">The real button opens this business in your admin page. <a href="/admin">See admin</a></p>
   </section>
 </Layout>
@@ -40,6 +55,6 @@ const email = newListingEmail(example, 'https://example.com');
   } catch {
     // No memory in this browser: the example stays.
   }
-  // The button in this example has a made-up address, so it does nothing here.
-  document.getElementById('email')!.addEventListener('click', (event) => event.preventDefault());
+  // The buttons in these examples have a made-up address, so they do nothing here.
+  for (const box of document.querySelectorAll('.email')) box.addEventListener('click', (event) => event.preventDefault());
 </script>

@@ -1,6 +1,7 @@
 // The download with all businesses ( /admin/businesses.csv ). It holds private answers, so only MAS gets it.
 import type { APIRoute } from 'astro';
 import { csv } from '../../data/csv';
+import { buyingFacts } from '../../data/listing';
 import { statusNames } from '../../data/review';
 import { readAll, type Row } from '../../server/businesses';
 import { keepPrivate, stopStrangers } from '../../server/login';
@@ -31,6 +32,7 @@ const columns: [string, (b: Row & { notes: string[] }) => unknown][] = [
   ['Order by', (b) => b.order_by],
   ['Order number or link', (b) => b.order_to],
   ['How to order', (b) => b.how_to_order],
+  ...buyingFacts.map((f): [string, (b: Row) => unknown] => [f.title, (b) => b[f.column]]),
   ['Links', (b) => b.links.map((l) => `${l.name}: ${l.url}`).join('\n')],
   ['Looking for', (b) => b.looking_for.join(', ')],
   ['Proud of', (b) => b.proof],
@@ -39,7 +41,9 @@ const columns: [string, (b: Row & { notes: string[] }) => unknown][] = [
   ['Page', (b) => b.slug && `/b/${b.slug}`],
   ['Featured', (b) => (b.featured ? 'yes' : 'no')],
   ['Sent on (UTC)', (b) => b.created_at],
+  ['On the website since', (b) => b.live_since],
   ['Checked on', (b) => b.checked_on],
+  ['Ticked', (b) => b.ticked.join(', ')],
   ['Ticked the 4 boxes on (UTC)', (b) => b.agreed_at],
   ['PRIVATE message to founder', (b) => b.to_founder],
   ['PRIVATE notes', (b) => b.notes.join('\n')],

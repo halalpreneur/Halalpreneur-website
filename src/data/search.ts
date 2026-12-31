@@ -19,7 +19,7 @@ export interface Found { item: Findable; group: Group; why: string }
 export const asFindable = (b: Business): Findable => ({
   slug: b.slug, city: b.city, sellsIn: b.sellsIn, category: b.category, stage: b.stage,
   text: [b.name, b.founder, b.line, ...b.products.map((p) => p.name), b.searchWords].join(' | '),
-  day: b.checkedOn, price: sortPrice(b), score: Math.round(score(b.rated) * 1000) / 1000,
+  day: b.liveSince, price: sortPrice(b), score: Math.round(score(b.rated) * 1000) / 1000,
 });
 
 /** "Sort by". Best match has no line here: it is the order that the search makes. */

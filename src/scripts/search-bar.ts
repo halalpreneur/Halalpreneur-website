@@ -1,16 +1,8 @@
 // Makes the search bar work, on Home and on Explore. The thinking is in src/data/search.ts
 import { makeSearch, type Findable, type Found, type Link } from '../data/search';
-import { cityBox } from './city-box';
+import { cityBox, saveCity, savedCity } from './city-box';
 
 export type Result = ReturnType<ReturnType<typeof makeSearch>>;
-
-/** The city stays on this phone, so nobody has to choose it twice. We never get it from here. */
-function savedCity(): string {
-  try { return localStorage.getItem('city') ?? ''; } catch { return ''; }
-}
-function saveCity(city: string) {
-  try { localStorage.setItem('city', city); } catch {}
-}
 
 /** "labels" = all business labels of this page. "changed" runs after every letter, and when a city is chosen. */
 export function searchBar(labels: HTMLElement[], changed: (result: Result) => void) {

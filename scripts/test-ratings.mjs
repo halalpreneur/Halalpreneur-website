@@ -89,7 +89,7 @@ const was = live('crumbs-by-sana');
 await send(site, '/admin/do', { ref: crumbs, action: 'remove' }, cookie);
 await send(site, '/admin/do', { ref: crumbs, action: 'approve', ...Object.fromEntries(['photos', 'links', 'prices', 'number', 'halal', 'money'].map((k) => [`ok-${k}`, 'yes'])) }, cookie);
 check('a founder who leaves and comes back keeps every rating, also the bad ones', JSON.stringify(live('crumbs-by-sana')) === JSON.stringify(was) && was.count === 41, [was, live('crumbs-by-sana')]);
-sql("UPDATE live_businesses SET checked_on = '2026-12-15' WHERE slug = 'crumbs-by-sana'");
+sql("UPDATE live_businesses SET checked_on = '2026-12-15', live_since = '2026-12-15' WHERE slug = 'crumbs-by-sana'");
 const oldCode = code('glow-ritual');
 check('the message to the founder has the rating link', decodeURIComponent(await (await fetch(`${site}/admin/${refOf('glow-ritual')}`, { headers: { cookie } })).text()).split(`/rate/${oldCode}`).length >= 4);
 await send(site, '/admin/do', { ref: refOf('glow-ritual'), action: 'rate-link' }, cookie);

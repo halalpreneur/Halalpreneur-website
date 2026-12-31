@@ -2,6 +2,7 @@
 // Terms ( /terms ): the rules of the website.
 import Layout from '../layouts/Layout.astro';
 import Contact from '../components/Contact.astro';
+import { checks, notChecked } from '../data/checks';
 import '../styles/pages.css';
 
 export const prerender = false; // the link preview needs our full address, and only the server knows it
@@ -15,9 +16,14 @@ export const prerender = false; // the link preview needs our full address, and 
       <h2 class="small-title">When you buy</h2>
       <ul class="rules">
         <li><b>You deal with the business</b><span>You order from the founder and pay the founder. Prices, delivery, quality and refunds are between you and them.</span></li>
-        <li><b>What our check means</b><span>We look at photos, links and the order number by hand before a page goes live. We do not verify every claim.</span></li>
-        <li><b>Halal status</b><span>We do not certify that a product is halal. Ask the founder if you are not sure.</span></li>
         <li><b>If something is wrong</b><span>Talk to the business first. Then use “Report this page”, so we can look at it.</span></li>
+      </ul>
+      <h2 class="small-title" id="check">What “Checked by Halalpreneur” means</h2>
+      <ul class="rules">
+        <li><b>What I check</b><span>I look at the page by hand on the day that stands there. A point shows only when I ticked it: {checks.map((c) => c.text.replace(/^[TN]/, (first) => first.toLowerCase())).join('; ')}.</span></li>
+        <li><b>{notChecked}</b><span>Please ask the founder about these before you buy. We are not part of the order or the payment.</span></li>
+        <li><b>Muslim-owned</b><span>The founder tells us this and ticks it. We do not ask for proof.</span></li>
+        <li><b>After that day</b><span>Things can change. If something is not right any more, use “Report this page”, and I check it again.</span></li>
       </ul>
       <h2 class="small-title">When you rate</h2>
       <ul class="rules">
@@ -43,7 +49,7 @@ export const prerender = false; // the link preview needs our full address, and 
       <ul class="rules">
         <li><b>Talk to me</b><span>Please <Contact />.</span></li>
       </ul>
-      <p class="note">Last changed on 29 December 2026.</p>
+      <p class="note">Last changed on 31 December 2026.</p>
     </div>
   </section>
 </Layout>

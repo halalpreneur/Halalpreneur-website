@@ -1,0 +1,23 @@
+---
+// Shows the photos of a page big: swipe to the next one, zoom with two fingers or two taps.
+// It takes every link with data-big="words under the photo". Without JavaScript the link opens the photo itself.
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<dialog class="viewer" id="viewer" aria-label={title}>
+  <div class="stage"><div class="track"></div></div>
+  <div class="viewer-bar">
+    <p aria-live="polite"></p>
+    <button class="btn line" data-go="-1" aria-label="Photo before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3l-9 9 9 9" fill="none" stroke="currentColor" stroke-width="3"></path></svg></button>
+    <button class="btn line" data-go="1" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l9 9-9 9" fill="none" stroke="currentColor" stroke-width="3"></path></svg></button>
+    <button class="btn line" data-zoom aria-pressed="false">Zoom</button>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </div>
+</dialog>
+
+<script>
+  import '../scripts/photo-viewer';
+</script>

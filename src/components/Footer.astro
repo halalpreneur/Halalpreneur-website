@@ -1,5 +1,6 @@
 ---
 // The dark green part at the bottom of every page.
+import { notChecked } from '../data/checks';
 import Logo from './Logo.astro';
 import { myLinks } from '../data/my-links';
 
@@ -33,8 +34,8 @@ const mine = [
       </div>
     </div>
     <p class="small">
-      Founders describe their own businesses. Halalpreneur checks each listing by hand, but does not verify claims,
-      certify halal status, handle payments or give investment advice.
+      Founders write their own pages, and Halalpreneur checks each one by hand. {notChecked}{' '}
+      <a href="/terms#check">What this means</a>
     </p>
   </div>
 </footer>

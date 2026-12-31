@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 12, 29 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 13, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -82,7 +82,7 @@ These give the meaning in simple words. Show the reference with each one.
 | --- | --- | --- |
 | Home | / | The search bar first ("What do you need?" and "City"), newest businesses, categories, "What are you looking for?", Ummah in numbers, a reminder, founder story, how we check, list your business, About me. Must look good and honest with 0, 1 or 5 businesses |
 | Explore | /explore | The same search bar, and categories. Results in this order: in their city, delivers there or works online, close matches. Each label says why it is shown. Never a dead end. The address keeps the search, like `/explore?q=cake&city=Hyderabad` |
-| Business page | /b/[slug] | Photos, name, founder, order button, products with prices, how ordering works, story, links, support button, share, report, similar businesses |
+| Business page | /b/[slug] | Photos (open big, with swipe and zoom), name, founder, order button, the box "Checked by Halalpreneur", products with photo, price and "Order this", the buying facts as short points, story, links, support button, share, report, similar businesses |
 | For founders | /list | What you get, what to keep ready, how it works, questions, rules, "Start your listing" |
 | Founder form | /list/form | The form below |
 | For investors | /investors | What you can see, open founders with the filters stage and category, how an introduction works, what we never do, a short request form |
@@ -95,7 +95,7 @@ Many founders are beginners filling this on a phone. Use short steps, easy words
 
 - **You:** founder name*, WhatsApp number to reach you* (private), email (private), founder photo
 - **Business:** name*, one line* (90 letters), category*, city*, state or country*, where you sell* (my city, across India, online, outside India), stage* (idea, building, launched), year started, about* (600 letters), why I started (400 letters)
-- **Selling:** up to 4 products with prices, how customers order* (WhatsApp, website, app, Instagram, phone call), public order number or link*, how ordering works (200 letters), the words customers use to find them (200 letters, public), an offer for our visitors
+- **Selling:** up to 4 products with prices and a photo each, how customers order* (WhatsApp, website, app, Instagram, phone call), public order number or link*, the buying facts (delivery area, ready in, how to pay, returns; all can stay empty, no UPI ID), anything else people should know (200 letters), the words customers use to find them (200 letters, public), an offer for our visitors
 - **Photos:** logo, up to 5 photos
 - **Links:** Instagram, YouTube, website, LinkedIn, Facebook, app, marketplace, Google Maps, one other link
 - **Growth:** what I am looking for, one thing I am proud of, open to investor introductions* (yes or no), monthly revenue range (private)
@@ -110,6 +110,9 @@ Many founders are beginners filling this on a phone. Use short steps, easy words
 ## 🔔 Notification to me
 
 - When a founder sends the form, I get **one email**: business name, category, city, and a button to open it in admin. Do not put private numbers or answers in the email.
+- **At once** I also get an email for a **report** and for an **investor request**.
+- **Once a day** (9 in the morning, India) I get one short email with everything that waits: new businesses, ratings, reports, investor requests. Nothing waits = no email.
+- None of these emails holds private answers, names of visitors or their words. After 20 reports or investor requests in one day the daily email tells the rest, so a robot can't use up the free emails.
 - Send it with **Resend**, free plan, from `onboarding@resend.dev` to my own email. Without my own domain it can send only to me, and that is enough.
 - Save the form first, then send the email. If the email fails, the form must still be safe and marked "new" in admin.
 
@@ -164,6 +167,7 @@ To count people, use a random visit number in the browser. Never connect it to a
 ## 🛒 Order button
 
 - WhatsApp: `https://wa.me/<digits with country code>?text=` + "Assalamu alaikum, I found [business] on Halalpreneur. I would like to order…". Label "Order on WhatsApp", colour `#0B6B3A`, white text.
+- **"Order this"** at every product. The message already says the product, the price and the city of the customer. The city stays on their phone, we do not get it. For Instagram the message is copied, for a phone call the page says to tell the product.
 - Phone: `tel:` link, "Call to order". Others open the founder's link: "Order on their website", "Get the app", "Message on Instagram".
 - Under it: "You pay the business directly."
 - Show only links that start with `https://`. Open them in a new tab with `rel="noopener noreferrer"`.
@@ -188,7 +192,8 @@ The fonts are in `design/fonts/` and the photos in `design/photos/`, already tak
 - `.dev.vars` and the local database stay out of git.
 - No payments, no investment offers and no amounts to raise on the site.
 - Never ask a visitor or customer for their religion. Anyone may browse, buy and support.
-- Every business page says: "This page is written by the founder. Halalpreneur checked it on [date], but does not verify claims, certify halal status, handle payments or give investment advice."
+- Every business page has the box **"Checked by Halalpreneur"** with the date and only the points I really ticked in admin. Under it: "Not checked: halal certificate, quality and payments." Use these same words everywhere (they live in `src/data/checks.ts`). Never say "verified" or "certified".
+- When a price, link, order number or photo changes, that point leaves the box until I check it again in admin.
 
 ## ✍️ My words (in `my-content/my-details.txt`)
 

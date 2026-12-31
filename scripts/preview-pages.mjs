@@ -31,16 +31,17 @@ export async function readPages(finished) {
 async function readPublicPages(site, cookie, finished) {
   const refs = await sendLiveOnes(site);
   const read = async () => {
-    const live = sql('SELECT slug, name, photos, founder_photo FROM live_businesses');
+    const live = sql('SELECT slug, name, photos, founder_photo, products FROM live_businesses');
     const pages = {};
     for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/about', '/privacy', '/terms', ...finished, ...live.map((b) => `/b/${b.slug}`)]) {
       let html = await fetch(site + address).then((r) => r.text());
       // Back to the names of the photo files, because the preview has those
       for (const row of live) {
-        const { photos, face } = liveBusinesses.find((b) => b.name === row.name);
+        const { photos, face, productPhotos = {} } = liveBusinesses.find((b) => b.name === row.name);
         const put = (saved, file) => (html = html.replaceAll(new RegExp(`/photo/${row.slug}/${saved.split('/')[1]}-(big|small)`, 'g'), `/photos/${file}`));
         JSON.parse(row.photos).forEach((saved, i) => put(saved, photos[i]));
         if (face) put(row.founder_photo, face);
+        JSON.parse(row.products).forEach((p, i) => p.photo && put(p.photo, productPhotos[i + 1]));
       }
       pages[address] = html;
     }
@@ -80,13 +81,17 @@ async function readDataPages(site, cookie) {
 async function readAdminPages(site, cookie) {
   const refs = await loadWaitingOnes(site, cookie);
   await loadMessages(site);
-  const rows = sql(`SELECT ref, status, photos FROM businesses WHERE ${isMadeUp}`);
+  const rows = sql(`SELECT ref, status, photos, products FROM businesses WHERE ${isMadeUp}`);
   const pages = {};
   const keep = async (address, path, login = cookie) => {
     let html = await fetch(site + path, { headers: { cookie: login } }).then((r) => r.text());
     // The photos came from public/photos, and the preview has those already
-    for (const row of rows)
-      JSON.parse(row.photos).forEach((name, i) => (html = html.replaceAll(new RegExp(`/admin/photo/${name}-(big|small)`, 'g'), `/photos/${waitingFounders[refs.indexOf(row.ref)].photos[i]}`)));
+    for (const row of rows) {
+      const { photos, productPhotos = {} } = waitingFounders[refs.indexOf(row.ref)];
+      const put = (name, file) => (html = html.replaceAll(new RegExp(`/admin/photo/${name}-(big|small)`, 'g'), `/photos/${file}`));
+      JSON.parse(row.photos).forEach((name, i) => put(name, photos[i]));
+      JSON.parse(row.products).forEach((p, i) => p.photo && put(p.photo, productPhotos[i + 1]));
+    }
     html = html.replaceAll(site, 'https://example.com').replaceAll(encodeURIComponent(site), encodeURIComponent('https://example.com'));
     html = html.replaceAll(/(\/|%2F)rate(\/|%2F)[\da-f]{12}/g, '$1rate$2example'); // one rating page is enough for the preview
     if (html.includes(adminKey())) throw new Error('The admin key is in a page!');
@@ -101,11 +106,11 @@ async function readAdminPages(site, cookie) {
     await keep(`/admin/${ref}`, `/admin/${ref}`);
     await keep(`/admin/${ref}/edit`, `/admin/${ref}/edit`);
     await keep(`/admin/${ref}/saved`, `/admin/${ref}?done=saved`);
-    const old = sql('SELECT status, slug, checked_on, to_founder FROM businesses WHERE ref = ?', ref)[0];
-    for (const action of status === 'approved' ? ['fix', 'remove', 'feature'] : ['approve', 'fix', 'reject', 'remove']) {
+    const old = sql('SELECT status, slug, checked_on, live_since, ticked, to_founder FROM businesses WHERE ref = ?', ref)[0];
+    for (const action of status === 'approved' ? ['approve', 'fix', 'remove', 'feature'] : ['approve', 'fix', 'reject', 'remove']) {
       const answer = await send(site, '/admin/do', { ref, action, words, ...allTicks }, cookie);
       await keep(`/admin/${ref}/${action}`, answer.headers.get('location'));
-      sql('UPDATE businesses SET status = ?, slug = ?, checked_on = ?, to_founder = ?, featured = 0 WHERE ref = ?', ...Object.values(old), ref);
+      sql('UPDATE businesses SET status = ?, slug = ?, checked_on = ?, live_since = ?, ticked = ?, to_founder = ?, featured = 0 WHERE ref = ?', ...Object.values(old), ref);
     }
   }
   return pages;

@@ -57,7 +57,7 @@ export async function load(path) {
   const pretend = {
     name: 'pretend-cloudflare',
     resolveId: (id) => (id === 'cloudflare:workers' ? id : null),
-    load: (id) => (id === 'cloudflare:workers' ? 'export const env = globalThis.testSettings;' : null),
+    load: (id) => (id === 'cloudflare:workers' ? 'export const env = globalThis.testSettings; export const waitUntil = (work) => work;' : null),
   };
   const bundle = await rolldown({ input: path, plugins: [pretend] });
   const { output } = await bundle.generate({ format: 'esm' });
@@ -86,7 +86,7 @@ export function removeMadeUp() {
 }
 
 /** Sends one made-up business through the real founder form, with its photos. Gives back its number. */
-async function sendOne(site, { photos, face, day, supports, featured, days, then, ...answers }, i) {
+async function sendOne(site, { photos, face, productPhotos = {}, day, supports, featured, days, then, ...answers }, i) {
   const form = new FormData();
   form.set('answers', JSON.stringify({ ...answers, sendId: mark + String(i).padStart(12, '0') }));
   const add = (field, name) => {
@@ -94,6 +94,7 @@ async function sendOne(site, { photos, face, day, supports, featured, days, then
   };
   photos.forEach((name, n) => add(`photo${n + 1}`, name));
   if (face) add('founderPhoto', face);
+  for (const [n, name] of Object.entries(productPhotos)) add(`productPhoto${n}`, name);
   const answer = await fetch(site + '/api/list', { method: 'POST', body: form, headers: { origin: site, 'cf-connecting-ip': `made-up-${Math.random()}` } }).then((r) => r.json());
   if (!answer.ref) throw new Error(`${answers.name}: ${JSON.stringify(answer)}`);
   return answer.ref;
@@ -126,8 +127,8 @@ export async function approveLiveOne(site, cookie, ref, i) {
   const { day, featured } = liveBusinesses[i];
   await approve(site, cookie, ref);
   if (featured) await send(site, '/admin/do', { ref, action: 'feature' }, cookie);
-  sql('UPDATE businesses SET checked_on = ? WHERE ref = ?', day, ref);
-  sql('UPDATE live_businesses SET checked_on = ? WHERE business_id = (SELECT id FROM businesses WHERE ref = ?)', day, ref);
+  sql('UPDATE businesses SET checked_on = ?, live_since = ? WHERE ref = ?', day, day, ref);
+  sql('UPDATE live_businesses SET checked_on = ?, live_since = ? WHERE business_id = (SELECT id FROM businesses WHERE ref = ?)', day, day, ref);
 }
 export async function loadLiveOnes(site, cookie) {
   const refs = await sendLiveOnes(site);

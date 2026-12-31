@@ -1,9 +1,10 @@
-// The request form for investors sends here ( /api/intro ). MAS reads it in admin, under Messages.
+// The request form for investors sends here ( /api/intro ). MAS gets an email at once, and reads it in admin, under Messages.
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { categories } from '../../data/categories';
 import { clean, isEmail, linkKinds, readLink } from '../../data/listing';
 import { answer, readSent, sorry } from '../../server/answer';
+import { tellAboutIntro } from '../../server/notify';
 import { inTime } from '../../server/live';
 import { robotCheck } from '../../server/spam';
 
@@ -11,7 +12,7 @@ export const prerender = false;
 
 const linkedinRule = linkKinds.find((kind) => kind.key === 'linkedin');
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   try {
     const sent = await readSent(request, env.FORM_LIMIT);
     if (sent instanceof Response) return sent;
@@ -35,10 +36,11 @@ export const POST: APIRoute = async ({ request }) => {
       : null;
     if (slug && !business) return wrong('business', 'This founder is not open to introductions any more. Please choose another one.');
 
-    await inTime(
-      env.DB.prepare('INSERT INTO intro_requests (name, email, linkedin, business_id, category, note) VALUES (?, ?, ?, ?, ?, ?)')
-        .bind(name, email, linkedin, business, category, note).run(),
+    const id = await inTime(
+      env.DB.prepare('INSERT INTO intro_requests (name, email, linkedin, business_id, category, note) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
+        .bind(name, email, linkedin, business, category, note).first<number>('id'),
     );
+    tellAboutIntro(id!, business, category, env.SITE_URL || url.origin);
     return answer(200, { ok: true });
   } catch (error) {
     console.error('An investor request could not be saved.', error);
