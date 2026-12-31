@@ -1,8 +1,7 @@
 // Log in and log out ( /admin/login ).
 import type { APIRoute } from 'astro';
-import { adminIsOn, fromHere, goTo, loginCookie, logoutCookie, notTooManyTries, plain, rightKey } from '../../server/login';
+import { adminIsOn, fromHere, goTo, loginCookie, logoutCookie, notTooManyTries, placeInAdmin, plain, rightKey } from '../../server/login';
 import { atMost } from '../../server/answer';
-import { isRef } from '../../data/listing';
 
 export const prerender = false;
 
@@ -14,8 +13,8 @@ export const POST: APIRoute = async ({ request }) => {
   if (!form) return plain(413, 'This is too long.');
   if (form.get('out')) return goTo('/admin', logoutCookie);
 
-  const open = String(form.get('open') ?? '');
-  const back = isRef(open) ? `&open=${open}` : '';
+  const open = placeInAdmin(String(form.get('open') ?? ''));
+  const back = open ? `&open=${open}` : '';
   if (!(await notTooManyTries(request))) return goTo(`/admin?no=wait${back}`);
   if (!adminIsOn()) return goTo(`/admin?no=off${back}`);
   if (!(await rightKey(String(form.get('key') ?? '')))) return goTo(`/admin?no=wrong${back}`);

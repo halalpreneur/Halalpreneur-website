@@ -1,5 +1,6 @@
 // The login of the admin page. There is only one person: MAS, with one long secret key (ADMIN_KEY).
 import { env } from 'cloudflare:workers';
+import { isRef } from '../data/listing';
 
 const cookie = '__Host-hp-admin'; // "__Host-" = the browser keeps it only for this website, only over https
 const days = 7;
@@ -39,6 +40,8 @@ export async function stopStrangers(request: Request): Promise<Response | null> 
   if (request.method !== 'GET' && !fromHere(request)) return plain(403, 'This did not come from the admin page.');
   return null;
 }
+/** Where an email button may lead: one business, or one of these pages. Everything else gives nothing. */
+export const placeInAdmin = (open: string | null) => (open && (isRef(open) || ['messages', 'ratings'].includes(open)) ? open : '');
 export const fromHere = (request: Request) => request.headers.get('origin') === new URL(request.url).origin;
 
 export const rightKey = (typed: string) => same(typed.trim(), env.ADMIN_KEY!);

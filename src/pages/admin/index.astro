@@ -1,10 +1,9 @@
 ---
 // Admin ( /admin ). MAS sees his list. Everyone else sees only a login box.
 import Admin from '../../layouts/Admin.astro';
-import { isRef } from '../../data/listing';
 import { statusNames } from '../../data/review';
 import { countByStatus, listBusinesses } from '../../server/businesses';
-import { isMas, keepPrivate } from '../../server/login';
+import { isMas, keepPrivate, placeInAdmin } from '../../server/login';
 import { countNewMessages } from '../../server/messages';
 import { countWaitingRatings } from '../../server/ratings-admin';
 import { daysAgo } from '../../data/days';
@@ -13,7 +12,7 @@ export const prerender = false;
 
 keepPrivate(Astro.response.headers);
 const asked = Astro.url.searchParams;
-const open = isRef(asked.get('open') ?? '') ? asked.get('open')! : '';
+const open = placeInAdmin(asked.get('open'));
 const mas = await isMas(Astro.request);
 if (!mas) Astro.response.status = 401; // 401 = "I do not know you"
 else if (open) return Astro.redirect(`/admin/${open}`); // the button in the email

@@ -1,0 +1,28 @@
+---
+// The box "Checked by Halalpreneur" on every business page. It says only what MAS really ticked in admin.
+import { notChecked, passed } from '../data/checks';
+import { dayText } from '../data/days';
+import type { FullBusiness } from '../data/businesses';
+
+interface Props {
+  business: FullBusiness;
+}
+const { business: b } = Astro.props;
+---
+
+<section class="wrap" id="checked" aria-labelledby="checked-title">
+  <div class="lab mus seal">
+    <div class="in">
+      <div>
+        <h2 id="checked-title">Checked by Halalpreneur</h2>
+        <p>By hand, on <time datetime={b.checkedOn}>{dayText(b.checkedOn)}</time></p>
+      </div>
+      <ul>
+        {passed(b).map((c) => (
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l6 7L21 4" fill="none" stroke="currentColor" stroke-width="4"></path></svg>{c.text}</li>
+        ))}
+      </ul>
+      <p class="not"><b>{notChecked}</b> <a href="/terms#check">What this means</a></p>
+    </div>
+  </div>
+</section>

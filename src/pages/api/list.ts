@@ -43,8 +43,8 @@ export const POST: APIRoute = async ({ request, url }) => {
     const robot = await robotCheck(raw, String(form.get('human') ?? ''));
     if (robot) return answer(400, { message: robot, again: true });
 
-    const { errors, listing } = checkListing(raw);
-    const fields = ['founderPhoto', 'logo', ...Array.from({ length: maxPhotos }, (_, i) => `photo${i + 1}`)];
+    const { errors, listing, slots } = checkListing(raw);
+    const fields = ['founderPhoto', 'logo', ...Array.from({ length: maxPhotos }, (_, i) => `photo${i + 1}`), ...slots.map((n) => `productPhoto${n}`)];
     const photos = new Map<string, Photo>();
     for (const field of fields) {
       const photo = await readPhoto(form, field);
@@ -53,7 +53,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     }
     if (Object.keys(errors).length) return answer(400, { errors });
 
-    const saved = await save(sendId, listing, photos);
+    const saved = await save(sendId, listing, slots, photos);
 
     // The form is safe now. The email goes out after the founder has the answer.
     waitUntil(
@@ -76,20 +76,22 @@ function newRef(): string {
   return 'HP-' + Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => letters[n % letters.length]).join('');
 }
 
-async function save(sendId: string, b: Listing, photos: Map<string, Photo>) {
+async function save(sendId: string, b: Listing, slots: number[], photos: Map<string, Photo>) {
   const ref = newRef();
   const names = new Map<string, string>();
   await Promise.all([...photos].map(async ([field, photo]) => names.set(field, await savePhoto(ref, photo))));
   const saved = [...names.values()].filter(Boolean);
   const photosMissing = photos.size - saved.length;
   const shop = Array.from({ length: maxPhotos }, (_, i) => names.get(`photo${i + 1}`)).filter(Boolean);
+  const products = b.products.map((p, i) => ({ ...p, photo: names.get(`productPhoto${slots[i]}`) || undefined })); // JSON leaves "undefined" out
 
   const row: Record<string, string | number | null> = {
     ref, send_id: sendId,
     private_whatsapp: b.whatsapp, private_email: b.email, private_revenue: b.revenue,
     founder: b.founder, name: b.name, line: b.line, category: b.category, city: b.city, region: b.region,
     sells_in: b.sellsIn, stage: b.stage, since: b.since, about: b.about, why: b.why,
-    products: JSON.stringify(b.products), search_words: b.searchWords, order_by: b.orderBy, order_to: b.orderTo, how_to_order: b.howToOrder,
+    products: JSON.stringify(products), search_words: b.searchWords, order_by: b.orderBy, order_to: b.orderTo, how_to_order: b.howToOrder,
+    delivers_to: b.deliversTo, ready_in: b.readyIn, pay_by: b.payBy, returns: b.returns,
     offer: b.offer, links: JSON.stringify(b.links), looking_for: JSON.stringify(b.lookingFor),
     proof: b.proof, open_to_investors: b.openToInvestors ? 1 : 0,
     founder_photo: names.get('founderPhoto') ?? '', logo: names.get('logo') ?? '', photos: JSON.stringify(shop),

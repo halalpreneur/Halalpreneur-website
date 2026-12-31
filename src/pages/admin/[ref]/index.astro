@@ -3,10 +3,11 @@
 import Admin from '../../../layouts/Admin.astro';
 import Do from '../../../components/admin/Do.astro';
 import { env } from 'cloudflare:workers';
-import { daysAgo } from '../../../data/days';
-import { isRef, maxPhotos } from '../../../data/listing';
+import { dayText, daysAgo } from '../../../data/days';
+import { checks } from '../../../data/checks';
+import { buyingFacts, isRef, maxPhotos } from '../../../data/listing';
 import { orderButton, safeLink } from '../../../data/order';
-import { checks, founderMessage, rateMessage, statusNames, whatsapp, type MessageKind } from '../../../data/review';
+import { founderMessage, rateMessage, statusNames, whatsapp, type MessageKind } from '../../../data/review';
 import { nextNew, readBusiness, readNotes } from '../../../server/businesses';
 import { rateCode } from '../../../server/ratings-admin';
 import { goTo, isMas, keepPrivate } from '../../../server/login';
@@ -40,7 +41,7 @@ const message = fits ? founderMessage(fits.kind, b, page, rateLink) : '';
 
 const asked = Astro.url.searchParams.get('done') ?? '';
 const good: Record<string, string> = {
-  approved: 'Approved.', fix: 'Saved as “Needs a fix”.', rejected: 'Rejected.', removed: 'Taken off the website.',
+  approved: 'Approved.', checked: 'Checked again. The page shows today’s date.', fix: 'Saved as “Needs a fix”.', rejected: 'Rejected.', removed: 'Taken off the website.',
   feature: 'Featured.', unfeature: 'Not featured any more.', saved: live ? 'Saved. The public page has the new answers too.' : 'Saved.',
   note: 'Notes updated.', 'rate-link': 'The old rating link is dead. Now send the founder the new one.', photo: 'Photos updated.',
 };
@@ -50,9 +51,12 @@ const bad: Record<string, string> = {
   'no-photo': 'This photo could not be saved. Is there still room?',
 };
 const decided = ['approved', 'fix', 'rejected', 'removed'].includes(asked);
+// MAS changed something after his last check. The public box leaves these points out until he looks again
+const again = live ? checks.filter((c) => !b.ticked.includes(c.key)) : [];
 const allPhotos = [
   ...b.photos.map((name, i) => ({ name, title: i ? `Photo ${i + 1}` : 'Main photo', canBeFirst: i > 0 })),
   ...(b.logo ? [{ name: b.logo, title: 'Logo', canBeFirst: false }] : []),
+  ...b.products.flatMap((p) => (p.photo ? [{ name: p.photo, title: p.name, canBeFirst: false }] : [])),
   ...(b.founder_photo ? [{ name: b.founder_photo, title: 'Founder', canBeFirst: false }] : []),
 ];
 ---
@@ -98,7 +102,8 @@ const allPhotos = [
             <div class="q">
               <label for="place">Add a photo as</label>
               <select name="place" id="place">
-                {b.photos.length < maxPhotos && <option value="photos">Photo of the products</option>}
+                {b.photos.length < maxPhotos && <option value="photos">Photo of the business</option>}
+                {b.products.map((p, i) => <option value={`product-${i + 1}`}>{p.name}{p.photo && ' (replaces the old one)'}</option>)}
                 <option value="logo">Logo{b.logo && ' (replaces the old one)'}</option>
                 <option value="founder_photo">Founder{b.founder_photo && ' (replaces the old one)'}</option>
               </select>
@@ -125,7 +130,8 @@ const allPhotos = [
           <dd>{b.links.length ? <ul>{b.links.map((l) => <li>{safeLink(l.url) ? <a href={l.url} target="_blank" rel="noopener noreferrer">{l.name}</a> : l.name}<small>{l.url}</small></li>)}</ul> : 'No links'}</dd>
           <dt>About</dt><dd class="lines">{b.about}</dd>
           {b.why && <><dt>Why {first} started</dt><dd class="lines">{b.why}</dd></>}
-          {b.how_to_order && <><dt>How to order</dt><dd class="lines">{b.how_to_order}</dd></>}
+          {buyingFacts.map((f) => b[f.column] && <><dt>{f.title}</dt><dd>{b[f.column]}</dd></>)}
+          {b.how_to_order && <><dt>Good to know</dt><dd class="lines">{b.how_to_order}</dd></>}
           {b.offer && <><dt>Offer</dt><dd>{b.offer}</dd></>}
           {b.proof && <><dt>Proud of</dt><dd>{b.proof}</dd></>}
           {b.looking_for.length > 0 && <><dt>Looking for</dt><dd>{b.looking_for.join(', ')}</dd></>}
@@ -165,6 +171,7 @@ const allPhotos = [
         {!live && (
           <>
             <h2>Check, then decide</h2>
+            <p class="hint">Customers read these points on the page, under “Checked by Halalpreneur”.</p>
             <Do ref_={ref} action="approve">
               <div class="ticks" data-remember={ref}>
                 {checks.map((c) => <label class="tick"><input type="checkbox" name={`ok-${c.key}`} value="yes" required /><span>{c.text}</span></label>)}
@@ -174,6 +181,18 @@ const allPhotos = [
           </>
         )}
         {live && <h2>Change the listing</h2>}
+        {live && (
+          <details open={again.length > 0} class="check-again">
+            <summary>Check it again</summary>
+            <Do ref_={ref} action="approve">
+              {again.length > 0
+                ? <p class="careful">You changed something after your last check. The page does not say this any more: <b>{again.map((c) => c.text).join(', ')}.</b> Look again, then tick.</p>
+                : <p>Checked on {dayText(b.checked_on)}. Look at everything again, tick it, and customers see today’s date.</p>}
+              <div>{checks.map((c) => <label class="tick"><input type="checkbox" name={`ok-${c.key}`} value="yes" required /><span>{c.text}</span></label>)}</div>
+              <button class="btn wa">I checked it today</button>
+            </Do>
+          </details>
+        )}
         {live && (
           <Do ref_={ref} action={b.featured ? 'unfeature' : 'feature'}><p class="hint">Featured businesses come first on Home, in the big story and in “Meet the people”.</p><button class="btn line">{b.featured ? 'Stop featuring' : 'Feature it'}</button></Do>
         )}

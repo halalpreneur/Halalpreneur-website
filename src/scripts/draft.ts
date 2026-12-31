@@ -1,5 +1,6 @@
 // Keeps the unfinished form on the founder's own phone. Nothing here is sent to us.
 // Texts go to localStorage. Photos are bigger, so they go to IndexedDB, a small database in the browser.
+import { maxProducts } from '../data/listing';
 import type { Shot } from './shrink-photo';
 
 export interface Draft {
@@ -9,12 +10,15 @@ export interface Draft {
   tried: boolean; // Send was tapped, but no answer came back
   answers: Record<string, string>;
 }
-export type PhotoField = 'founderPhoto' | 'logo' | 'photos';
+export type PhotoField = 'founderPhoto' | 'logo' | 'photos' | `productPhoto${number}`;
 export type Shots = Record<PhotoField, Shot[]>;
 
 const key = 'hp-listing';
 export const newDraft = (): Draft => ({ sendId: crypto.randomUUID(), startedAt: Date.now(), step: 0, tried: false, answers: {} });
-export const noShots = (): Shots => ({ founderPhoto: [], logo: [], photos: [] });
+export const noShots = (): Shots => ({
+  founderPhoto: [], logo: [], photos: [],
+  ...Object.fromEntries(Array.from({ length: maxProducts }, (_, i) => [`productPhoto${i + 1}`, []])),
+});
 
 export function loadDraft(): Draft | null {
   try {

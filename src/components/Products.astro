@@ -1,0 +1,52 @@
+---
+// The products of a business: photo, name, price and "Order this" for each one.
+import Art from './Art.astro';
+import { firstName, type FullBusiness } from '../data/businesses';
+import { categoryOf } from '../data/categories';
+import { productButton } from '../data/order';
+
+interface Props {
+  business: FullBusiness;
+}
+const { business: b } = Astro.props;
+const first = firstName(b);
+const category = categoryOf(b.category);
+const city = b.sellsIn === 'my city' ? b.city : ''; // src/scripts/products.ts puts in the city of the customer
+const writes = b.orderBy === 'whatsapp' || b.orderBy === 'instagram'; // these two get a ready message
+const newTab = b.orderBy === 'phone' ? {} : { target: '_blank', rel: 'noopener noreferrer' };
+---
+
+<div class="products" id="products" data-only={b.sellsIn === 'my city' ? b.city : undefined}>
+  {writes && (
+    <div class="to-city">
+      <label for="my-city">Your city</label>
+      <input id="my-city" value={city} maxlength="40" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="my-city-hint" />
+      <p class="note" id="my-city-hint">It goes into your message, so {first} knows where to send it.</p>
+      <p class="offer" id="other-city" role="status" hidden>{first} sells only in {b.city}. Please ask before you order.</p>
+    </div>
+  )}
+  {b.orderBy === 'phone' && <p class="note">“Order this” starts a call. Tell {first} which product you want.</p>}
+  <ul>
+    {b.products.map((p) => {
+      const { label, href, message } = productButton(b, p, city);
+      return (
+        <li>
+          {p.photo ? (
+            <a class="shot" href={`${p.photo}-big`} target="_blank" rel="noopener noreferrer" data-big={`${p.name}, ${p.price}`} aria-label={`See the photo of ${p.name} big`}><img src={`${p.photo}-small`} alt="" loading="lazy" /></a>
+          ) : (
+            <span class="shot"><Art name={category.art} /></span>
+          )}
+          <p><span>{p.name}</span> <b>{p.price}</b></p>
+          {href && (
+            <a class:list={['btn', b.orderBy === 'whatsapp' ? 'wa' : 'ink']} href={href} aria-label={`${label}: ${p.name}`} data-order={b.slug} data-name={b.name} data-idea={b.stage === 'Idea' || undefined} data-message={message || undefined} {...newTab}>{label}</a>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+  {b.orderBy === 'instagram' && <p class="note" id="copy-note" role="status" hidden>I copy your order when you tap the button. Paste it in the Instagram chat.</p>}
+</div>
+
+<script>
+  import '../scripts/products';
+</script>

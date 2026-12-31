@@ -4,6 +4,7 @@ import Layout from '../../layouts/Layout.astro';
 import Reminder from '../../components/Reminder.astro';
 import Contact from '../../components/Contact.astro';
 import { exampleSlug, pageRules } from '../../server/live';
+import { notChecked } from '../../data/checks';
 import '../../styles/pages.css';
 
 export const prerender = false; // made fresh for every visit
@@ -43,7 +44,7 @@ pageRules(Astro.response);
       </div>
       <ul class="rules">
         <li><b>Your own page</b><span>Works like a small website, with your story, photos and prices.</span></li>
-        <li><b>One order button</b><span>WhatsApp, phone, Instagram, your website or your app. You choose.</span></li>
+        <li><b>Easy orders</b><span>WhatsApp, phone, Instagram, your website or your app. Each product has its own “Order this” button, and the message is already written.</span></li>
         <li><b>All your links together</b><span>Instagram, YouTube, website, marketplace, maps and more.</span></li>
         <li><b>People who want you to grow</b><span>Visitors come here to support Muslim businesses. They can say so with one tap.</span></li>
         <li><b>Ratings from your customers</b><span>You get your own link to send after each order. I read every rating before it shows.</span></li>
@@ -70,7 +71,7 @@ pageRules(Astro.response);
       <h2>Keep these ready</h2>
       <ul class="rules">
         <li><b>3 to 5 clear photos</b><span>Daylight is best. Your own products only.</span></li>
-        <li><b>Up to 4 products</b><span>With the price of each one.</span></li>
+        <li><b>Up to 4 products</b><span>With a photo and the price of each one.</span></li>
         <li><b>An order number or link</b><span>This is the only number we show.</span></li>
         <li><b>Your links</b><span>Instagram, website, maps, anything you use.</span></li>
       </ul>
@@ -91,7 +92,7 @@ pageRules(Astro.response);
         <details><summary>Can I change or remove my page?</summary><p>Yes, any time. Please <Contact />, and I will update it or take it down.</p></details>
         <details><summary>Can I remove a bad rating?</summary><p>No, and nobody else can either. That is why customers trust the good ones. If you think a rating is fake, tell me and I check it.</p></details>
         <details><summary>Can I ask for investment on my page?</summary><p>No. You can say you are open to investor introductions, and those talks happen privately.</p></details>
-        <details><summary>Do you certify that my business is halal?</summary><p>No. You tell us your business is Muslim-owned and follows the rules below. We do not give a halal certificate.</p></details>
+        <details><summary>Do you certify that my business is halal?</summary><p>No. You tell us your business is Muslim-owned and follows the rules below. Your page says “Checked by Halalpreneur” with the day and what I looked at, and also this: “{notChecked}”</p></details>
       </div>
     </div>
   </section>

@@ -34,10 +34,21 @@ export const texts = {
   why: { max: 400, onPage: true, lines: true },
   orderTo: { max: 300 },
   howToOrder: { max: 200, onPage: true, lines: true },
+  deliversTo: { max: 60, onPage: true },
+  readyIn: { max: 60, onPage: true },
+  payBy: { max: 60, onPage: true },
+  returns: { max: 80, onPage: true },
   searchWords: { max: 200, onPage: true },
   offer: { max: 120, onPage: true },
   proof: { max: 90, onPage: true },
 } satisfies Record<string, Text>;
+// The short points "Before you order". The founder can leave each one empty, and then it is not shown.
+export const buyingFacts = [
+  { key: 'deliversTo', column: 'delivers_to', title: 'Delivery area', ask: 'Where do you deliver?', example: 'Example: All of Hyderabad, from ₹60' },
+  { key: 'readyIn', column: 'ready_in', title: 'Ready in', ask: 'How long until it is ready?', example: 'Example: 2 days' },
+  { key: 'payBy', column: 'pay_by', title: 'How to pay', ask: 'How do people pay you?', example: 'Example: UPI or cash on delivery. Do not write your UPI ID here.' },
+  { key: 'returns', column: 'returns', title: 'Returns', ask: 'What if something is wrong?', example: 'Example: New cake or money back on the same day' },
+] as const;
 export const maxProductName = 60;
 export const maxPrice = 24;
 export const maxProducts = 4;
@@ -62,8 +73,8 @@ export const steps = [
   { title: 'About you', fields: ['founder', 'whatsapp', 'email', 'founderPhoto'] },
   { title: 'Your business', fields: ['name', 'line', 'category', 'city', 'region'] },
   { title: 'Tell people more', fields: ['sellsIn', 'stage', 'since', 'about', 'why'] },
-  { title: 'What you sell', fields: ['products', 'searchWords', 'offer'] },
-  { title: 'How people order', fields: ['orderBy', 'orderTo', 'howToOrder'] },
+  { title: 'What you sell', fields: ['products', 'productPhotos', 'searchWords', 'offer'] },
+  { title: 'How people order', fields: ['orderBy', 'orderTo', ...buyingFacts.map((f) => f.key), 'howToOrder'] },
   { title: 'Photos', fields: ['photos', 'logo'] },
   { title: 'Your links', fields: linkKinds.map((l) => `link-${l.key}`) },
   { title: 'Growing', fields: ['lookingFor', 'proof', 'investors', 'revenue'] },
@@ -137,6 +148,7 @@ export interface Listing {
   name: string; line: string; category: string; city: string; region: string;
   sellsIn: string; stage: string; since: number | null; about: string; why: string;
   products: { name: string; price: string }[]; searchWords: string;
+  deliversTo: string; readyIn: string; payBy: string; returns: string;
   orderBy: string; orderTo: string; howToOrder: string; offer: string;
   links: { name: string; url: string }[];
   lookingFor: string[]; proof: string; openToInvestors: boolean;
@@ -145,6 +157,7 @@ export interface Listing {
 /**
  * Checks all answers of the form.
  * "errors" says what to fix, for each field. "listing" has the clean answers, ready to save.
+ * "slots" says from which place in the form (1 to 4) each product came, to find its photo.
  */
 export function checkListing(raw: Record<string, unknown>) {
   const errors: Record<string, string> = {};
@@ -167,6 +180,9 @@ export function checkListing(raw: Record<string, unknown>) {
     return '';
   };
 
+  // A UPI ID (name@bank) belongs in the chat with the customer. In public, somebody could swap or misuse it.
+  if (/\S@\S/.test(t.payBy)) errors.payBy ??= 'Please take your UPI ID out. Send it to the customer in the chat.';
+
   const whatsapp = readPhone(t.whatsapp);
   if (t.whatsapp && !whatsapp) errors.whatsapp ??= 'Please check this number. If it is not Indian, start with + and the country code, like +971.';
   if (t.email && !isEmail(t.email)) errors.email ??= 'Please check this email. It should look like name@gmail.com.';
@@ -174,6 +190,7 @@ export function checkListing(raw: Record<string, unknown>) {
   if (t.since && !(/^\d{4}$/.test(t.since) && +t.since >= 1900 && +t.since <= thisYear)) errors.since ??= `Please write a year with 4 numbers, up to ${thisYear}.`;
 
   const products: Listing['products'] = [];
+  const slots: number[] = [];
   for (let i = 1; i <= maxProducts; i++) {
     const name = clean(raw[`product${i}`]);
     const price = readPrice(clean(raw[`price${i}`]));
@@ -184,6 +201,7 @@ export function checkListing(raw: Record<string, unknown>) {
     else if (price.length > maxPrice) errors[`product${i}`] = `The price is too long. Please use up to ${maxPrice} letters.`;
     else if (hasPhone(name + ' / ' + price) || hasEmail(name + ' ' + price)) errors[`product${i}`] = 'Please take the phone number or email out. Everyone can see this.';
     products.push({ name, price });
+    slots.push(i);
   }
 
   // The public order number or link
@@ -217,6 +235,7 @@ export function checkListing(raw: Record<string, unknown>) {
   const listing: Listing = {
     founder: t.founder, whatsapp, email: t.email, name: t.name, line: t.line, city: t.city, region: t.region,
     since: t.since ? Number(t.since) : null, about: t.about, why: t.why, searchWords: t.searchWords, howToOrder: t.howToOrder, offer: t.offer, proof: t.proof,
+    deliversTo: t.deliversTo, readyIn: t.readyIn, payBy: t.payBy, returns: t.returns,
     category: choose('category', categories.map((c) => c.name), 'Please choose what fits best. “Other” is fine too.'),
     sellsIn: choose('sellsIn', sellsIn, 'Please choose where you sell.'),
     stage: choose('stage', stages, 'Please choose your stage.'),
@@ -225,5 +244,5 @@ export function checkListing(raw: Record<string, unknown>) {
     lookingFor: wishes.filter((w) => clean(raw.lookingFor, true).split('\n').includes(w)),
     products, orderBy, orderTo, links,
   };
-  return { errors, listing };
+  return { errors, listing, slots };
 }

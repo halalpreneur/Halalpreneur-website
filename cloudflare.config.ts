@@ -1,6 +1,6 @@
 // Settings for Cloudflare Workers, the place where the website will live.
 import { existsSync } from 'node:fs';
-import { bindings, defineConfig } from 'cf/config';
+import { bindings, defineConfig, triggers } from 'cf/config';
 
 // The secret settings. In test mode they come from the file .dev.vars.
 // Live, MAS adds them in the Cloudflare dashboard. We do not name them here then, because
@@ -18,6 +18,9 @@ export default defineConfig({
   worker: {
     name: 'halalpreneur-website',
     compatibilityDate: '2026-12-01',
+    entrypoint: './src/worker.ts',
+    // The daily email. Cloudflare counts in UTC: 03:30 there is 9:00 in the morning in India
+    triggers: [triggers.scheduled({ schedule: '30 3 * * *' })],
     // Cloudflare gives finished pages directly, and the 404 page for all others. Pages that our server
     // makes fresh for every visit must be named here. If one is missing, people get the 404 page.
     assets: {

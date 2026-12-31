@@ -127,6 +127,64 @@ try {
   check('investors: stage is a filter here now', all > 1 && (await founders()).join() === 'HisaabBox', await founders());
   check('the old link still works', (await fetch(`${site}/explore?investors=yes`, { redirect: 'manual' })).headers.get('location') === '/investors#founders');
 
+  title('Trust and orders');
+  await tab.goto(`${site}/explore?q=cakes&city=Pune`);
+  const rated = tab.locator('a[href="/b/crumbs-by-sana"] .rated').first();
+  check('the rating has no gap', (await rated.locator('span:not(.vh)').last().textContent()) === '4.7 (41 ratings)', await rated.textContent());
+  await tab.goto(`${site}/b/crumbs-by-sana`);
+  const box = tab.locator('#checked');
+  check('the box: the date, what MAS ticked, and what is not checked', /15 December 2026/.test(await box.innerText()) && (await box.locator('li').count()) >= 5 && (await box.innerText()).includes('Not checked: halal certificate, quality and payments.'), await box.innerText());
+  check('the old words are gone everywhere', (await Promise.all(['/', '/terms', '/list', '/about', '/b/crumbs-by-sana'].map((p) => open(p)))).every((p) => !/does not verify|do not verify|not certify/.test(p.text)));
+  const wish = (name) => tab.locator('.products li', { hasText: name }).locator('.btn').getAttribute('href').then((href) => decodeURIComponent(href.split('text=')[1]));
+  check('“Order this”: product, price, and the city from the search bar', (await wish('Pink velvet')).endsWith('order:\n\nPink velvet cake, half kg\nPrice: ₹650\nCity: Pune'), await wish('Pink velvet'));
+  check('another city: a clear word before they order', await tab.locator('#other-city').isVisible());
+  await tab.fill('#my-city', 'hydrabad');
+  await tab.locator('#my-city').blur();
+  check('a new city goes into every message', (await wish('Wedding')).endsWith('Price: please tell me\nCity: Hyderabad') && !(await tab.locator('#other-city').isVisible()), await wish('Wedding'));
+  check('the buying facts are short points, and empty ones are not there', (await tab.locator('.points dt').allTextContents()).join() === 'Delivery area,Ready in,How to pay,Returns,Good to know' && !/Delivery area|How to pay|Returns/.test((await open('/b/dastarkhwan-at-home')).text), await tab.locator('.points dt').allTextContents());
+  check('“Order this” counts as an order tap', (await tab.locator('.products .btn[data-order="crumbs-by-sana"]').count()) === 4);
+
+  const viewer = tab.locator('#viewer');
+  const where = () => viewer.locator('p').textContent();
+  await tab.tap('.top a[data-big], a[data-big] >> nth=0');
+  check('a photo opens big', (await viewer.isVisible()) && (await where()).startsWith('1 of 4'), await where());
+  const finger = await phone.newCDPSession(tab);
+  const touch = (type, ...points) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  await touch('touchStart', [320, 400]);
+  for (const x of [260, 200, 120]) await touch('touchMove', [x, 402]);
+  await touch('touchEnd');
+  check('swipe: the next photo', (await where()).startsWith('2 of 4'), await where());
+  const size = () => viewer.locator('.track img').nth(1).evaluate((img) => new DOMMatrix(getComputedStyle(img).transform).a);
+  await touch('touchStart', [170, 400], [220, 400]);
+  for (const d of [10, 30, 60]) await touch('touchMove', [170 - d, 400], [220 + d, 400]);
+  await touch('touchEnd');
+  check('two fingers: zoom', (await size()) > 2, await size());
+  await touch('touchStart', [320, 400]);
+  for (const x of [280, 220, 160, 120]) { await touch('touchMove', [x, 400]); await tab.waitForTimeout(20); } // a real finger does not jump
+  await touch('touchEnd');
+  check('one finger moves inside a zoomed photo', (await where()).startsWith('2 of 4'), await where());
+  await tab.waitForTimeout(500); // Chrome ignores a tap while something still glides
+  await viewer.locator('[data-zoom]').tap();
+  check('the Zoom button brings it back', (await size()) === 1);
+  await tab.keyboard.press('ArrowRight');
+  check('arrow keys work too', (await where()).startsWith('3 of 4'), await where());
+  await viewer.locator('text=Close').tap();
+  check('Close', !(await viewer.isVisible()));
+
+  title('A screen reader and the City box');
+  const city = tab.locator('#my-city');
+  const about = (name) => city.getAttribute(name);
+  check('it is a combobox with a list', (await about('role')) === 'combobox' && (await about('aria-expanded')) === 'false' && (await tab.locator(`#${await about('aria-controls')}`).getAttribute('role')) === 'listbox');
+  await city.fill('');
+  await city.pressSequentially('luck');
+  await tab.keyboard.press('ArrowDown');
+  const active = tab.locator(`#${await about('aria-activedescendant')}`);
+  check('it says how many cities, and which one is chosen', (await about('aria-expanded')) === 'true' && (await active.getAttribute('aria-selected')) === 'true' && (await active.textContent()) === 'Lucknow, Uttar Pradesh' && (await tab.locator('.to-city .vh[role=status]').textContent()).includes('Use the arrow keys'), await active.evaluate((e) => e.outerHTML));
+  await tab.keyboard.press('Enter');
+  check('Enter takes it and says it', (await city.inputValue()) === 'Lucknow' && (await about('aria-expanded')) === 'false' && (await tab.locator('.to-city .vh[role=status]').textContent()) === 'City: Lucknow');
+  await tab.evaluate(() => localStorage.removeItem('city'));
+
+  title('Support, share, report, investors');
   await tab.goto(`${site}/b/crumbs-by-sana`);
   const support = tab.locator('.support');
   check('support: the real count', (await support.textContent()).includes('214 people support Sana'));
@@ -172,6 +230,25 @@ try {
   await tab.tap('text=Send my request');
   await tab.locator('.sent').waitFor();
   const request = sql('SELECT i.*, l.slug FROM intro_requests i JOIN live_businesses l USING (business_id) ORDER BY i.id DESC LIMIT 1')[0];
+  // The emails. We pretend to be Resend, and use the real questions to the database.
+  const ask = (text, values = []) => ({ bind: (...v) => ask(text, v), run: () => sql(text, ...values), first: async (key) => { const row = sql(text, ...values)[0]; return row ? (key ? row[key] : row) : null; } });
+  globalThis.testSettings = { RESEND_API_KEY: 'x', NOTIFY_EMAIL: 'mas@example.com', SITE_URL: 'https://x.com', DB: { prepare: ask, batch: async (all) => all.map((a) => ({ results: a.run() })) } };
+  const { tellAboutReport, tellAboutIntro } = await load('src/server/notify.ts');
+  const { dailyMail } = await load('src/server/daily.ts');
+  const realFetch = globalThis.fetch;
+  const mails = [];
+  globalThis.fetch = async (url, options) => (mails.push(JSON.parse(options.body)), Response.json({}));
+  await tellAboutReport(1, request.business_id, 'https://x.com');
+  await tellAboutIntro(1, request.business_id, 'Travel', 'https://x.com');
+  await dailyMail();
+  check('emails: report and investor at once, and one a day', mails.map((m) => m.subject.split(':')[0]).join() === 'Report about Glow Ritual,Investor request,Waiting for you' && /4 new businesses, .*5 new ratings, 2 reports, 2 investor requests/.test(mails[2].subject), mails.map((m) => m.subject));
+  check('emails: nothing private inside', !/Test Investor|test@example|Food, please|not<|linkedin/i.test(JSON.stringify(mails)));
+  mails.length = 0;
+  sql("INSERT INTO reports (business_id, message) SELECT ?, 'robot' FROM (WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20) SELECT i FROM n)", request.business_id);
+  await tellAboutReport(2, request.business_id, 'https://x.com');
+  check('a robot can’t use up the free emails', !mails.length);
+  sql("DELETE FROM reports WHERE message = 'robot'");
+  globalThis.fetch = realFetch;
   check('investor: MAS gets it', request.slug === 'glow-ritual' && request.email === 'test@example.com' && request.linkedin === 'https://linkedin.com/in/test', request);
 
   for (const path of ['/', '/explore', '/b/zaytoon-kitchen', '/investors']) {

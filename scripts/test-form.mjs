@@ -4,23 +4,13 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { rolldown } from 'rolldown'; // comes with Astro
-import { startSite } from './local-site.mjs';
+import { load, startSite } from './local-site.mjs';
 
-// Reads one of our own code files. "cloudflare:workers" exists only on Cloudflare, so we pretend it.
-async function load(path) {
-  const pretend = {
-    name: 'pretend-cloudflare',
-    resolveId: (id) => (id === 'cloudflare:workers' ? id : null),
-    load: (id) => (id === 'cloudflare:workers' ? 'export const env = globalThis.testSettings;' : null),
-  };
-  const bundle = await rolldown({ input: path, plugins: [pretend] });
-  const { output } = await bundle.generate({ format: 'esm' });
-  return import('data:text/javascript;base64,' + Buffer.from(output[0].code).toString('base64'));
-}
 globalThis.testSettings = {};
 const { checkListing, readLink, readPhone, readPrice, linkKinds } = await load('src/data/listing.ts');
 const { tellMas } = await load('src/server/notify.ts');
+const { dailyEmail, introEmail, reportEmail } = await load('src/data/email.ts');
+const { productMessage, withCity } = await load('src/data/order.ts');
 const { robotCheck } = await load('src/server/spam.ts');
 
 const root = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim();
@@ -63,6 +53,15 @@ for (const [typed, kind, wanted] of [['@crumbs.by.sana', instagram, 'https://www
   check(`link "${typed}"`, readLink(typed, kind) === wanted, readLink(typed, kind));
 check('price 1200', readPrice('1200') === '₹1,200' && readPrice('AED 40') === 'AED 40');
 const about = (text) => checkListing({ about: text }).errors.about;
+const cake1 = productMessage({ name: 'Crumbs', stage: 'Launched', orderBy: 'whatsapp', orderTo: '' }, { name: 'Cake, City: X', price: '₹650' }, 'Pune');
+check('“Order this” says the product, the price and the city', cake1.endsWith('\n\nCake, City: X\nPrice: ₹650\nCity: Pune'), cake1);
+check('another city changes only the last line', withCity(cake1, "$& O'Hara").endsWith("\nCake, City: X\nPrice: ₹650\nCity: $& O'Hara"), withCity(cake1, "$& O'Hara"));
+const waits = (count, days, one = 'new rating') => ({ one, many: one + 's', count, days });
+check('daily email: nothing waits, no email', dailyEmail([waits(0, 0)], 'https://x.com') === null);
+const daily = dailyEmail([waits(3, 2), waits(1, 0, 'report'), waits(0, 0, 'investor request')], 'https://x.com/');
+check('daily email: what waits and how long', daily.subject === 'Waiting for you: 3 new ratings, 1 report' && daily.text.includes('4 things to do') && daily.text.includes('the oldest waits 2 days') && daily.text.includes('https://x.com/admin\n') && !daily.text.includes('investor'), daily.text);
+check('without our address: no broken button', !dailyEmail([waits(3, 2)], '').html.includes('<a '));
+check('report and investor email open the messages in admin', [reportEmail({ name: 'A <b>', city: 'Pune' }, 'https://x.com'), introEmail({ business: '', category: '' }, 'https://x.com')].every((e) => e.html.includes('admin?open=messages') && !e.html.includes('<b>')));
 check('phone number in a public text is stopped', !!about('Call 98765 43210 now'));
 check('food licence and big numbers are fine', !about('FSSAI 12345678901234, 1,20,00,000 plates, 2019-2024'), about('FSSAI 12345678901234, 1,20,00,000 plates, 2019-2024'));
 
@@ -107,7 +106,7 @@ page.on('pageerror', (e) => pageErrors.push(e.message));
 const photo = (n) => (shots ? page.screenshot({ path: `${shots}/${n}.png` }) : null);
 const next = () => page.click('#next');
 const at = () => page.locator('#where').textContent();
-const errorOf = (q) => page.locator(`[data-q="${q}"] .error`).textContent();
+const errorOf = (q) => page.locator(`[data-q="${q}"] .error`).first().textContent();
 const pick = (name, value) => page.locator(`input[name="${name}"][value="${value}"]`).check();
 const noSideScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
@@ -212,6 +211,9 @@ await page.fill('#product1', 'Custom birthday cake, 1 kg');
 await next();
 check('a product without a price', (await errorOf('product1')).startsWith('Please add a price'));
 await page.fill('#price1', '1200');
+check('the photo comes only after a product has a name', await page.locator('[data-q="productPhoto1"]').isVisible() && !(await page.locator('[data-q="productPhoto2"]').isVisible()));
+await page.locator('[data-picker="productPhoto1"] input').setInputFiles(file('cake.jpg', cake));
+await page.waitForSelector('[data-q="productPhoto1"] .shots img');
 await page.fill('#product2', 'Wedding cakes');
 await page.fill('#price2', 'Ask for price');
 await page.fill('#searchWords', 'birthday cake, janamdin ka cake');
@@ -225,7 +227,12 @@ await pick('orderBy', 'website');
 check('a number is not kept as a link', (await page.inputValue('#orderTo')) === '');
 await pick('orderBy', 'whatsapp');
 await page.fill('#orderTo', '91234 56780');
+await page.fill('#deliversTo', 'All of Hyderabad');
+await page.fill('#payBy', 'UPI: sana@okbank');
 await page.fill('#howToOrder', 'Order 2 days before.');
+await next();
+check('a UPI ID stays private', (await errorOf('payBy')).length > 5 && (await at()).startsWith('Step 5'), await errorOf('payBy'));
+await page.fill('#payBy', 'UPI or cash');
 await photo('7-order');
 await next();
 await page.locator('[data-picker="photos"] input').setInputFiles([...Array.from({ length: 6 }, (_, i) => file(`cake${i}.jpg`, i ? cake : withPlace))]);
@@ -259,6 +266,7 @@ check('the 4 ticks are needed', (await errorOf('promises')).startsWith('Please t
 for (const n of [1, 2, 3, 4]) await page.check(`input[name="promise${n}"]`);
 await page.locator('.sheet [data-look]').click();
 check('typed code is only text on the live page', (await page.locator('#live [data-show="name"]').textContent()) === "Crumbs <b>by</b> Sana's");
+check('the live page has “Order this”, the product photo and only the points with an answer', (await page.locator('#live [data-products] .btn').count()) === 2 && (await page.locator('#live [data-products] img').count()) === 1 && (await page.locator('#live [data-facts] dt').allTextContents()).join() === 'Delivery area,How to pay,Good to know', await page.locator('#live [data-facts]').textContent());
 if (shots) await page.locator('#live').screenshot({ path: `${shots}/12-live.png` });
 await page.click('#look form button');
 await page.click('[data-go="1"]');
@@ -296,7 +304,8 @@ check('same number in the database, status new', b.ref === ref && b.status === '
 check('private answers are in private places', b.private_whatsapp === '+919876543210' && b.private_email === 'test@example.com' && b.private_revenue === '₹50,000 to ₹1 lakh', b);
 check('public answers', b.search_words === 'birthday cake, janamdin ka cake' && b.order_to === '+919123456780' && b.since === 2022 && b.open_to_investors === 1 && b.sells_in === 'my city');
 check('all languages, and one empty line', b.about === 'I bake fresh cakes for birthdays and nikahs.\n\nنیا کیک 🎂 हर दिन. No eggs if you ask.', b.about);
-check('products', b.products === '[{"name":"Custom birthday cake, 1 kg","price":"₹1,200"},{"name":"Wedding cakes","price":"Ask for price"}]', b.products);
+check('products, and the photo is with the right one', /^\[\{"name":"Custom birthday cake, 1 kg","price":"₹1,200","photo":"HP-\w+\/[\da-f-]{36}"\},\{"name":"Wedding cakes","price":"Ask for price"\}\]$/.test(b.products), b.products);
+check('the buying facts', b.delivers_to === 'All of Hyderabad' && b.pay_by === 'UPI or cash' && b.ready_in === '' && b.returns === '', b);
 check('links', JSON.parse(b.links ?? '[]').map((l) => l.url).join() === 'https://www.instagram.com/crumbsbysana/,https://crumbs.example.com/', b.links);
 check('photos', JSON.parse(b.photos ?? '[]').length === 4 && !!b.logo && !!b.founder_photo && b.photos_missing === 0, b.photos);
 check('nothing is on the public website yet', sql("SELECT count(*) AS n FROM live_businesses WHERE founder LIKE 'Test %'")[0].n === 0);
@@ -306,6 +315,7 @@ check('the whole form with 6 photos is small', sent.length < 1_700_000, sent.len
 check(`(${(withPlace.length / 1e6).toFixed(1)} MB photo, whole form ${(sent.length / 1e6).toFixed(2)} MB)`, true);
 await page.goto(site + '/test/email');
 check('the email shows the business', (await page.locator('#subject').textContent()) === "New business: Crumbs <b>by</b> Sana's (Hyderabad)");
+check('the test page shows all 4 emails', (await page.locator('.email').count()) === 4);
 check('the email holds nothing private', !/98765|91234|example\.com\/?"?>|test@|50,000/.test(await page.locator('#email').textContent()));
 await photo('14-email');
 await page.goto(site + '/list/form');

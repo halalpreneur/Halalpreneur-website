@@ -52,6 +52,8 @@ async function newTab() {
 
 try {
   title('Day one: an empty database');
+  const clock = await fetch(site + '/cdn-cgi/local/scheduled?format=json');
+  check('the daily clock works on an empty database', clock.ok && (await clock.text()).includes('ok'), clock.status);
   const home = (await Promise.all(Array.from({ length: 8 }, () => open('/')))).at(-1); // 8 visitors at the same moment
   check('the website made its tables by itself', sql('SELECT name FROM d1_migrations').length === readdirSync('migrations').length);
   check('Home opens, without any business', home.status === 200 && home.text.includes('We are opening now') && !home.text.includes('Ummah in numbers'), home.status);

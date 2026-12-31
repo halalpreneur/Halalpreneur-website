@@ -21,6 +21,8 @@
 
 - Step 9: ratings and "Sort by". People who tapped the order button (12 hours later), or who open the founder's rating link, give 1 to 5 stars and one short line. MAS reads each one in Admin → Ratings before it shows. Labels show the stars and the number, or "New". Explore sorts by best match, highest rated, newest and lowest price. `npm run test:ratings` proves it, also with a cheat who skips the pages.
 
+- Step 10: trust and easy orders. The box "Checked by Halalpreneur" shows the date and what MAS really ticked, and the same words are used everywhere. Every product can have a photo and has "Order this" with a ready message (product, price, city). Buying facts are short points. Photos open big with swipe and zoom. MAS gets an email at once for a report and an investor request, and one short email a day when something waits. The rating gap is fixed, and the city box works for screen readers.
+
 ## ➡️ Next
 
 - Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
@@ -47,7 +49,7 @@ The database tables make themselves at the first visit.
 
 - The preview link has no server. Forms, support, order buttons and admin only pretend there, and say so.
 - The email needs MAS's Resend key. Until then the email is kept as a preview.
-- MAS gets no email for a report, an investor request or a new rating. He sees them at the top of admin.
+- The daily email is tested here, but it rings by itself only on the real Cloudflare.
 - Updates to members are not sent by the website. MAS downloads the contacts and writes to them himself.
 - Publishing on the real Cloudflare is not tried yet, because there is no account. The build and a "dry run" of the publish work.
 
@@ -90,6 +92,11 @@ The database tables make themselves at the first visit.
 - The code of a rating link is in `rate_links`. It is secret: never on a public page (`test:website` checks it).
 - "Next day" in the preview bar pretends that one day went by, so the website asks for the rating.
 - "Sort by" is `sorts` and `sorted()` in `src/data/search.ts`. It never brings in a business that does not fit the search.
+- **Checked by Halalpreneur:** the 6 points and "Not checked: …" are in `src/data/checks.ts`. Column `ticked` holds what MAS ticked. `saveAnswers()` and the photo functions take a point out when that part changes. `checked_on` = the last check (shown), `live_since` = the first day live (used for "newest"), so "Check it again" does not make a business new.
+- **Order this:** words in `productMessage()` in `src/data/order.ts`, the city on the phone in `src/scripts/products.ts`. The city must stay the last line.
+- The photo of a product is inside the `products` JSON (key `photo`). `slots` = the place 1 to 4 in the form, so a photo stays with its product.
+- **Big photos:** every `<a data-big="words" href="…-big">` on a page with `<PhotoViewer />` joins the viewer.
+- **Emails:** texts in `src/data/email.ts`, sending in `src/server/notify.ts`, the daily one in `src/server/daily.ts`. `src/worker.ts` starts it, the time (3:30 UTC = 9:00 in India) is in `cloudflare.config.ts`. Try it in the test website: `/cdn-cgi/local/scheduled`.
 - **Counting:** `count()` in `src/scripts/visit.ts` → `/api/count` → table `events`. The visit number is new after 30 quiet minutes. A contact is saved without a visit number and with the day only, so nobody can connect the two. Keep it like this.
 - `src/server/count.ts` only writes, `src/server/data.ts` only reads and is only for admin. The test checks this.
 - The invite: other parts call `askInvite()` (`src/scripts/invite.ts`). `Invite.astro` itself decides if it may show (once in a visit, never for a member). One `<Invite />` on a page, not more.
@@ -110,7 +117,7 @@ The database tables make themselves at the first visit.
 - `npm audit` warns about `svgo` inside Astro. It is a build tool, not on the website. Do not use `--force`.
 - All rules of the founder form are in `src/data/listing.ts`. The phone and the server use the same file. Change limits, choices and error texts only there.
 - Photos are in KV under `HP-XXXXXX/<random>-big` and `-small`. The database keeps the name without the ending. `/admin/photo/...` shows them only to MAS, `/photo/...` to everyone when the business is live.
-- `/test/email` shows the email. It exists only in test builds, never live.
+- `/test/email` shows all 4 emails. It exists only in test builds, never live.
 - Secret settings are named in `cloudflare.config.ts` only when `.dev.vars` exists. If we name a secret there and it is empty, Cloudflare refuses to publish. Live, MAS must add each one as type **Secret** in the dashboard. Type "Text" is deleted at the next publish.
 - **Tables:** `src/server/tables.ts` runs the files in `migrations/` that the database does not have yet, at the first visit. It keeps the list in `d1_migrations`, like Cloudflare's own tool. One new file is enough, nobody has to run anything. Keep one publish under 40 commands (free plan: 50 for one visit).
 - **No scripts inside the HTML** on any page (Content-Security-Policy in `src/data/safety.ts`, the same rules in `public/_headers`). Astro puts them in files by itself (`assetsInlineLimit` in `astro.config.mjs`).

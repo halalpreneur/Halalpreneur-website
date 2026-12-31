@@ -6,6 +6,8 @@ export type Colour = 'red' | 'mus' | 'pnk' | 'crm' | 'blu' | 'dee'; // clay, yel
 export type WindowShape = 'arch' | 'oval' | 'plate' | 'tomb'; // the shape of the picture window
 export type OrderWay = 'whatsapp' | 'website' | 'app' | 'instagram' | 'phone';
 
+export interface Product { name: string; price: string; photo: string } // photo: an address like the ones below. Can be empty
+
 /** Enough for a label on Home and Explore. */
 export interface Business {
   slug: string; // the end of its address: /b/crumbs-by-sana
@@ -22,9 +24,9 @@ export interface Business {
   openToInvestors: boolean;
   supports: number; // how many browsers tapped "I support this"
   rated: Rated; // only ratings that MAS approved
-  checkedOn: string; // the day MAS approved it, like 2026-12-24
+  liveSince: string; // the day it came to the website, like 2026-12-24
   priceFrom: number; // the lowest price in rupees. 0 = no price in rupees
-  products: { name: string; price: string }[];
+  products: Product[];
   searchWords: string; // the words customers use to find it. The founder wrote them
   // Addresses of photos. Add "-big" or "-small" to get one of the two sizes. Empty = show a drawing
   photo: string;
@@ -36,6 +38,12 @@ export interface FullBusiness extends Business {
   since: number | null;
   ratings: Rating[]; // the newest 10 that have words
   about: string;
+  checkedOn: string; // the last day MAS checked it
+  ticked: string[]; // what he ticked then: keys of src/data/checks.ts
+  deliversTo: string;
+  readyIn: string;
+  payBy: string;
+  returns: string;
   howToOrder: string;
   offer: string;
   proof: string; // one thing the founder is proud of
@@ -47,7 +55,7 @@ export interface FullBusiness extends Business {
   morePhotos: string[];
 }
 
-const isFree = (b: Pick<Business, 'products'>) => b.products.some((p) => /^free$/i.test(p.price));
+const isFree = (b: { products: { price: string }[] }) => b.products.some((p) => /^free$/i.test(p.price));
 /** For "lowest price". null = we do not know a price in rupees. */
 export const sortPrice = (b: Pick<Business, 'priceFrom' | 'products'>): number | null => b.priceFrom || (isFree(b) ? 0 : null);
 

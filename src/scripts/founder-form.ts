@@ -131,8 +131,8 @@ form.addEventListener('submit', (event) => {
 // ---------- While the founder types ----------
 
 function paint() {
-  const { listing } = checkListing(readAnswers());
-  paintLivePage(listing, shots);
+  const { listing, slots } = checkListing(readAnswers());
+  paintLivePage(listing, shots, slots);
 
   for (const counter of form.querySelectorAll<HTMLElement>('[data-counter]')) {
     const box = counter.closest('[data-q]')!.querySelector<HTMLInputElement>('input, textarea')!;
@@ -144,7 +144,9 @@ function paint() {
 
   // The place for the next product opens when the one before has a name
   const written = (name: string) => !!byId<HTMLInputElement>(name)?.value.trim();
-  for (let n = 2; byId(`product${n}`); n++) {
+  for (let n = 1; byId(`product${n}`); n++) {
+    form.querySelector<HTMLElement>(`[data-q="productPhoto${n}"]`)!.hidden = !written(`product${n}`);
+    if (n === 1) continue;
     form.querySelector<HTMLElement>(`[data-q="product${n}"]`)!.hidden = !written(`product${n - 1}`) && !written(`product${n}`) && !written(`price${n}`);
   }
 
@@ -318,6 +320,7 @@ async function send() {
   add('founderPhoto', shots.founderPhoto[0]);
   add('logo', shots.logo[0]);
   shots.photos.forEach((shot, i) => add(`photo${i + 1}`, shot));
+  for (const n of checkListing(readAnswers()).slots) add(`productPhoto${n}`, shots[`productPhoto${n}`][0]);
 
   let result: { ref?: string; photosMissing?: number; message?: string; errors?: Record<string, string>; again?: boolean } = {};
   try {

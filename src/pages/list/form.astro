@@ -8,7 +8,7 @@ import LivePage from '../../components/form/LivePage.astro';
 import PhotoPicker from '../../components/form/PhotoPicker.astro';
 import Question from '../../components/form/Question.astro';
 import { categories } from '../../data/categories';
-import { linkKinds, maxPhotos, maxProducts, promises, revenues, steps, wishes } from '../../data/listing';
+import { buyingFacts, linkKinds, maxPhotos, maxProducts, promises, revenues, steps, wishes } from '../../data/listing';
 import '../../styles/pages.css';
 import '../../styles/form.css';
 
@@ -102,6 +102,7 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
                   <label>Price<input type="text" name={`price${n}`} id={`price${n}`} autocomplete="off" /></label>
                 </div>
                 <p class="error" id={`product${n}-error`} hidden></p>
+                <PhotoPicker name={`productPhoto${n}`} title={`Photo of product ${n}`} hint="Products with a photo get more orders. You can leave it empty." button="Add its photo" />
               </fieldset>
             ))}
             <Question name="searchWords" title="Which words do customers use to find you?" counter rows={3} hint="Write what people type or say when they need you, with a comma between. Hinglish is good. Example: birthday cake, eggless cake, janamdin ka cake, cake for nikah" />
@@ -122,7 +123,9 @@ const same = (list: string[]) => list.map((text) => ({ value: text, text }));
               <Question name="orderTo" title="Number for orders" must hint=" " autocomplete="off" autocapitalize="none" />
               <button type="button" class="text" id="same-number" hidden>Use my own WhatsApp number here</button>
             </div>
-            <Question name="howToOrder" title="What should people know before they order?" counter rows={3} hint="Example: Order 2 days before. Delivery across Hyderabad, from ₹60." />
+            <p>Short answers are best. They stand on your page as points, so people do not have to ask. Leave empty what does not fit.</p>
+            {buyingFacts.map((f) => <Question name={f.key} title={f.ask} hint={f.example} autocomplete="off" />)}
+            <Question name="howToOrder" title="Anything else people should know?" counter rows={3} hint="Example: Please order 2 days before. Tell me the name for the cake." />
           </section>
 
           <section class="step" data-step="5" hidden>
