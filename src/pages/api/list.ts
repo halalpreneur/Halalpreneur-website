@@ -64,7 +64,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     return answer(200, saved);
   } catch (error) {
     console.error('The form could not be saved.', error);
-    return answer(500, { message: 'Something broke on my side. Your answers are still safe on this device. Please try again in a few minutes.' });
+    return answer(500, { message: 'Something broke on our side. Your answers are still safe on this device. Please try again in a few minutes.' });
   }
 };
 

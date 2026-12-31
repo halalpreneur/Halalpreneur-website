@@ -53,8 +53,9 @@ try {
     const first = home.includes('Be one of the first 50');
     const lit = home.match(/class="lit"/g)?.length ?? 0;
     if (live < 10) check(`${live} live: founders first, ${live} matches lit`, first && lit === live && home.includes(`${live} of 50`), [first, lit]);
-    else check('10 live: Home changes by itself, customers first', !first && home.indexOf('What do you need?') < home.indexOf('Print your own label'));
-    check(`${live} live: Ummah in numbers ${live >= 5 ? 'shows' : 'does not show'}`, home.includes('Ummah in numbers') === live >= 5);
+    else check('10 live: Home changes by itself, customers first', !first && home.indexOf('What do you need?') < home.indexOf('class="labels') && home.indexOf('class="labels') < home.indexOf('Do you sell something?'));
+    const about = await get('/about');
+    check(`${live} live: the numbers ${live >= 5 ? 'show' : 'do not show'}`, home.includes('class="tally"') === live >= 5 && about.includes('Ummah in numbers') === live >= 5);
     check(`${live} live: one title on the page`, home.match(/<h1/g).length === 1);
   }
   const places = sql('SELECT place_no FROM live_businesses ORDER BY place_no').map((b) => b.place_no);

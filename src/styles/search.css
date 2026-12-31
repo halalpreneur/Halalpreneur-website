@@ -32,6 +32,9 @@
 .asked{font-size:clamp(32px,3.8vw,56px);overflow-wrap:anywhere}
 .sum{margin-top:12px}
 .sum b{font-weight:750}
+.saved-page .labels{margin:22px 0}
+.saved-page .labels:empty{margin:0}
+.saved-page .btn{margin-top:6px}
 .results-head{display:flex;justify-content:space-between;align-items:end;gap:6px 30px;flex-wrap:wrap;margin-bottom:clamp(18px,2vw,28px)}
 .sort{display:flex;align-items:center;gap:10px;font-weight:650}
 .sort select{height:46px;padding:0 12px;border:0;border-radius:6px;background:var(--crm);color:var(--ink);font-weight:650}
@@ -42,11 +45,19 @@
 @keyframes wait{from{visibility:hidden}}
 }
 
-/* Three labels in a row. The box "Tell us" takes the space that is left */
-#results{display:flex;flex-wrap:wrap}
-#results>*{flex:0 0 calc((100% - 36px)/3)}
-#results>.need{flex:1 1 300px;margin-top:0;min-height:0}
-#results.first>*{flex:0 1 560px}
+/* ---------- Labels in a list: small, so people can compare. Two in a row on a phone, four on a laptop ---------- */
+.labels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.labels .lab{min-height:380px}
+.labels .win{min-height:130px}
+.labels.first{grid-template-columns:minmax(0,420px)}
+.lab .picked{display:none}
+.picked{font-weight:700;font-size:16px}
+/* The price stands next to the heart, never under it */
+.shop:not(.open-shop) .edge{padding-right:36px}
+/* The featured shop keeps the big label */
+.labels .star{grid-column:span 2}
+.star .lab .picked{display:block}
+.star h3{font-size:clamp(28px,2.6vw,38px)}
 
 /* ---------- Tell us what you need: one tap ---------- */
 .need,.sorted .invite{margin-top:18px}
@@ -62,18 +73,40 @@
 .need .row{justify-content:center;margin-top:8px}
 
 @media(max-width:1080px){
-#results>*{flex-basis:calc((100% - 18px)/2)}
+.labels{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:760px){
-#results>*{flex-basis:100%}
+.labels{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* City, photo, name, stars, price, one line, and why it is here. Always in this order, so the eye finds it. */
+.shop:not(.star)>.lab{padding:5px;border-radius:8px;min-height:0}
+.shop:not(.star)>.lab>.in{padding:9px 9px 0;gap:4px;outline-offset:-5px;border-radius:4px}
+.shop:not(.star) .edge{display:contents}
+.shop:not(.star) .city{align-self:start;max-width:calc(100% - 38px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:15px;line-height:1.2;order:-1}
+.shop:not(.star) .price{order:1;font-weight:800;font-size:16px;line-height:1.2}
+.shop:not(.star) .win{flex:none;height:auto;min-height:0;aspect-ratio:1.12}
+.shop:not(.star) h3{font-size:clamp(18px,5.1vw,21px);line-height:1.08;margin-top:4px}
+.shop:not(.star) .rated{font-size:15px;gap:0 5px;margin-block:0;flex-wrap:nowrap}
+.shop:not(.star) .stars{width:1.1em;mask-size:100% 100%;background:currentColor} /* one star and the number are enough here */
+.shop:not(.star) .what{order:2;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.shop:not(.star) .why{order:3;margin:auto -9px 0;padding:6px 6px 5px;font-size:14px;line-height:1.2}
+.open-shop:not(.star) .in{padding-bottom:10px!important}
+.shop:not(.star) .heart{top:-2px;right:-2px;width:48px;height:48px}
+.shop:not(.star) .heart svg{width:18px;height:18px;padding:7px}
+.star .lab{min-height:400px}
 .hint-line a:nth-of-type(n+4){display:none}
-.finder{padding-top:4px;padding-bottom:12px}
+.finder{padding-top:2px;padding-bottom:4px}
 .finder .in{grid-template-columns:1fr auto}
-.cell{padding:12px 12px 4px}
+.cell{padding:9px 12px 0}
+.cell label{font-size:20px}
 .cell:first-child{grid-column:1/-1;border-bottom:2px dashed var(--f)}
 .cell+.cell{border-left:0}
 .finder .btn{min-width:118px;font-size:25px}
 .cities{right:-124px;left:4px}
-.hint-line{gap:0 16px;font-size:16px}
+.hint-line{gap:0 14px;font-size:16px;margin-top:0}
+.asked{font-size:28px}
+.sum{margin-top:6px;font-size:17px;line-height:1.4}
 .need-row label{flex-basis:100%}
+}
+@media(max-width:365px){
+.hint-line a:nth-of-type(n+3){display:none}
 }

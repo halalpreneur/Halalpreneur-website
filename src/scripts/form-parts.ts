@@ -123,7 +123,7 @@ export function photoPickers(form: HTMLFormElement, getShots: () => Shots, chang
       if (!files.length) return;
       const problems: string[] = [];
       const free = most - getShots()[field].length;
-      if (files.length > free) problems.push(`You can add up to ${most}. I took the first ${free}.`);
+      if (files.length > free) problems.push(`You can add up to ${most}. We took the first ${free}.`);
       showError(picker);
       busy.hidden = false;
       input.disabled = true;

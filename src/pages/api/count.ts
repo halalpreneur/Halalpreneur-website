@@ -11,7 +11,7 @@ import { isMas } from '../../server/login';
 
 export const prerender = false;
 
-const pages = ['/', '/explore', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member', '/suggest'];
+const pages = ['/', '/explore', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member', '/suggest', '/saved', '/me'];
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -20,7 +20,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (await isMas(request)) return answer(200, { ok: true }); // MAS's own taps would make the numbers wrong
     const { kind, visit } = sent;
     const slug = isSlug(String(sent.slug ?? '')) ? String(sent.slug) : '';
-    const no = () => answer(400, { message: 'I do not know this.' });
+    const no = () => answer(400, { message: 'We do not know this.' });
     if (!isVisit(visit)) return no();
 
     if (kind === 'page' && slug) await saveEvent({ kind, visit, slug, detail: '/b' });

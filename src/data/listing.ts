@@ -234,7 +234,7 @@ export function checkListing(raw: Record<string, unknown>) {
   }
   // Only this way round: a public number may be used for the private talk, never a private one for the page
   if (!t.whatsapp && orderBy === 'whatsapp') whatsapp = orderTo;
-  else if (!t.whatsapp) errors.whatsapp ??= 'Please write your WhatsApp number, so I can tell you when your page is live.';
+  else if (!t.whatsapp) errors.whatsapp ??= 'Please write your WhatsApp number, so we can tell you when your page is live.';
 
   const links: Listing['links'] = [];
   for (const kind of linkKinds) {
@@ -250,7 +250,7 @@ export function checkListing(raw: Record<string, unknown>) {
   }
 
   const promised = promises.filter((_, i) => clean(raw[`promise${i + 1}`]) === 'yes').length;
-  if (promised < promises.length) errors.promises = 'Please tick all 4 boxes. Without them I can’t list your business.';
+  if (promised < promises.length) errors.promises = 'Please tick all 4 boxes. Without them we can’t list your business.';
 
   const listing: Listing = {
     founder: t.founder, whatsapp, email: t.email, name: t.name, line: t.line, city: t.city, region,

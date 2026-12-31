@@ -1,0 +1,44 @@
+/* Big sections that were on Home before: people and numbers (now on About), a founder story and "Print your own label" (now on For founders). */
+
+/* ---------- The people ---------- */
+.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.faces .win{flex:none;aspect-ratio:3/4}
+.faces .in{padding:16px 14px 18px}
+
+/* ---------- Ummah in numbers: each match is one business ---------- */
+.ummah{padding-bottom:0}
+.ummah>.duo{grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);padding-bottom:clamp(40px,5vw,72px)}
+.tally{font:400 clamp(28px,3.4vw,50px)/1.2 Rozha,serif;max-width:22ch;text-wrap:balance}
+.tally b{font-weight:400;font-size:1.5em;line-height:1;color:var(--mus)}
+.sticks p{font-weight:650;margin-bottom:16px}
+.sticks div{display:flex;justify-content:space-between;gap:4px}
+.sticks i{flex:0 1 20px;height:clamp(90px,11vw,150px);position:relative;background:linear-gradient(var(--crm),var(--crm)) 50% 100%/62% calc(100% - 18px) no-repeat}
+.sticks i:before{content:"";position:absolute;inset:0 0 auto;height:40px;max-height:40%;border-radius:99px;background:var(--red)}
+
+/* ---------- Founder story: the plate runs off the edge ---------- */
+.on-red blockquote.long{font-size:clamp(22px,2vw,30px);line-height:1.3}
+.story-label .in{min-height:460px}
+.on-red blockquote{white-space:pre-line;overflow-wrap:anywhere;margin:0;font:400 clamp(28px,3.1vw,46px)/1.16 Rozha,serif;text-wrap:pretty}
+
+/* ---------- Print your own label ---------- */
+.maker{display:grid;grid-template-columns:1fr minmax(0,440px);gap:clamp(32px,6vw,100px);align-items:center}
+.maker .lab{min-height:560px}
+.maker .lab h3{font-size:clamp(30px,3vw,44px);overflow-wrap:anywhere}
+/* The colour squares */
+.sw{display:flex;gap:8px;border:0;padding:0;margin:0;flex-wrap:wrap}
+.sw legend{font-weight:700;padding:0 0 8px}
+.sw input{appearance:none;width:52px;height:52px;margin:0;border-radius:6px;border:3px solid var(--crm);cursor:pointer;background:var(--b)}
+.sw input:checked{box-shadow:0 0 0 4px var(--blu),0 0 0 7px var(--mus)}
+
+/* ---------- Tablet and phone ---------- */
+@media(max-width:1080px){
+.faces{grid-template-columns:1fr 1fr}
+}
+@media(max-width:760px){
+/* On a phone the faces move sideways with a finger */
+.faces{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 8px;scrollbar-width:none}
+.faces .lab{flex:0 0 62%;scroll-snap-align:center}
+.ummah>.duo,.maker{grid-template-columns:minmax(0,1fr)}
+.maker .lab{min-height:420px}
+.story-label .in{min-height:340px}
+}

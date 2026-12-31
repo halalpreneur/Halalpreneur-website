@@ -29,4 +29,4 @@ export function checkTip(raw: Record<string, unknown>): { tip?: Tip; field: stri
 
 /** The ready message for the owner. MAS can change it before he sends it. */
 export const inviteMessage = (shop: string, link: string) =>
-  `Assalamu alaikum, I am MAS from Halalpreneur, a free home for Muslim-owned businesses.\n\nSomeone who likes your work told me about ${shop}. Would you like a free page, with your photo, your price and your own order button? Customers pay you directly, I take nothing.\n\nIt takes about 2 minutes on your phone:\n${link}\n\nNothing is online before you say yes and I have checked it. If this is not for you, no problem at all.`;
+  `Assalamu alaikum, I am MAS from Halalpreneur, a free home for Muslim-owned businesses.\n\nSomeone who likes your work told us about ${shop}. Would you like a free page, with your photo, your price and your own order button? Customers pay you directly, we take nothing.\n\nIt takes about 2 minutes on your phone:\n${link}\n\nNothing is online before you say yes and we have checked it. If this is not for you, no problem at all.`;

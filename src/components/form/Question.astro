@@ -22,7 +22,7 @@ const shared = { id: name, name, 'aria-describedby': help, 'aria-required': must
 
 <div class:list={['q', error && 'wrong']} data-q={name}>
   <label for={name}><span data-title>{title}</span>{must && <span class="star" aria-hidden="true"> *</span>}</label>
-  {onlyMas && <p class="private">Private. Only I see this.</p>}
+  {onlyMas && <p class="private">Private. Only we see this.</p>}
   {hint && <p class="hint" id={`${name}-hint`}>{hint}</p>}
   {rows ? <textarea rows={rows} {...shared}>{value}</textarea> : <input type="text" value={value} {...shared} />}
   <p class="echo" data-echo={name} aria-live="polite" hidden></p>

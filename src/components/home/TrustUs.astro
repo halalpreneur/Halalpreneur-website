@@ -1,0 +1,39 @@
+---
+// "Why you can trust this": MAS next to his photo, what is checked, and the real numbers. The words come from src/data/checks.ts
+import { checks, notChecked } from '../../data/checks';
+import { count, type Business } from '../../data/businesses';
+
+interface Props {
+  businesses: Business[];
+}
+const { businesses } = Astro.props;
+const cities = new Set(businesses.map((b) => b.city)).size;
+const supports = businesses.reduce((sum, b) => sum + b.supports, 0);
+---
+
+<section class="on-pnk sec trust" id="check">
+  <div class="wrap duo">
+    <div class="lab mus mas">
+      <div class="in">
+        <div class="win arch pop"><i></i><img src="/photos/mas.webp" alt="MAS, founder of Halalpreneur, speaking on stage" loading="lazy" decoding="async" /></div>
+        <div>
+          <blockquote>“I look at every page by hand before you see it.”</blockquote>
+          <p class="what"><b>MAS</b>, founder of Halalpreneur</p>
+        </div>
+      </div>
+    </div>
+    <div class="stack">
+      <h2>Why you can trust this</h2>
+      <ul class="ticks">
+        {checks.map((c) => (
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l6 7L21 4" fill="none" stroke="currentColor" stroke-width="4"></path></svg>{c.text}</li>
+        ))}
+      </ul>
+      <p><b>{notChecked}</b> Please ask the founder about these before you buy.</p>
+      {businesses.length >= 5 && (
+        <p class="tally"><b>{businesses.length}</b> Muslim businesses in <b>{cities}</b> {cities === 1 ? 'city' : 'cities'}, with <b>{count(supports, 'support', 'supports')}</b></p>
+      )}
+      <a class="btn line" href="/about">Read about Halalpreneur</a>
+    </div>
+  </div>
+</section>

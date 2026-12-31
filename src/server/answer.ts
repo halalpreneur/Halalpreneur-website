@@ -33,4 +33,4 @@ export async function readSent(request: Request, limit: RateLimit): Promise<Reco
   return answer(400, { message: 'It did not arrive complete. Please try again.' });
 }
 
-export const sorry = 'Something broke on my side, so it is not saved. Please try again in a few minutes.';
+export const sorry = 'Something broke on our side, so it is not saved. Please try again in a few minutes.';

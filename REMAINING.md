@@ -11,7 +11,7 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **About me** (3 or 4 lines, your own words). Shows on the About page. Now that part is missing, so About does not tell your story yet
 - [ ] **YouTube link** (must start with `https://`). Shows in the footer and on About
 - [ ] **Purevesting link**. Shows on About
-- [ ] **WhatsApp Channel link**. Shows in the footer and in the yellow part of Home
+- [ ] **WhatsApp Channel link**. Shows in the footer and on Me
 - [ ] **Name to show.** Now the website says "MAS". Want your full name? Write it to me
 - [ ] **Contact email**. Shows on About, Privacy, Terms and Report. Now people can only reach you on Instagram. ⚠️ Everyone can see this email, so do not use your private one
 
@@ -20,22 +20,22 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **Your photo:** the website uses the one from the design (you with a microphone). Want another one? Put it in `my-content/`
 - [ ] **Your city:** the label with your photo says Hyderabad. Is that right?
 - [ ] **"Usually within 3 days":** For founders promises this for your check. Can you keep that promise?
-- [ ] **"I send a message to the order number":** Home says you do this for every business. Will you?
+- [ ] **"We try it ourselves before the page goes live":** About says this about every order number and link. Will you do it each time?
 - [ ] **Privacy and Terms:** I wrote them in simple words from your brief. I am not a lawyer. Ask someone who knows Indian law to read them before you go online
 - [ ] **The 4 reminders:** they are exactly the texts from your brief. If you can, let a scholar look at them once
 
-- [ ] **"Then I message you on WhatsApp":** the thank-you page promises this to every founder. Is that right?
+- [ ] **"Then we message you on WhatsApp":** the thank-you page promises this to every founder. Is that right?
 - [ ] **The founder form:** fill the 4 short steps once in the preview. Is a question missing or not clear? The list "What are you looking for?" (Customers, Advice, A co-founder...) and the income steps are my choice
 
 - [ ] **The 3 WhatsApp messages to founders** (live, needs a fix, sorry): open Admin in the preview and read them. Are these your words? They end with "May Allah put barakah in your work" when you say no. Tell me what to change
 - [ ] **The 6 points before Approve:** you must tick all 6. Is that good, or too strict?
 
 - [ ] **Look at "Messages" in Admin** in the preview: there you find reports and investor requests. You get an email at once for each one
-- [ ] **The words after an investor sends the request:** "I look at your LinkedIn page first, then I write to you by email." Is that right?
-- [ ] **"Feature it" in admin:** a featured business comes first in "Meet the people" and gets the big story on Home. Do you like it like this?
+- [ ] **The words after an investor sends the request:** "We look at your LinkedIn page first, then we write to you by email." Is that right?
+- [ ] **"Feature it" in admin:** the newest featured business gets the big label on Explore, and its story is on For founders. Do you like it like this?
 
 - [ ] **Founding members:** the first 500 people get "Founding member" on their card. The numbers start at 1 when we go online. Want number 1 for yourself? Then be the first to fill the invite
-- [ ] **The words of the invite:** "Want to know when we add this in your city?" and "As a thank you, you get your own member card today." Are these your words? Look at Home in the preview, tap a category
+- [ ] **The words of the invite:** "Want to know when we add this in your city?" and "As a thank you, you get your own member card today." Are these your words? Look at the end of Explore in the preview, tap a category
 - [ ] **Writing to members:** the website does not send updates by itself. Admin → Data → Download all as CSV, then you write to the people with "Wants updates: yes". How often do you want to write to them?
 - [ ] **The member card** shows @halal_preneur1. When you have your own web address, tell me, and I put it there too
 
@@ -60,8 +60,13 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **The invitation to a shop owner:** read it in Admin → Shops in the preview. Are these your words? You can also change it each time before you copy it
 - [ ] **Admin → Shops once or twice a week:** look at the Instagram page, copy the message, open the chat, send it, tap "I sent it". Do not send many at once, because Instagram can block that
 - [ ] **When a founder sends more answers,** the business shows "sent more" in admin. Look, then tap "Use these answers". Changed photos and prices leave the box "Checked by Halalpreneur" until you check again
-- [ ] **"I take nothing":** the invitation tells owners the page is free and you take nothing from orders. Is that always right?
+- [ ] **"We take nothing":** the invitation tells owners the page is free and we take nothing from orders. Is that always right?
 - [ ] **New lines in Privacy and Terms** (shop tips, "Add more", founder kit): please read them once
+
+- [ ] **"We" instead of "I":** I changed this everywhere, also in the invitation, the 3 WhatsApp messages and the Privacy page. Only next to your photo it still says "I". Read the messages once in Admin in the preview. Do they still sound like you?
+- [ ] **Your sentence next to your photo on Home:** "I look at every page by hand before you see it." Is that right for you?
+- [ ] **New line in Privacy** ("The heart: save and support"): please read it once
+- [ ] **Feature one shop** in Admin when you are live. It gets the big label on Explore. Change it every week, then people see something new
 
 ## 📸 Photos
 
@@ -83,8 +88,9 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 
 ## 📱 After it is online
 
+- [ ] **Try it like an app** on a real iPhone and a real Android phone: the bar at the bottom, a heart, Saved, the arrow back, and the order button above the bar. I could only test with a computer that acts like a phone
 - [ ] Send the website link to yourself on WhatsApp and on Instagram. Do you see the picture and the name?
-- [ ] Try "Add to my phone" on Home, once on an iPhone and once on an Android phone. I could only test it on a computer
+- [ ] Try "Add to my phone" on the page Me, once on an iPhone and once on an Android phone. I could only test it on a computer
 - [ ] The setting `SITE_URL` must be there, or the daily email has no button to open admin
 - [ ] Send yourself one report from a business page. Does the email come? Next morning after 9: does the daily email come? Look in Spam too
 - [ ] Open a founder kit, save the poster and scan the code with a second phone. Print one page to see if it is sharp
@@ -93,6 +99,7 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 
 ## ✅ Done
 
+- [x] The bar at the bottom, the heart, Saved, Me, shorter Home and small labels (step 12, by Claude)
 - [x] Founder form and email to you (step 3, by Claude)
 - [x] Admin page (step 4, by Claude)
 - [x] The website reads from the database, support, report and investor request work (step 5, by Claude)

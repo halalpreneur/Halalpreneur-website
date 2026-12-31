@@ -1,0 +1,15 @@
+---
+// Only labels, no whole page ( /saved/labels?shops=crumbs-by-sana,glow-ritual ). The phone asks for its saved shops.
+// Nothing about the visitor is saved here.
+import BusinessLabel from '../../components/BusinessLabel.astro';
+import { pageRules, theseLive } from '../../server/live';
+
+export const prerender = false;
+export const partial = true; // no <html> and no <head> around it
+
+const shops = (Astro.url.searchParams.get('shops') ?? '').split(',');
+const live = await theseLive(shops); // in the same order. null = the database does not answer
+pageRules(Astro.response, !!live);
+---
+
+{live?.map((b) => <BusinessLabel business={b} />)}

@@ -1,0 +1,18 @@
+// Puts the labels of the saved shops on the page ( /saved and /me ). This phone knows only their addresses.
+// The labels come fresh from our server, so a price is never old and a removed shop is not there.
+import { paintHearts, savedShops } from './saved';
+
+/** Gives back how many labels are shown. null = no internet. */
+export async function showSaved(box: HTMLElement, most = 60): Promise<number | null> {
+  const shops = savedShops().slice(0, most);
+  if (!shops.length) return 0;
+  try {
+    const answer = await fetch(`/saved/labels?shops=${shops.join()}`, { signal: AbortSignal.timeout(15_000) });
+    if (!answer.ok) return null;
+    box.innerHTML = await answer.text(); // made by our own server from public answers
+    paintHearts(box);
+    return box.children.length;
+  } catch {
+    return null;
+  }
+}

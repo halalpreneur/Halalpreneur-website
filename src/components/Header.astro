@@ -1,46 +1,44 @@
 ---
-// The top bar on every page. On a phone the links hide behind the menu button.
+// The top of every page. A laptop has the whole menu here. A phone has only the logo, and the menu is the bar at the bottom ( TabBar.astro ).
 import Logo from './Logo.astro';
+import { investorsInMenu } from '../server/live';
 
+const investors = !Astro.isPrerendered && (await investorsInMenu());
 const links = [
   { text: 'Explore', href: '/explore' },
+  { text: 'Saved', href: '/saved' },
   { text: 'For founders', href: '/list' },
-  { text: 'For investors', href: '/investors' },
+  ...(investors ? [{ text: 'For investors', href: '/investors' }] : []),
+  { text: 'Me', href: '/me' },
 ];
 // /explore.html and /explore/ are both the page /explore
 const here = Astro.url.pathname.replace(/(\.html|\/)$/, '');
+// Pages that are not in the bar get a "Back" arrow on a phone. Opened from the home screen, an iPhone has no other one.
+const back = ['', '/explore', '/saved', '/me', '/list'].includes(here) ? '' : here.startsWith('/b/') ? '/explore' : here.startsWith('/list') ? '/list' : '/me';
 ---
 
-<header class="top" id="top">
+<header class="top">
   <div class="wrap">
+    {back && (
+      <a class="back" href={back} aria-label="Back" id="go-back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3"></path></svg>
+      </a>
+    )}
     <Logo />
-    <nav aria-label="Main" id="nav">
+    <nav aria-label="Main">
       {links.map((link) => (
         <a href={link.href} aria-current={here === link.href ? 'page' : undefined}>{link.text}</a>
       ))}
-      <a class="btn" href="/list">List your business</a>
+      <a class="btn" href="/list/form">List your business</a>
     </nav>
-    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav">
-      <svg viewBox="0 0 24 24" aria-hidden="true"
-        ><path d="M3 7h18M3 12h18M3 17h18" stroke="currentColor" stroke-width="2.4"></path></svg
-      >
-    </button>
   </div>
 </header>
 
 <script>
-  // Open and close the menu on a phone.
-  const top = document.getElementById('top')!;
-  const burger = document.getElementById('burger')!;
-  const setMenu = (open: boolean) => {
-    top.classList.toggle('open', open);
-    burger.setAttribute('aria-expanded', String(open));
-  };
-  burger.addEventListener('click', () => setMenu(!top.classList.contains('open')));
-  top.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && top.classList.contains('open')) {
-      setMenu(false);
-      burger.focus();
-    }
+  // "Back" goes to the page you came from, with your search still in it. From outside it follows its link.
+  document.getElementById('go-back')?.addEventListener('click', (event) => {
+    if (!document.referrer.startsWith(location.origin + '/') || history.length < 2) return;
+    event.preventDefault();
+    history.back();
   });
 </script>

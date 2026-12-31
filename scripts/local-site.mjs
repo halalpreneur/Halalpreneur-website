@@ -72,7 +72,8 @@ export const browserTool = () => createRequire(execFileSync('npm', ['root', '-g'
 const mark = '00000000-0000-4000-8000-';
 export const isMadeUp = `send_id LIKE '${mark}%'`;
 export const allTicks = Object.fromEntries(['photos', 'links', 'prices', 'number', 'halal', 'money'].map((key) => [`ok-${key}`, 'yes']));
-export const photoFile = (name) => ['test-data/photos/', 'public/photos/'].map((folder) => folder + name).find((path) => existsSync(path));
+// The small copies ( 480 px ) are as heavy as the ones the founder form makes, so a speed test is honest
+export const photoFile = (name, size) => [...(size === 'small' ? ['test-data/photos/small/'] : []), 'test-data/photos/', 'public/photos/'].map((folder) => folder + name).find((path) => existsSync(path));
 
 export function removeMadeUp() {
   for (const { id } of sql(`SELECT id FROM businesses WHERE ${isMadeUp}`)) {
@@ -90,7 +91,7 @@ async function sendOne(site, { photos, face, productPhotos = {}, day, supports, 
   const form = new FormData();
   form.set('answers', JSON.stringify({ ...answers, sendId: mark + String(i).padStart(12, '0') }));
   const add = (field, name) => {
-    for (const size of ['big', 'small']) form.set(`${field}-${size}`, new Blob([readFileSync(photoFile(name))]), name);
+    for (const size of ['big', 'small']) form.set(`${field}-${size}`, new Blob([readFileSync(photoFile(name, size))]), name);
   };
   // The form needs one photo now. But older businesses have none, so we take it out again below
   (photos.length ? photos : ['sample-soap.jpg']).forEach((name, n) => add(`photo${n + 1}`, name));
@@ -165,7 +166,7 @@ export async function loadMore(site, ref) {
   const [{ more_code: code }] = sql('SELECT more_code FROM businesses WHERE ref = ?', ref);
   const form = new FormData();
   form.set('answers', JSON.stringify({ ...founderAddedMore.answers, code, seconds: 60 }));
-  for (const size of ['big', 'small']) form.set(`photo1-${size}`, new Blob([readFileSync(photoFile(founderAddedMore.photo))]), 'photo.jpg');
+  for (const size of ['big', 'small']) form.set(`photo1-${size}`, new Blob([readFileSync(photoFile(founderAddedMore.photo, size))]), 'photo.jpg');
   const answer = await fetch(site + '/api/more', { method: 'POST', body: form, headers: { origin: site, 'cf-connecting-ip': `made-up-${Math.random()}` } }).then((r) => r.json());
   if (!answer.ok) throw new Error(`Add more: ${JSON.stringify(answer)}`);
 }

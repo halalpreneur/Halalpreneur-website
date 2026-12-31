@@ -1,0 +1,94 @@
+---
+// "Me" ( /me ): everything that belongs to this visitor, on one page. There is no login:
+// the card and the saved shops are on this phone, so our server knows nothing about it.
+import Layout from '../layouts/Layout.astro';
+import AddToPhone from '../components/AddToPhone.astro';
+import Contact from '../components/Contact.astro';
+import { notChecked } from '../data/checks';
+import { myLinks } from '../data/my-links';
+import '../styles/pages.css';
+import '../styles/search.css'; // the small labels
+import '../styles/rating.css';
+import '../styles/me.css';
+
+export const prerender = false; // the link preview needs our full address, and only the server knows it
+---
+
+<Layout title="Me: my card and my saved shops | Halalpreneur" description="Your member card, your saved shops and help. No login needed.">
+  <section class="wrap page me-page">
+    <h1 id="hello">Me</h1>
+
+    <div class="lab mus my-card"><div class="in">
+      <canvas id="small-card" aria-hidden="true"></canvas>
+      <div>
+        <h2 id="card-title">My member card</h2>
+        <p id="card-text">Your own number in the ummah, and a card for your Story. It is free.</p>
+        <a class="btn ink" href="/member" id="card-link">Get my member card</a>
+      </div>
+    </div></div>
+
+    <div class="my-shops">
+      <div class="title-row"><h2>My saved shops</h2><a href="/saved" id="all-saved" hidden>See all</a></div>
+      <p id="no-shops">Nothing saved yet. Tap the heart on a shop, and you find it here.</p>
+      <div class="labels" id="saved"></div>
+    </div>
+
+    <div class="tip-news" data-tip-news hidden></div>
+
+    <div class="lab crm gos"><div class="in">
+      <AddToPhone />
+      <a class="go" href="/list"><b>List my business</b><span>A free page with your own order button.</span></a>
+      <a class="go" href="/suggest"><b>I know a good shop</b><span>Tell us, and we ask the owner.</span></a>
+      <a class="go" href="/about"><b>About Halalpreneur</b><span>Who we are, and the ummah in numbers.</span></a>
+      {myLinks.whatsappChannel && <a class="go" href={myLinks.whatsappChannel} target="_blank" rel="noopener noreferrer"><b>Join the WhatsApp Channel</b><span>Hear when a new shop opens.</span></a>}
+      <a class="go" href={myLinks.instagram} target="_blank" rel="noopener noreferrer"><b>Follow @halal_preneur1</b><span>New shops come on Instagram first.</span></a>
+      <a class="go" href="/investors"><b>For investors</b><span>Meet a founder through a private introduction.</span></a>
+    </div></div>
+  </section>
+
+  <section class="on-crm sec" id="help">
+    <div class="wrap duo top-aligned">
+      <h2>Help</h2>
+      <div>
+        <details><summary>How do I order?</summary><p>Open a shop and tap its order button. It opens WhatsApp, a call or the founder’s own link. You talk to the founder and pay them directly.</p></details>
+        <details><summary>Can I trust a shop?</summary><p>We look at every page by hand first, and the page says what we checked and when. {notChecked} Ask the founder about these before you pay.</p></details>
+        <details><summary>What does the heart do?</summary><p>It saves the shop on this phone and tells the founder that one more person supports them. Tap it again to take both back.</p></details>
+        <details><summary>Where are my saved shops kept?</summary><p>Only on this phone, in this browser. If you clear your browser or change your phone, the list is gone.</p></details>
+        <details><summary>Something is wrong with a shop</summary><p>Open its page and tap “Report this page” at the end. We read every report.</p></details>
+        <details><summary>I have another question</summary><p>Please <Contact />.</p></details>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { drawCard, fontsReady } from '../scripts/draw-card';
+  import { savedMember } from '../scripts/invite';
+  import { savedShops } from '../scripts/saved';
+  import { showSaved } from '../scripts/saved-labels';
+  import '../scripts/tip-news';
+
+  const byId = (id: string) => document.getElementById(id)!;
+  const member = savedMember();
+  if (member) {
+    byId('hello').textContent = `Assalamu alaikum, ${member.name.split(' ')[0]}`;
+    byId('card-title').textContent = `Ummah member no. ${member.number.toLocaleString('en-IN')}`;
+    byId('card-text').textContent = 'Share it on your Story, or change its colour.';
+    byId('card-link').textContent = 'Open my card';
+  }
+  void fontsReady().then(() => drawCard(byId('small-card') as HTMLCanvasElement, member ?? { number: 0, name: '', city: '', year: 0, colour: 'red' }));
+
+  const all = savedShops().length;
+  if (all) {
+    byId('no-shops').hidden = true;
+    const link = byId('all-saved');
+    link.hidden = false;
+    if (all > 1) link.textContent = `See all ${all}`;
+    void showSaved(byId('saved'), 4).then((shown) => {
+      if (shown) return;
+      byId('no-shops').hidden = false;
+      byId('no-shops').textContent = shown === null ? 'Your list is safe on this phone, but we can’t load it now. Please check your internet.' : 'The shops you saved are not listed any more.';
+      link.hidden = true;
+    });
+  }
+</script>

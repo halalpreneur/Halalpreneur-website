@@ -84,7 +84,7 @@ try {
   await Promise.all([
     async () => {
       const tab = await newTab();
-      await tab.goto(site);
+      await tab.goto(`${site}/explore`);
       await tab.fill('#find-text', 'cakes');
       await tab.tap('#find .btn');
       await tab.locator('#results a.lab:visible').first().tap();
@@ -130,7 +130,7 @@ try {
     },
     async () => {
       const tab = await newTab();
-      await tab.goto(site);
+      await tab.goto(`${site}/me`);
       await tab.tap('#install');
       check('“Add to my phone” shows the steps', await tab.locator('#install-message').isVisible());
     },
@@ -138,7 +138,7 @@ try {
 
   title('Link previews, sitemap, app');
   const tag = (text, name) => text.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`))?.[1];
-  for (const path of ['/', '/explore', '/b/first-shop', '/list', '/list/form', '/investors', '/member', '/about', '/privacy', '/terms']) {
+  for (const path of ['/', '/explore', '/b/first-shop', '/list', '/list/form', '/investors', '/member', '/me', '/about', '/privacy', '/terms']) {
     const { text } = await open(path);
     const picture = tag(text, 'og:image') ?? '';
     const file = picture.startsWith(site) ? await fetch(picture) : null;

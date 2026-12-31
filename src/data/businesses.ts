@@ -22,7 +22,7 @@ export interface Business {
   story: string; // why the founder started. Can be empty
   featured: boolean; // MAS tapped "Feature it" in admin
   openToInvestors: boolean;
-  supports: number; // how many browsers tapped "I support this"
+  supports: number; // how many browsers tapped the heart
   rated: Rated; // only ratings that MAS approved
   liveSince: string; // the day it came to the website, like 2026-12-24
   placeNo: number; // 1 = the first business that went live. Up to 50 it is "One of the first 50"

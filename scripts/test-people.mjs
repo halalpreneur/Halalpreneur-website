@@ -45,8 +45,8 @@ const visitOf = (tab) => tab.evaluate(() => JSON.parse(localStorage.getItem('vis
 try {
   title('What are you looking for?');
   const tab = await newPhone('no-preference');
-  await tab.goto(site);
-  await until('the open page is counted', (e) => one(e) && e[0].detail === '/', () => events('page'));
+  await tab.goto(`${site}/explore`);
+  await until('the open page is counted', (e) => one(e) && e[0].detail === '/explore', () => events('page'));
   check('the invite is not there before a tap', !(await tab.locator('#invite').isVisible()));
   await tab.tap('[data-wish="Food and drinks"]');
   const wishes = () => sql('SELECT category, city FROM interests ORDER BY id').map((w) => `${w.category}/${w.city}`).join();
@@ -104,7 +104,7 @@ try {
   await tab.goto(`${site}/member`);
   await tab.locator('.member-card img').waitFor();
   check('the card is still there later, in the same colour', await tab.locator('.inks [value=blu]').isChecked());
-  await tab.goto(site);
+  await tab.goto(`${site}/explore`);
   await tab.tap('[data-wish="Services"]');
   check('a member is not asked again, and finds the card', (await tab.locator('.wish-card').isVisible()) && !(await tab.locator('#invite').isVisible()));
   const visit = await visitOf(tab);

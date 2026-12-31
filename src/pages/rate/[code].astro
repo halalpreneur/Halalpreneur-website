@@ -57,7 +57,7 @@ Astro.response.headers.set('Referrer-Policy', 'same-origin'); // other websites 
       document.getElementById('rated-already')!.hidden = false;
     } else if (!ticket) {
       form.querySelector('.btn')!.setAttribute('disabled', '');
-      form.querySelector('[role=alert]')!.textContent = 'Your browser blocks its memory, so I can’t take your rating here. Please open the link in another browser.';
+      form.querySelector('[role=alert]')!.textContent = 'Your browser blocks its memory, so we can’t take your rating here. Please open the link in another browser.';
     }
     page.addEventListener('sent', () => nowRated(slug));
   }

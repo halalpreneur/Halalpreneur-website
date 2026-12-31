@@ -1,6 +1,8 @@
 ---
-// One matchbox label for one business. Used on Home, Explore and the business page.
+// One matchbox label for one business, with a heart to save it. Used on Home, Explore, Saved and the business page.
+// In a list ( class "labels" in search.css ) it is small, two in a row on a phone. "star" = the one big label.
 import Art from './Art.astro';
+import Heart from './Heart.astro';
 import Stars from './Stars.astro';
 import { categoryOf, labelColour } from '../data/categories';
 import { priceText, type Business } from '../data/businesses';
@@ -13,30 +15,28 @@ import '../styles/rating.css';
 interface Props {
   business: Business;
   now?: boolean; // load the photo at once. All others wait until they are nearly on the screen
-  class?: string;
-  style?: string;
+  star?: boolean; // the big label of the featured shop
 }
-const { business: b, now, class: extra = '', style } = Astro.props;
+const { business: b, now, star } = Astro.props;
 const category = categoryOf(b.category);
 const find = asFindable(b);
 // The strip at the end says if you can buy here. When somebody searches, src/scripts/search-bar.ts changes it.
 const { why } = placeOf(find, cityName(b.city), '');
 ---
 
-<a
-  class:list={['lab', labelColour(b.name), extra]}
-  style={style}
-  href={`/b/${b.slug}`}
-  data-find={JSON.stringify(find)}
->
-  <div class="in">
-    <div class="edge"><span>{b.city}</span><span>{priceText(b)}</span></div>
-    <div class:list={['win', category.window, !b.photo && 'obj']}>
-      {b.photo ? <img src={`${b.photo}-small`} alt="" loading={now ? undefined : 'lazy'} /> : <Art name={category.art} />}
+<div class:list={['shop', star && 'star']} data-find={JSON.stringify(find)} data-featured={b.featured || undefined}>
+  <a class:list={['lab', labelColour(b.name)]} href={`/b/${b.slug}`}>
+    <div class="in">
+      <div class="edge"><span class="city">{b.city}</span><span class="price">{priceText(b)}</span></div>
+      <div class:list={['win', category.window, !b.photo && 'obj']}>
+        {b.photo ? <img src={`${b.photo}-small`} alt="" loading={now ? undefined : 'lazy'} fetchpriority={now ? 'high' : undefined} decoding="async" /> : <Art name={category.art} />}
+      </div>
+      <h3>{b.name}</h3>
+      <p class="rated">{b.rated.count ? <><Stars rated={b.rated} /><span>{average(b.rated)} ({b.rated.count.toLocaleString('en-IN')}<span class="vh"> {b.rated.count === 1 ? 'rating' : 'ratings'}</span>)</span></> : 'New'}</p>
+      <p class="what">{b.line}</p>
+      {b.featured && <p class="picked">Featured by Halalpreneur</p>}
+      <p class="why">{why}</p>
     </div>
-    <h3>{b.name}</h3>
-    <p class="rated">{b.rated.count ? <><Stars rated={b.rated} /><span>{average(b.rated)} ({b.rated.count.toLocaleString('en-IN')}<span class="vh"> {b.rated.count === 1 ? 'rating' : 'ratings'}</span>)</span></> : 'New'}</p>
-    <p class="what">{b.line}</p>
-    <p class="why">{why}</p>
-  </div>
-</a>
+  </a>
+  <Heart business={b} />
+</div>

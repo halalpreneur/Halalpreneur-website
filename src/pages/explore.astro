@@ -7,6 +7,7 @@ import NeedBox from '../components/NeedBox.astro';
 import OpenLabel from '../components/OpenLabel.astro';
 import SearchBar from '../components/SearchBar.astro';
 import Invite from '../components/Invite.astro';
+import Wishes from '../components/Wishes.astro';
 import RateAsk from '../components/RateAsk.astro';
 import Sorry from '../components/Sorry.astro';
 import { categories } from '../data/categories';
@@ -24,6 +25,7 @@ const live = await forSearch(); // null = the database does not answer
 pageRules(Astro.response, !!live);
 const businesses = live?.businesses ?? [];
 const total = businesses.length;
+const star = businesses.find((b) => b.featured); // the newest featured shop gets the big label
 ---
 
 <Layout title="Explore Muslim businesses | Halalpreneur" description="Say what you need and your city. Find Muslim businesses near you or who deliver to you, and order directly from the founder.">
@@ -34,14 +36,15 @@ const total = businesses.length;
     <section class="wrap page" id="explore" data-total={total}>
       <div class="results-head">
         <div>
-          <h1 class="asked" id="asked">{total ? 'Who makes what you need?' : 'The first labels are on their way'}</h1>
+          <h1 class="asked" id="asked">{total ? 'Who makes what you need?' : 'The first shops are on their way'}</h1>
           <p class="lead sum" id="sum" aria-live="polite">
-            {total === 0 && 'We are opening now, so there is nothing to buy yet. Every founder is checked by hand, and the first ones appear here soon.'}
+            {total === 0 && 'We are opening now, so there is nothing to buy yet. We check every founder by hand, and the first ones come here soon.'}
+            {total > 0 && `${total} Muslim ${total === 1 ? 'business' : 'businesses'}, each one checked by hand.`}
           </p>
         </div>
         <div class="row">
           <button class="text" id="clear" hidden>Show everything</button>
-          <label class="sort" id="sort" hidden>Sort by <select id="sort-by"><option value="">Best match</option>{Object.entries(sorts).map(([key, name]) => <option value={key}>{name}</option>)}</select></label>
+          <label class="sort" id="sort" hidden={total < 2}>Sort by <select id="sort-by"><option value="">Best match</option>{Object.entries(sorts).map(([key, name]) => <option value={key}>{name}</option>)}</select></label>
         </div>
       </div>
       {total >= 5 && (
@@ -53,17 +56,24 @@ const total = businesses.length;
           ))}
         </div>
       )}
-      <!-- The script below puts each label in the right part -->
-      <div class="sorted sorting">
+      <!-- The script below puts each label in the right part. Did somebody search? Then the labels wait for it, so nothing jumps -->
+      <div class:list={['sorted', Astro.url.search && 'sorting']}>
         <h2 class="vh">Results</h2>
-        <div class:list={['grid', !total && 'first']} id="results">
-          {businesses.map((b) => <BusinessLabel business={b} />)}
+        <div class:list={['labels', !total && 'first']} id="results">
+          {star && <BusinessLabel business={star} now star />}
+          {businesses.filter((b) => b !== star).map((b, i) => <BusinessLabel business={b} now={!star && i < 2} />)}
           <OpenLabel title={total ? undefined : 'Be the first founder here'} />
         </div>
         <NeedBox />
         <div id="more" hidden>
           <h2 class="part-title" id="more-title"></h2>
-          <div class="grid" id="more-labels"></div>
+          <div class="labels" id="more-labels"></div>
+        </div>
+        <!-- Nobody typed anything: one tap on a category is enough. With words the box "Tell us" above comes instead -->
+        <div class="wish-box stack" id="wish-box">
+          <h2 class="part-title">What should we add next?</h2>
+          <p>Tap what you miss, and we look for a Muslim founder who makes it. No name, no login.</p>
+          <Wishes />
         </div>
         <Invite />
       </div>
@@ -82,7 +92,7 @@ const total = businesses.length;
   if (page) {
     const byId = (id: string) => document.getElementById(id)!;
     const labels = [...page.querySelectorAll<HTMLElement>('#results [data-find]')];
-    const open = page.querySelector<HTMLElement>('#results .open')!; // "Your business here"
+    const open = page.querySelector<HTMLElement>('#results .open-shop')!; // "Your business here"
     const chips = [...page.querySelectorAll<HTMLElement>('[data-chip]')];
     const bar = searchBar(labels, () => { asked = true; change(); });
     const sort = byId('sort-by') as HTMLSelectElement;
@@ -105,11 +115,19 @@ const total = businesses.length;
       const by = sort.value as Sort | '';
       const fits = sorted([...near, ...reach], by);
 
-      byId('results').replaceChildren(...fits.map(bar.label));
-      if (everything) byId('results').append(open);
+      // The featured shop is big and comes first, but only while nobody asked for something. A search is never pushed around.
+      for (const label of labels) label.classList.remove('star');
+      const star = everything && !city && !by && labels.find((label) => label.dataset.featured);
+      if (star) star.classList.add('star');
+      const found = fits.map(bar.label);
+      const order = star ? [star, ...found.filter((label) => label !== star)] : found;
+      if (everything) order.push(open);
+      // Already in this order? Then we do not touch them, so the photos show at once
+      const box = byId('results');
+      if (box.children.length !== order.length || order.some((label, i) => box.children[i] !== label)) box.replaceChildren(...order);
 
       // Close matches. Nothing at all? Then what you can buy from here anyway, so the page is never empty.
-      const more = sorted(everything ? rest : close.length ? close.slice(0, 6) : fits.length ? [] : rest.slice(0, 3), by);
+      const more = sorted(everything ? rest : close.length ? close.slice(0, 8) : fits.length ? [] : rest.slice(0, 4), by);
       byId('sort').hidden = fits.length < 2 && more.length < 2;
       byId('more-labels').replaceChildren(...more.map(bar.label));
       byId('more').hidden = !more.length;
@@ -131,11 +149,12 @@ const total = businesses.length;
       if (chips.length) byId('chips').hidden = !!words; // one search at a time: words or a category
 
       // The box "Tell us": already filled, so one tap is enough
-      // Nobody has it: the box comes first. Else it fills the empty place next to the labels, and on a phone it comes last.
+      // Nobody has it: the box comes first. Else it comes last. Nobody asked for anything: then the taps come instead, never both.
       const nobody = !fits.length && !!words;
       if (nobody) byId('results').after(byId('need'));
-      else if (matchMedia('(min-width:761px)').matches) byId('results').append(byId('need'));
       else byId('more').after(byId('need'));
+      byId('need').hidden = everything;
+      byId('wish-box').hidden = !everything;
       page!.querySelector('.sorted')!.append(byId('invite'));
       byId('need').dispatchEvent(new CustomEvent('fill', {
         detail: { words: nobody ? result.words : '', title: nobody ? 'Should we find someone for you?' : words || category ? 'Not the right one?' : 'Can’t find it?' },
@@ -193,6 +212,6 @@ const total = businesses.length;
       change();
     });
     change();
-    page.querySelector('.sorting')!.classList.remove('sorting');
+    page.querySelector('.sorting')?.classList.remove('sorting');
   }
 </script>

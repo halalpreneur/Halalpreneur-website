@@ -25,11 +25,26 @@ const usePreviewAddress = (code) =>
   code.replaceAll('location.host}', '"example.com"}').replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState').replaceAll('location.assign', 'preview.go')
     .replaceAll('localStorage', 'preview.memory').replaceAll('navigator.share', 'preview.share').replaceAll('navigator.canShare', 'preview.canShare');
 
-async function joinScript(path) {
-  const bundle = await rolldown({ input: resolve(built, path.slice(1)) });
-  const { output } = await bundle.generate({ format: 'iife' });
-  await bundle.close();
-  return output[0].code;
+// All scripts of one page become one script. So a file that two of them use runs only once, like on the real website.
+const joined = new Map();
+async function joinScripts(parts) {
+  const key = parts.join('\n//next\n');
+  if (!joined.has(key)) {
+    const names = parts.map((_, i) => `\0part-${i}`);
+    const bundle = await rolldown({
+      input: 'all-parts',
+      plugins: [{
+        name: 'parts',
+        resolveId: (id) => (id === 'all-parts' ? '\0all-parts' : names.includes(id) ? id : null),
+        load: (id) => (id === '\0all-parts' ? names.map((name) => `import ${JSON.stringify(name)};`).join('\n') : names.includes(id) ? parts[names.indexOf(id)] : null),
+      }],
+      treeshake: false,
+    });
+    const { output } = await bundle.generate({ format: 'iife' });
+    await bundle.close();
+    joined.set(key, output[0].code);
+  }
+  return joined.get(key);
 }
 
 // "all" = the finished page (HTML) for each address
@@ -46,16 +61,18 @@ async function pack(all) {
     });
 
     // 2. The scripts, in the order of the page
-    const scripts = [];
+    const parts = [];
     for (const [, attrs, code] of html.matchAll(/<script type="module"([^>]*)>([\s\S]*?)<\/script>/g)) {
       const src = attrs.match(/src="([^"]+)"/);
       if (!src && /\bfrom\s*["']\.|\bimport\s*["'(]/.test(code)) throw new Error(`${address}: this script can't be packed yet`);
-      scripts.push(keepOnce(usePreviewAddress(src ? await joinScript(src[1]) : code), codes));
+      parts.push(src ? `import ${JSON.stringify(resolve(built, src[1].slice(1)))};` : code);
     }
+    const scripts = parts.length ? [keepOnce(usePreviewAddress(await joinScripts(parts)), codes)] : [];
 
     // 3. The page itself
-    const body = html.match(/<body[^>]*>([\s\S]*)<\/body>/)[1].replace(/<script type="module"[\s\S]*?<\/script>/g, '');
-    pages[address] = { title: html.match(/<title>(.*?)<\/title>/)[1], css: keepOnce(css), body, scripts };
+    const [, look, inside] = html.match(/<body(?: class="([^"]*)")?[^>]*>([\s\S]*)<\/body>/);
+    const body = inside.replace(/<script type="module"[\s\S]*?<\/script>/g, '');
+    pages[address] = { title: html.match(/<title>(.*?)<\/title>/)[1], css: keepOnce(css), look, body, scripts };
   }
   return pages;
 }
@@ -74,12 +91,13 @@ const admin = await pack(pages.admin);
 const { contactsFile } = pages;
 
 const photos = Object.fromEntries(files.filter((f) => f.startsWith('/photos/')).map((f) => [f, asText(join(built, f))]));
-for (const name of readdirSync('test-data/photos')) photos[`/photos/${name}`] = asText(join('test-data/photos', name));
+for (const name of readdirSync('test-data/photos').filter((name) => extname(name))) photos[`/photos/${name}`] = asText(join('test-data/photos', name));
+photos['/icons/names.svg'] = asText(join(built, 'icons/names.svg'));
 const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
 const result = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Halalpreneur preview</title>
-<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, coin yellow, violet and pink. You can say what you need and your city in one search bar, with spelling mistakes or in Hinglish, and see why each business is shown. You can open every business page, tap I support this, and switch between 0, 1, 5 and 11 businesses at the top, or see the kind message when the database is away. Each business page shows what was checked and when, has an Order this button for every product, and photos that open big with swipe and zoom. You can fill the short founder form in about 2 minutes with one photo and make a dark photo brighter, see the page grow while you type, and see the notification email. You can sort by highest rated, newest or lowest price, read ratings, tap order, tap Next day and rate the business with stars. You can tap what you are looking for, get a numbered member card in the size of an Instagram Story and save it. With fewer than 10 businesses Home speaks to founders first, with 50 matches. Every business has a founder kit with a Story picture, a QR poster, parcel labels and a badge. Anyone can suggest a good shop. The Admin button opens the private admin page with a login, a list of new businesses, a checklist, and a data page with what people want. All businesses are made up and the forms only pretend to send.">
+<meta name="claude:search" content="Tap-through preview of the Halalpreneur website, a directory of Muslim businesses drawn like old matchbox labels in green, clay, yellow, violet and pink. Use it like a phone app: search, save shops with a heart, open shop pages, see a member card, fill the founder form, and open the pretend admin page. The bar on top switches between 0, 1, 5 and 11 shops. All businesses are made up and nothing is sent.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>${[...fonts].join('\n')}</style><style id="page-css"></style>
 <style>#switch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 16px;background:#4A0D1A;color:#FFF3DC;font:600 14px/1.3 Anek,sans-serif}
@@ -127,9 +145,16 @@ const result = `<!DOCTYPE html>
   window.fetch = async (url, options) => {
     if (url === '/admin/do') throw new Error('The preview has no server, so it can’t save a photo.');
     if (url === '/api/support') {
-      const { slug } = JSON.parse(options.body);
-      const note = document.querySelector('[data-support="' + slug + '"] .note').textContent;
-      return Response.json({ count: Number(note.replace(/[^0-9]/g, '')) + 1 });
+      const { slug, on } = JSON.parse(options.body);
+      const real = Number((sets.all['/b/' + slug]?.body.match(/([0-9,]+) (?:people|person) support/) ?? ['', '0'])[1].replace(',', ''));
+      return Response.json({ count: real + (on ? 1 : 0) });
+    }
+    if (String(url).startsWith('/saved/labels')) { // the labels are on Explore already
+      if (set === 'off') return new Response('', { status: 503 });
+      const explore = document.createElement('template');
+      explore.innerHTML = withPhotos(sets[set]['/explore'].body);
+      const labels = String(url).split('=')[1].split(',').map((slug) => explore.content.querySelector('[data-save="' + slug + '"]')?.closest('.shop'));
+      return new Response(labels.map((label) => { label?.classList.remove('star'); return label?.outerHTML ?? ''; }).join(''));
     }
     if (url === '/api/count' || url === '/api/interest' || url === '/api/order' || url === '/api/need' || url === '/api/suggest') return Response.json({ ok: true });
     if (url === '/api/member') {
@@ -184,6 +209,7 @@ const result = `<!DOCTYPE html>
     body.replace(/href="https:[/][/]wa.me[^"]*"/g, (link) => putIn(link, '%0A%0A', encodeURIComponent(toFounder))),
     '\\n\\n', asHtml(toFounder));
 
+  const withPhotos = (body) => { for (const path in photos) body = body.replaceAll(path, photos[path]); return body; };
   function show(address) {
     say(sayNext);
     sayNext = '';
@@ -191,8 +217,8 @@ const result = `<!DOCTYPE html>
     if (isAdmin && !loggedIn) { address = '/admin/login'; say('Preview: write anything as the key, then tap Log in. The real one needs your secret key.'); }
     const page = (isAdmin ? admin[address] : sets[set][address]) ?? sets[set]['/404'];
     current = address;
-    let body = isAdmin ? putWords(page.body) : page.body;
-    for (const path in photos) body = body.replaceAll(path, photos[path]);
+    const body = withPhotos(isAdmin ? putWords(page.body) : page.body);
+    document.body.className = page.look ?? '';
     document.title = page.title;
     document.getElementById('page-css').textContent = styles[page.css];
     for (const button of document.querySelectorAll('#switch button')) button.setAttribute('aria-pressed', button.dataset.set === set);
@@ -230,10 +256,7 @@ const result = `<!DOCTYPE html>
     const button = event.target.closest('#switch button');
     if (button?.hasAttribute('data-admin')) return go(current.startsWith('/admin') ? '/' : '/admin');
     if (button?.hasAttribute('data-new')) { // forget this visitor, so the invite comes again
-      preview.memory.removeItem('member');
-      preview.memory.removeItem('visit');
-      preview.memory.removeItem('orders');
-      preview.memory.removeItem('tips');
+      for (const key of ['member', 'visit', 'orders', 'tips', 'saved', 'support-number']) preview.memory.removeItem(key);
       return go('/');
     }
     if (button?.hasAttribute('data-next-day')) { // pretends that one day went by since you tapped an order button

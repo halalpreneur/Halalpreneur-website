@@ -1,0 +1,35 @@
+---
+// The saved shops ( /saved ). Which ones, only this phone knows. No login.
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/pages.css';
+import '../../styles/search.css';
+import '../../styles/rating.css';
+
+export const prerender = false; // the link preview needs our full address, and only the server knows it
+---
+
+<Layout title="Saved shops | Halalpreneur" description="The Muslim businesses you saved. No login needed.">
+  <section class="wrap page saved-page">
+    <h1 class="asked">Saved shops</h1>
+    <p class="lead sum" id="saved-text" role="status">Tap the heart on a shop, and it waits for you here. The founder sees one more supporter. The list stays on this phone, and you need no login.</p>
+    <div class="labels" id="saved"></div>
+    <a class="btn" id="find-more" href="/explore">Find a shop</a>
+  </section>
+</Layout>
+
+<script>
+  import { savedShops } from '../../scripts/saved';
+  import { showSaved } from '../../scripts/saved-labels';
+
+  const text = document.getElementById('saved-text')!;
+  const all = savedShops().length;
+  if (all) {
+    text.textContent = 'Opening your list…';
+    void showSaved(document.getElementById('saved')!).then((shown) => {
+      if (shown === null) return void (text.textContent = 'Your list is safe on this phone, but we can’t load it now. Please check your internet and open this page again.');
+      const gone = all - shown;
+      text.textContent = `${shown} ${shown === 1 ? 'shop' : 'shops'} on this phone.${gone > 0 ? ` ${gone === 1 ? 'One shop is' : `${gone} shops are`} not listed at the moment.` : ''}`;
+      document.getElementById('find-more')!.textContent = 'Find more shops';
+    });
+  }
+</script>

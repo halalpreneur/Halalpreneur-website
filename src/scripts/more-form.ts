@@ -60,12 +60,12 @@ if (form) {
     if (result.ok) {
       form.hidden = true;
       document.getElementById('more-thanks')!.hidden = false;
-      if (result.photosMissing) document.getElementById('more-news')!.textContent = 'Your answers are with me. Some photos did not arrive, so please send them to me on WhatsApp.';
+      if (result.photosMissing) document.getElementById('more-news')!.textContent = 'Your answers are with us. Some photos did not arrive, so please send them to us on WhatsApp.';
       scrollTo(0, 0);
       return document.querySelector<HTMLElement>('#more-thanks h2')!.focus({ preventScroll: true });
     }
     button.disabled = false;
-    button.textContent = 'Send it to MAS';
+    button.textContent = 'Send this shop to us';
     if (result.again) human.again();
     for (const [field, text] of Object.entries(result.errors ?? {})) { const place = placeOf(field); if (place) showError(place, text); }
     say(result.message ?? 'Something needs a fix.');

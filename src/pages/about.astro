@@ -3,10 +3,21 @@
 import Layout from '../layouts/Layout.astro';
 import Reminder from '../components/Reminder.astro';
 import Contact from '../components/Contact.astro';
+import People from '../components/People.astro';
+import UmmahNumbers from '../components/UmmahNumbers.astro';
+import { allLive, pageRules } from '../server/live';
+import { checks, notChecked } from '../data/checks';
 import { aboutMe, myLinks } from '../data/my-links';
 import '../styles/pages.css';
+import '../styles/sections.css';
 
-export const prerender = false; // the link preview needs our full address, and only the server knows it
+export const prerender = false; // made fresh for every visit
+
+const businesses = (await allLive()) ?? []; // the database does not answer? Then the numbers and the faces are not there
+pageRules(Astro.response);
+// "Meet the people": a founder with a photo comes before one without. With fewer than 4 we skip this part.
+const points = (b: (typeof businesses)[number]) => (b.featured ? 2 : 0) + (b.founderPhoto ? 1 : 0);
+const people = [...businesses].sort((a, b) => points(b) - points(a)).slice(0, 4);
 ---
 
 <Layout title="About | Halalpreneur" description="Halalpreneur is a home for Muslim businesses, built and checked by hand by MAS.">
@@ -51,19 +62,33 @@ export const prerender = false; // the link preview needs our full address, and 
     </section>
   )}
 
-  <section class="on-pnk sec">
+  <section class="on-mus sec">
     <div class="wrap duo top-aligned">
       <h2>What this place is for</h2>
       <ul class="rules">
         <li><b>If you want to buy</b><span>Find a Muslim business near you and order from the founder directly.</span></li>
         <li><b>If you run a business</b><span>Get a free page that works like a small website.</span></li>
-        <li><b>If you want to help</b><span>Tap “I support this”, or send a page to one friend.</span></li>
+        <li><b>If you want to help</b><span>Tap the heart on a shop, or send its page to one friend.</span></li>
         <li><b>If you invest</b><span>Meet good founders early, through a private introduction.</span></li>
       </ul>
     </div>
   </section>
 
-  <section class="on-deep sec">
+  {people.length === 4 && <People people={people} />}
+  {businesses.length >= 5 && <UmmahNumbers businesses={businesses} />}
+
+  <section class="on-pnk sec" id="check">
+    <div class="wrap duo top-aligned">
+      <div class="stack">
+        <h2>Checked by Halalpreneur</h2>
+        <p class="lead">Nothing goes live on its own. We look at every page by hand first, and the page shows what we checked and on which day.</p>
+        <p><b>{notChecked}</b> Please ask the founder about these before you buy.</p>
+      </div>
+      <ul class="rules">{checks.map((c) => <li><b>{c.text}</b><span>{c.how}</span></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="sec">
     <div class="wrap duo flipd">
       <div class="stack">
         <h2>Everyone is welcome</h2>

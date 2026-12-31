@@ -8,11 +8,11 @@ interface Check {
   fix: string; // what the founder reads when this point is not good yet
 }
 export const checks: Check[] = [
-  { key: 'photos', text: 'The photos are real', how: 'They show the founder’s own products or work, not pictures copied from the internet.', fix: 'Photos: please send me 3 to 5 real photos of your own products or work.' },
-  { key: 'links', text: 'The links work', how: 'I open the Instagram, website and all other links.', fix: 'Links: one of your links does not open. Please send me the right one.' },
-  { key: 'prices', text: 'The prices are clear', how: 'You see the full price, or you see that you should ask.', fix: 'Prices: please send me the full price of each product.' },
-  { key: 'number', text: 'The order number or link works', how: 'I try it myself before the page goes live.', fix: 'Order number: I could not reach you there. Please send me the right number or link.' },
-  { key: 'halal', text: 'Nothing haram on the page', how: 'No alcohol, pork, gambling, adult content or loans with interest.', fix: 'One product does not fit our rules. Please tell me more about it, or we leave it out.' },
+  { key: 'photos', text: 'The photos are real', how: 'They show the founder’s own products or work, not pictures copied from the internet.', fix: 'Photos: please send us 3 to 5 real photos of your own products or work.' },
+  { key: 'links', text: 'The links work', how: 'We open the Instagram, website and all other links.', fix: 'Links: one of your links does not open. Please send us the right one.' },
+  { key: 'prices', text: 'The prices are clear', how: 'You see the full price, or you see that you should ask.', fix: 'Prices: please send us the full price of each product.' },
+  { key: 'number', text: 'The order number or link works', how: 'We try it ourselves before the page goes live.', fix: 'Order number: we could not reach you there. Please send us the right number or link.' },
+  { key: 'halal', text: 'Nothing haram on the page', how: 'No alcohol, pork, gambling, adult content or loans with interest.', fix: 'One product does not fit our rules. Please tell us more about it, or we leave it out.' },
   { key: 'money', text: 'No investment or “fixed return” offer', how: 'A business that asks the public for money is refused.', fix: 'Please take out the part about investment or returns. We can’t show that.' },
 ];
 

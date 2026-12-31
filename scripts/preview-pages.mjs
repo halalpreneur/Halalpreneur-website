@@ -37,7 +37,7 @@ async function readPublicPages(site, cookie, finished) {
   const read = async () => {
     const live = sql('SELECT slug, name, photos, founder_photo, products FROM live_businesses');
     const pages = {};
-    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/suggest', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`])]) {
+    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/me', '/saved', '/suggest', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`])]) {
       let html = await fetch(site + address).then((r) => r.text());
       // Back to the names of the photo files, because the preview has those
       for (const row of live) {

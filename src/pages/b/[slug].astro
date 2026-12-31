@@ -147,7 +147,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
             {b.rated.count > 0
               ? <p class="lead rated"><Stars rated={b.rated} />{average(b.rated)} from {ratings}</p>
               : <p class="lead">Did you order from {first}? Come back to this page when it has arrived, and be the first to tell others how it was.</p>}
-            <p class="note">Only people who tapped the order button, or got a link from {first}, can rate. I read each rating before it shows. {first} can’t remove one.</p>
+            <p class="note">Only people who tapped the order button, or got a link from {first}, can rate. We read each rating before it shows. {first} can’t remove one.</p>
           </div>
           {b.ratings.length > 0 && (
             <ul class="rules said">{b.ratings.map((r) => <li><b><Stars rated={{ count: 1, sum: r.stars }} /><small>{monthOf(r.month)}</small></b><span>{r.words}</span></li>)}</ul>
@@ -172,11 +172,11 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
         {similar.length > 0 && (
           <>
             <h2 class="gap">You may also like</h2>
-            <div class="grid">{similar.map((x) => <BusinessLabel business={x} />)}</div>
+            <div class="labels">{similar.map((x) => <BusinessLabel business={x} />)}</div>
           </>
         )}
         <div class:list={['notice', similar.length > 0 && 'line-above']}>
-          <p>{b.founder} wrote this page. Is something wrong here? Please tell me.</p>
+          <p>{b.founder} wrote this page. Is something wrong here? Please tell us.</p>
           <a class="text" href={`/b/${b.slug}/kit`}>For {first}: poster and Story picture</a>
           <button class="text" data-opens="report-business">Report this page</button>
         </div>

@@ -67,10 +67,9 @@ for (const slug of slugs) {
   const button = [...text.matchAll(/<a class="btn full[^>]*>/g)].map(([tag]) => tag);
   check(`${slug}: order by ${b.order_by}`, status === 200 && button.length === 2 && button.every((tag) => tag.includes(`href="${wanted}`) && (b.order_by === 'phone' || tag.includes('rel="noopener noreferrer"'))), button);
 }
-const home = (await open('/')).text;
 const supported = sql('SELECT COUNT(*) AS n FROM supports')[0].n;
-check('Ummah in numbers: real counts', new RegExp(`<b[^>]*>12</b> Muslim businesses in <b[^>]*>9</b>[\\s\\S]{0,60}supported <b[^>]*>${supported.toLocaleString('en-IN')}</b`).test(home));
-check('the featured founder has the big story', home.includes('See what Arif sells'));
+check('Ummah in numbers: real counts', new RegExp(`<b[^>]*>12</b> Muslim businesses in <b[^>]*>9</b>[\\s\\S]{0,60}supported <b[^>]*>${supported.toLocaleString('en-IN')}</b`).test((await open('/about')).text));
+check('the featured founder has the big story', (await open('/list')).text.includes('See what Arif sells'));
 
 title('A visitor on a phone');
 const browser = await browserTool().launch();
@@ -84,7 +83,7 @@ const phone = await newPhone();
 const errors = [];
 const watch = (p) => { p.on('pageerror', (e) => errors.push(e.message)); return p; };
 const tab = watch(await phone.newPage());
-const labels = () => tab.locator('#results a[data-find]:visible h3').allTextContents();
+const labels = () => tab.locator('#results [data-find]:visible h3').allTextContents();
 try {
   await tab.goto(site);
   await tab.fill('#find-text', 'cakes');
@@ -97,7 +96,7 @@ try {
   }
   await tab.fill('[name=q]', 'spaceship');
   check('search that finds nothing: one tap is enough to tell us', (await tab.inputValue('#need [name=words]')) === 'spaceship' && (await tab.locator('#need [data-ask] .btn').isVisible()));
-  check('and the page is never empty', (await tab.locator('#more-title').textContent()) === 'While you are here' && (await tab.locator('#more-labels .lab').count()) === 3);
+  check('and the page is never empty', (await tab.locator('#more-title').textContent()) === 'While you are here' && (await tab.locator('#more-labels .lab').count()) === 4);
   await tab.goto(`${site}/explore?category=Food and drinks&city=Mumbai`);
   check('category and city from the address', (await labels()).join() === 'Dastarkhwan at Home', await labels());
   const strips = () => tab.locator('#results .why').allTextContents();
@@ -190,22 +189,71 @@ try {
   await tab.goto(`${site}/b/crumbs-by-sana`);
   const support = tab.locator('.support');
   check('support: the real count', (await support.textContent()).includes('214 people support Sana'));
-  await support.locator('button').dblclick();
+  await support.locator('button').tap();
   await tab.locator('.support', { hasText: '215 people support Sana' }).waitFor();
-  check('support: one more', true);
+  check('one tap saves and supports', (await support.locator('button').innerText()).trim() === 'Saved' && (await tab.locator('#toast').innerText()) === 'Saved on this phone. You support Sana.', await tab.locator('#toast').innerText());
   await tab.reload();
-  check('support: after a reload the match stays lit', (await support.textContent()).includes('You support this') && (await support.textContent()).includes('215 people'));
-  await tab.evaluate(() => localStorage.removeItem('supported')); // the page forgets, the server does not
+  check('after a reload it stays saved', (await support.locator('button').getAttribute('aria-pressed')) === 'true' && (await support.textContent()).includes('215 people'));
+  await tab.evaluate(() => localStorage.removeItem('saved')); // the page forgets, the server does not
   await tab.reload();
   await support.locator('button').tap();
-  await tab.locator('.support button[aria-pressed=true]').waitFor();
-  check('support: this browser counts only once', (await support.textContent()).includes('215 people'), await support.textContent());
+  await tab.locator('.support', { hasText: 'JazakAllahu' }).waitFor();
+  check('this browser counts only once', (await support.textContent()).includes('215 people'), await support.textContent());
   const secondPhone = await newPhone();
   const other = watch(await secondPhone.newPage());
   await other.goto(`${site}/b/crumbs-by-sana`);
   await other.tap('.support button');
   await other.locator('.support', { hasText: '216 people' }).waitFor();
-  check('support: another browser counts too', true);
+  check('another browser counts too', true);
+  await other.tap('.support button');
+  await other.locator('.support', { hasText: '215 people' }).waitFor();
+  check('a second tap takes both back', (await other.locator('.support button').innerText()).trim() === 'Save and support');
+
+  title('Saved, Me and the bar');
+  await other.goto(`${site}/saved`);
+  check('nothing saved: it says how', (await other.locator('#saved .shop').count()) === 0 && (await other.locator('#saved-text').innerText()).startsWith('Tap the heart'));
+  const counted = () => sql("SELECT supports FROM live_businesses WHERE slug = 'glow-ritual'")[0].supports;
+  const before = counted();
+  await other.goto(`${site}/explore`);
+  await secondPhone.route('**/api/support', (route) => route.abort());
+  await other.tap('#results [data-save="glow-ritual"]');
+  await other.waitForTimeout(300);
+  check('a heart on a label does not open the shop', new URL(other.url()).pathname === '/explore');
+  check('without internet nothing is counted yet', counted() === before);
+  await secondPhone.unroute('**/api/support');
+  await other.tap('.tabs a[href="/saved"]');
+  await other.locator('#saved .shop').waitFor();
+  check('Saved shows the shop', (await other.locator('#saved h3').allTextContents()).join() === 'Glow Ritual');
+  await other.waitForTimeout(800);
+  check('and the support is counted later', counted() === before + 1, [before, counted()]);
+  await other.tap('.tabs a[href="/me"]');
+  await other.locator('#saved .shop').waitFor();
+  check('Me shows it too, with a lit heart', (await other.locator('#saved [data-save="glow-ritual"]').getAttribute('aria-pressed')) === 'true');
+  check('one heart, no second support button', (await open('/b/glow-ritual')).text.match(/data-save="glow-ritual"/g).length === 1 && !/I support this/.test((await open('/b/glow-ritual')).text));
+  await other.evaluate(() => localStorage.setItem('saved', JSON.stringify({ 'not-here-any-more': { on: true, told: true, at: 1 }, ...JSON.parse(localStorage.getItem('saved')) })));
+  await other.goto(`${site}/saved`);
+  await other.locator('#saved .shop').waitFor();
+  check('a removed shop: a clear word', (await other.locator('#saved-text').innerText()) === '1 shop on this phone. One shop is not listed at the moment.', await other.locator('#saved-text').innerText());
+  check('strange lists are harmless', (await Promise.all(["x' OR 1=1--", 'x,'.repeat(3000), '', '%00'].map((x) => open(`/saved/labels?shops=${encodeURIComponent(x)}`)))).every((a) => a.status < 500 && !a.text.includes('class="lab')));
+  for (const height of [844, 600]) {
+    await other.setViewportSize({ width: 390, height });
+    await other.goto(`${site}/b/crumbs-by-sana`);
+    const [order, bar] = [await other.locator('.orderbar').boundingBox(), await other.locator('.tabs').boundingBox()];
+    check(`the bar never covers the order button (${height} px high)`, order.y + order.height <= bar.y + 1 && bar.y + bar.height <= height + 1, [order, bar]);
+  }
+  await other.goto(`${site}/list/form`);
+  check('no bar in the form: one job at a time', (await other.locator('.tabs').count()) === 0);
+  await other.goto(site);
+  const small = await other.evaluate(() => [...document.querySelectorAll('.tabs a, .heart')].map((e) => e.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
+  check('everything in the bar and every heart is big enough for a thumb', small === 0, small);
+  const inMenu = async () => (await open('/about')).text.match(/<header[^]*?<\/header>/)[0].includes('href="/investors"');
+  const openNow = sql('SELECT slug FROM live_businesses WHERE open_to_investors = 1').map((b) => b.slug);
+  check(`${openNow.length} founders open to investors: not in the menu`, openNow.length < 10 && !(await inMenu()));
+  sql('UPDATE live_businesses SET open_to_investors = 1');
+  check('10 or more: it is in the menu', await inMenu());
+  sql(`UPDATE live_businesses SET open_to_investors = 0 WHERE slug NOT IN (${openNow.map(() => '?').join()})`, ...openNow);
+  await other.goto(`${site}/investors`);
+  check('investors on a phone: what they sell and the city', (await other.locator('.list .sells').first().isVisible()) && (await other.locator('.list .where').first().innerText()).includes(', '));
   await secondPhone.close();
 
   await tab.tap('button:text("Share this page")');
@@ -322,7 +370,7 @@ for (const name of readFileSync('.dev.vars', 'utf8').matchAll(/^\w+=(.+)$/gm)) s
 for (const b of live) for (const known of [b.order_to.replace(/\D/g, ''), b.name]) secrets.delete(known);
 // 2. Open every public address like a stranger, and follow every link. Look at the whole source, and at the headers.
 const seen = new Map();
-const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/member', '/suggest', '/list/more/aaaaaaaaaaaaaaaaaaaaaaaa', '/api/more', '/api/suggest', '/api/tip-news', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/api/count', '/api/interest', '/api/need', '/api/member', '/api/order', '/api/rate', '/rate/000000000000', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
+const todo = ['/', '/explore', '/investors', '/list', '/about', '/privacy', '/terms', '/member', '/me', '/saved', '/saved/labels?shops=crumbs-by-sana,rukhsars-tiffin', '/suggest', '/list/more/aaaaaaaaaaaaaaaaaaaaaaaa', '/api/more', '/api/suggest', '/api/tip-news', '/nothing', '/api/list', '/api/support', '/api/report', '/api/intro', '/api/count', '/api/interest', '/api/need', '/api/member', '/api/order', '/api/rate', '/rate/000000000000', '/b/rukhsars-tiffin', ...waiting.map((ref) => `/b/${ref}`)];
 while (todo.length) {
   const path = todo.pop();
   if (seen.has(path)) continue;

@@ -25,6 +25,8 @@
 
 - Step 11: easy to get many good shops. The founder form has 4 short steps (about 2 minutes, one photo is needed), and everything else can come later with the founder's own link "Add more". Photo examples and "Make it brighter". A founder kit for every live business (`/b/<name>/kit`): Story picture, QR poster, parcel labels, badge. "I know a good shop" (`/suggest`) with Admin → Shops and a ready invitation. With fewer than 10 live businesses Home speaks to founders first. `npm run test:shops` and `npm run test:form` prove it.
 
+- Step 12: on a phone it feels like an app. A bar at the bottom (Home, Search, List shop, Saved, Me), one heart on every shop that saves and supports, the pages `/saved` and `/me`, Home about 4 phone screens instead of 12, small labels two in a row on Explore, investors see what a founder sells and the city, "we" instead of "I", and much less to download. `npm run test:website` proves the heart, the bar and the pages.
+
 ## ➡️ Next
 
 - Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
@@ -62,7 +64,7 @@ The database tables make themselves at the first visit.
 | `src/pages` | One file = one page. `index.astro` is Home. `b/[slug].astro` is the template for every business page |
 | `src/components` | Parts we use again: header, footer, business label. `home/` has the sections of Home |
 | `src/layouts` | The frame around every page |
-| `src/styles` | Colours, fonts, shapes. `global.css` for all pages, `search.css` for the search bar and results, `home.css` only for Home, `pages.css` for all other pages |
+| `src/styles` | Colours, fonts, shapes. `global.css` for all pages, `search.css` for the search bar and results, `home.css` only for Home, `sections.css` for big sections that moved to About and For founders, `me.css` for Me, `pages.css` for all other pages |
 | `src/data` | What we know about a business, categories, reminders, the order button, my links |
 | `src/scripts` | Code that runs on the visitor's phone: the search bar, the founder form, making photos small, saving the unfinished form |
 | `src/pages/api` | Code that runs on the server. `list.ts` gets the founder form, `support.ts`, `report.ts` and `intro.ts` the other buttons |
@@ -78,6 +80,15 @@ The database tables make themselves at the first visit.
 | `design`, `my-content` | The finished design and MAS's own words. Not part of the website |
 
 ## 🛠️ Notes for Claude
+
+- **The bar at the bottom:** `TabBar.astro`. `--bar` (in `global.css`) = how high it is, 0 on a laptop. Everything that sticks to the bottom must stand on `bottom:var(--bar)`. `<Layout oneTask>` = a page without the bar (form, Add more).
+- **The heart:** `Heart.astro` + `src/scripts/saved.ts`. The phone keeps `saved` = `{slug: {on, told, at}}` and `support-number`. `told: false` = our server does not know it yet, the next page tries again. `/api/support` gets `on: true` or `false` and gives back the real count. `/saved/labels?shops=a,b` gives fresh labels (`theseLive()` in `live.ts`).
+- **Labels in a list** need `<div class="labels">` (`search.css`). `star` = the one big label. `data-find` is on the box around the label, not on the link.
+- **For investors in the menu:** `enoughOpenFounders` in `src/data/opening.ts`, counted in `investorsInMenu()` and remembered for 5 minutes.
+- **Fonts:** `anek.woff2` holds only the weights and letters we use (32 KB, before 104). A new weight outside 500 to 800, or a wider letter shape, needs a new file from `design/fonts`. ₹ has its own 1 KB file. The Hindi and Urdu name is a drawing now (`public/icons/names.svg`).
+- **Explore:** the script does not touch the labels when they are already in the right order. Keep it so: moving them makes the photos show 1 second later.
+- `test-data/photos/small` = small copies like the ones the form makes, so a speed test is honest.
+- The preview joins all scripts of a page into one, because a file used twice must run once.
 
 - Start again with one command: `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
 - **Made-up businesses:** `npm run samples` loads them, `npm run samples:remove` takes them out. They go in through the real form and the real Approve button. The tests and the preview remove them at the end, so load them again after.
@@ -120,7 +131,6 @@ The database tables make themselves at the first visit.
 - The founder's number (HP-…) is not public. That is why photo addresses are `/photo/<slug>/<name>-small`, without the number.
 - MAS's details are read from `my-content/my-details.txt` when we build. Empty = hidden.
 - `global.css` is inside `@layer shared`, so `home.css` and `pages.css` always win.
-- The two logo fonts (Hindi, Urdu) hold only the letters of the name. The full fonts are in `design/fonts`.
 - `npm audit` warns about `svgo` inside Astro. It is a build tool, not on the website. Do not use `--force`.
 - All rules of the founder form are in `src/data/listing.ts`. The phone and the server use the same file. Change limits, choices and error texts only there.
 - Photos are in KV under `HP-XXXXXX/<random>-big` and `-small`. The database keeps the name without the ending. `/admin/photo/...` shows them only to MAS, `/photo/...` to everyone when the business is live.

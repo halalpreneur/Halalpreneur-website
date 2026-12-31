@@ -23,7 +23,7 @@ const tip = code ? await invited(code).catch(() => null) : null;
 const quick = steps.slice(0, lastStep + 1);
 ---
 
-<Layout title="Start your listing | Halalpreneur" description="Fill one easy form and get a free page for your Muslim-owned business.">
+<Layout oneTask title="Start your listing | Halalpreneur" description="Fill one easy form and get a free page for your Muslim-owned business.">
   <div class="wrap form-page">
     <div class="form-side">
       <h1 class="form-title">List your business</h1>
@@ -42,7 +42,7 @@ const quick = steps.slice(0, lastStep + 1);
         <p class="where"><b id="where">Step 1 of {quick.length}</b><span id="saved" aria-live="polite"></span></p>
       </div>
 
-      {tip && <p class="offer">Somebody likes your work and told me about {tip.shop}. I filled in what I know. Please check it.</p>}
+      {tip && <p class="offer">Somebody likes your work and told us about {tip.shop}. We filled in what we know. Please check it.</p>}
       <noscript><p class="offer">This form needs JavaScript. Please switch it on in your browser, or open this page in Chrome or Safari.</p></noscript>
 
       <div class="again" id="again" hidden>
@@ -57,7 +57,7 @@ const quick = steps.slice(0, lastStep + 1);
 
           <section class="step" data-step="0">
             <h2 tabindex="-1">Your business</h2>
-            <p>About 2 minutes. Your answers save by themselves on this phone. A star <span class="star">*</span> means I need this answer.</p>
+            <p>About 2 minutes. Your answers save by themselves on this phone. A star <span class="star">*</span> means we need this answer.</p>
             <Question name="name" title="Name of your business" must autocomplete="organization" autocapitalize="words" />
             <Question name="line" title="What do you sell, in one line?" must counter hint="Example: Birthday cakes and desserts, baked at home" />
             <div class="q" data-q="category">
@@ -73,7 +73,7 @@ const quick = steps.slice(0, lastStep + 1);
               <button type="button" class="text" id="other-region" hidden>Not right? Change the state</button>
               <div id="region-box" hidden><Question name="region" title="Your state or country" must hint="Outside India, write the country." autocomplete="address-level1" autocapitalize="words" /></div>
             </div>
-            <p class="note">I do not list alcohol, pork, gambling, adult content, loans with interest, or “fixed return” offers. <a href="/list#rules" target="_blank" rel="noopener noreferrer">See the rules</a></p>
+            <p class="note">We do not list alcohol, pork, gambling, adult content, loans with interest, or “fixed return” offers. <a href="/list#rules" target="_blank" rel="noopener noreferrer">See the rules</a></p>
           </section>
 
           <section class="step" data-step="1" hidden>
@@ -108,11 +108,11 @@ const quick = steps.slice(0, lastStep + 1);
             <div id="order-to">
               <Question name="orderTo" title="Number for orders" must hint=" " autocomplete="off" autocapitalize="none" />
               <div id="same-for-me" hidden>
-                <p class="note">I message you on this number too, when your page is live.</p>
-                <button type="button" class="text" id="other-number">Use another, private number for me</button>
+                <p class="note">We message you on this number too, when your page is live.</p>
+                <button type="button" class="text" id="other-number">Use another, private number for us</button>
               </div>
             </div>
-            <div id="my-number" hidden><Question name="whatsapp" title="Your own WhatsApp number" must onlyMas hint="Here I tell you when your page is live." type="tel" inputmode="tel" autocomplete="tel" /></div>
+            <div id="my-number" hidden><Question name="whatsapp" title="Your own WhatsApp number" must onlyMas hint="Here we tell you when your page is live." type="tel" inputmode="tel" autocomplete="tel" /></div>
             <Choices name="sellsIn" title="Where do you sell?" must options={[
               { value: 'my city', text: 'In my city' },
               { value: 'across India', text: 'Across India' },
@@ -132,7 +132,7 @@ const quick = steps.slice(0, lastStep + 1);
             <button type="button" class="btn line look" data-look>See my page</button>
             <dl class="facts who">
               <dt>Everyone sees</dt><dd id="public-order"></dd>
-              <dt>Only I see</dt><dd id="private-answers"></dd>
+              <dt>Only we see</dt><dd id="private-answers"></dd>
             </dl>
             <ul class="review" data-rows aria-label="Your answers">
               {quick.slice(0, -1).map((s, i) => (
@@ -146,10 +146,10 @@ const quick = steps.slice(0, lastStep + 1);
               ))}
               <p class="error" id="promises-error" hidden></p>
             </fieldset>
-            <p class="note">How I keep your details: <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>. The rules of the website: <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>.</p>
+            <p class="note">How we keep your details: <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>. The rules of the website: <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a>.</p>
             <div class="extras">
               <h3>You can send it now</h3>
-              <p>That is all I need. More answers bring more orders, and you can add them now or later. After sending you get your own link for that.</p>
+              <p>That is all we need. More answers bring more orders, and you can add them now or later. After sending you get your own link for that.</p>
               <ul class="review" data-rows aria-label="More, if you like">
                 {steps.map((s, i) => s.more && (
                   <li><span><b>{s.title}</b><span class="why">{s.more}</span><span class="error" data-review={i}></span></span><button type="button" class="text" data-go={i} aria-label={`Add: ${s.title}`}>Add</button></li>

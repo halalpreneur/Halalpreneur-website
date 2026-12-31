@@ -1,10 +1,15 @@
 ---
 // The first weeks: with fewer than 10 live businesses Home speaks to founders first ( src/data/opening.ts ).
+// It is short, so the shops that are live already are on the first screen too.
 // Every lit match is one business that is really live. We never write a number that is not true.
+import BusinessLabel from '../BusinessLabel.astro';
+import OpenLabel from '../OpenLabel.astro';
+import type { Business } from '../../data/businesses';
 import { firstPlaces } from '../../data/opening';
 
-interface Props { live: number }
-const { live } = Astro.props;
+interface Props { businesses: Business[] }
+const { businesses } = Astro.props;
+const live = businesses.length;
 const lit = Math.min(live, firstPlaces);
 ---
 
@@ -13,18 +18,22 @@ const lit = Math.min(live, firstPlaces);
     <div class="in">
       <div class="say">
         <h1>Be one of the first {firstPlaces}</h1>
-        <p class="lead"><b>Assalamu alaikum, founder.</b> Halalpreneur opens soon: the home of Muslim businesses, where people find you in their city and order from you directly.</p>
-        <div class="row">
-          <a class="btn ink" href="/list/form">List your business, free</a>
-          <a class="btn line" href="/suggest">I know a good shop</a>
-        </div>
-        <p class="what">About 2 minutes on your phone. The first {firstPlaces} businesses carry this mark on their page.</p>
+        <p class="lead"><b>Assalamu alaikum, founder.</b> Get a free page where people find you and order from you directly.</p>
+        <a class="btn ink" href="/list/form">List your business, free</a>
       </div>
       <div class="fifty">
         <div aria-hidden="true">{Array.from({ length: firstPlaces }, (_, i) => <i class:list={[i < lit && 'lit']} />)}</div>
-        <p>{lit === 0 ? 'No match is lit yet. Yours can be the first.' : `${lit} of ${firstPlaces} ${lit === 1 ? 'match is' : 'matches are'} lit. Each one is a business that is live.`}</p>
+        <p>{lit === 0 ? 'No match is lit yet. Yours can be the first.' : `${lit} of ${firstPlaces} lit. One match is one live shop.`}</p>
       </div>
     </div>
   </div>
-  {live === 0 && <p class="motto-line">Buy from the ummah. Build the ummah.</p>}
+  {live === 0 ? <p class="motto-line">Buy from the ummah. Build the ummah.</p> : (
+    <>
+      <h2 class="motto-line">Buy from the ummah. Build the ummah.</h2>
+      <div class="labels">
+        {businesses.map((b, i) => <BusinessLabel business={b} now={i < 2} />)}
+        <OpenLabel />
+      </div>
+    </>
+  )}
 </section>
