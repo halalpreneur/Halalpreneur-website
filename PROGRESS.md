@@ -27,6 +27,7 @@
 
 - Step 12: on a phone it feels like an app. A bar at the bottom (Home, Search, List shop, Saved, Me), one heart on every shop that saves and supports, the pages `/saved` and `/me`, Home about 4 phone screens instead of 12, small labels two in a row on Explore, investors see what a founder sells and the city, "we" instead of "I", and much less to download. `npm run test:website` proves the heart, the bar and the pages.
 
+- New logo: the jumping H is in the header, footer, browser icon, app icons, link preview, member card and founder kit. All rules are in `docs/LOGO.md`.
 - Step 13: everybody can put Halalpreneur on the phone. The page `/app`, a way out of Instagram, a kind question at a good moment, an opening screen, and the website opens without internet with the day of each page. New versions come by themselves. Admin → Data shows how many add it and open it. `npm run test:app` proves it, with the internet and the server switched off.
 
 ## ➡️ Next

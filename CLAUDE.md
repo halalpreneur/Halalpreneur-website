@@ -213,7 +213,7 @@ The fonts are in `design/fonts/` and the photos in `design/photos/`, already tak
 - **Idea:** every business gets its own printed label, like old Indian matchboxes: flat colour, a double line inside, a picture in a shaped window, the name in fat letters.
 - **Colours:** green `#117A50` (page), clay `#C2431C`, coin yellow `#FFC72E`, violet `#4A3A9C`, pink `#F6A5B4`, cream `#FFF3DC`, deep green `#0B4A32`, footer `#0B2D1E`, maroon ink `#4A0D1A` (text).
 - **Fonts:** Rozha One for headings and names, Anek Latin for the rest. Keep them inside the project.
-- **Logo:** two matchsticks joined into an H.
+- **Logo (final, always use this one):** an H that is also a person jumping with arms up. Colours, letters, files and rules are in `docs/LOGO.md`. It replaces the matchsticks logo in the design file. The name next to it is in Anek Latin ExtraBold.
 - **Never:** cartoon people, gradients, shadows, emoji on the site, small labels above headings.
 - Touch areas at least 44px, readable contrast, visible keyboard focus, and no movement for people who turn motion off.
 

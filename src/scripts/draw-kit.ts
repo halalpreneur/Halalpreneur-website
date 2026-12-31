@@ -228,7 +228,7 @@ export function drawBadge(canvas: HTMLCanvasElement, shop: Shop) {
   pen.fillStyle = look.line;
   pen.font = plain(58, 700);
   pen.fillText('Find us on', 292, 142);
-  tools(pen, W).fit('Halalpreneur', display, 112, 620);
+  tools(pen, W).fit('Halalpreneur', (n) => plain(n, 800), 108, 620);
   pen.fillText('Halalpreneur', 288, 240);
 }
 
