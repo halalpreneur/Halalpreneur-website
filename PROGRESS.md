@@ -27,6 +27,8 @@
 
 - Step 12: on a phone it feels like an app. A bar at the bottom (Home, Search, List shop, Saved, Me), one heart on every shop that saves and supports, the pages `/saved` and `/me`, Home about 4 phone screens instead of 12, small labels two in a row on Explore, investors see what a founder sells and the city, "we" instead of "I", and much less to download. `npm run test:website` proves the heart, the bar and the pages.
 
+- New logo: the jumping H is in the header, footer, browser icon, app icons, link preview, member card and founder kit. All rules are in `docs/LOGO.md`.
+
 ## ➡️ Next
 
 - Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.

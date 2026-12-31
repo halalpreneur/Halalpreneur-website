@@ -76,7 +76,7 @@ export function paper(pen: CanvasRenderingContext2D, look: Look, w: number, h: n
 export function ourName(pen: CanvasRenderingContext2D, x: number, y: number, size: number, colour: string) {
   const letters = size * 0.95, gap = size * 1.3;
   pen.save();
-  pen.font = display(letters);
+  pen.font = plain(letters, 800);
   const start = x - (pen.measureText('Halalpreneur').width + gap) / 2;
   logo(pen, start, y, size);
   pen.fillStyle = colour;
@@ -209,20 +209,23 @@ export function band(pen: CanvasRenderingContext2D, print: Print, look: Look, te
   pen.fillText(text, W / 2, y + h / 2 + 20);
 }
 
-// The same logo as in the header ( Logo.astro )
+// The same logo as in the header ( Logo.astro ), on its own deep green square, so it is clear on every label colour
+const person = 'M12 25H33C38 37 38 50 47 50H53C62 50 62 37 67 25H88Q80 41 80 57Q80 73 88 89H67C62 77 62 64 53 64H47C38 64 38 77 33 89H12Q20 73 20 57Q20 41 12 25Z';
 export function logo(pen: CanvasRenderingContext2D, x: number, y: number, size: number) {
   pen.save();
   pen.translate(x, y);
   pen.scale(size / 100, size / 100);
-  const box = (colour: string, left: number, top: number, w: number, h: number, r = 0) => {
-    pen.fillStyle = colour;
-    pen.beginPath();
-    pen.roundRect(left, top, w, h, r);
-    pen.fill();
-  };
-  box(yellow, 0, 0, 100, 100, 18);
-  for (const left of [26, 61]) box(ink, left, 36, 13, 50);
-  box(ink, 34, 54, 32, 13);
-  for (const left of [22, 57]) box('#CC2A24', left, 13, 21, 29, 10.5);
+  pen.fillStyle = '#0B3B36';
+  pen.beginPath();
+  pen.roundRect(0, 0, 100, 100, 18);
+  pen.fill();
+  pen.translate(10, 8); // the person is a little smaller than the square, and in its middle
+  pen.scale(0.8, 0.8);
+  pen.fillStyle = '#F7F3EA';
+  pen.fill(new Path2D(person));
+  pen.fillStyle = '#F2A33A';
+  pen.beginPath();
+  pen.arc(50, 28, 12, 0, Math.PI * 2);
+  pen.fill();
   pen.restore();
 }
