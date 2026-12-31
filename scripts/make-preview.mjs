@@ -23,7 +23,7 @@ const keepOnce = (text, list = styles) => (list.includes(text) ? list.indexOf(te
 // In the preview an address like /explore?q=cake can't be in the address bar, so the page asks the preview instead.
 const usePreviewAddress = (code) =>
   code.replaceAll('location.host}', '"example.com"}').replaceAll('location.search', 'preview.search').replaceAll('history.replaceState', 'preview.replaceState').replaceAll('location.assign', 'preview.go')
-    .replaceAll('localStorage', 'preview.memory').replaceAll('navigator.share', 'preview.share').replaceAll('navigator.canShare', 'preview.canShare');
+    .replaceAll('localStorage', 'preview.memory').replaceAll('navigator.serviceWorker', 'preview.helper').replaceAll('location.reload', 'preview.reload').replaceAll('navigator.share', 'preview.share').replaceAll('navigator.canShare', 'preview.canShare');
 
 // All scripts of one page become one script. So a file that two of them use runs only once, like on the real website.
 const joined = new Map();
@@ -92,6 +92,7 @@ const { contactsFile } = pages;
 
 const photos = Object.fromEntries(files.filter((f) => f.startsWith('/photos/')).map((f) => [f, asText(join(built, f))]));
 for (const name of readdirSync('test-data/photos').filter((name) => extname(name))) photos[`/photos/${name}`] = asText(join('test-data/photos', name));
+photos['/icons/192.png'] = asText(join(built, 'icons/192.png'));
 photos['/icons/names.svg'] = asText(join(built, 'icons/names.svg'));
 const json = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
@@ -106,7 +107,7 @@ const result = `<!DOCTYPE html>
 #say{flex-basis:100%;margin:0}
 #photo-big{width:min(900px,94vw)}#photo-big img{width:100%;border-radius:6px}</style></head>
 <body><div id="switch" role="group" aria-label="Only in this preview: how many businesses"><span>Businesses to show:</span>
-<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><p id="say" role="status" hidden></p></div>
+<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><button data-flight aria-pressed="false">No internet</button><p id="say" role="status" hidden></p></div>
 <div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p style="white-space:pre-line"></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
 <script type="application/json" id="data">${json({ sets, admin, styles, codes, photos, contactsFile })}</script>
 <script>{
@@ -115,9 +116,11 @@ const result = `<!DOCTYPE html>
   const holder = document.getElementById('page');
   let set = 'all';
   let current = '/';
+  let flight = false; // pretends that there is no internet
   // The pages ask this for the part of the address after "?"
   window.preview = { search: '', replaceState: (a, b, url) => (preview.search = url.match(/[?].*/)?.[0] ?? '') };
 
+  window.preview.reload = () => {}; // the preview is one file, there is nothing newer to load
   // Some browsers block the memory of a page inside another page. Then the preview remembers only until you close it.
   const remembered = new Map();
   window.preview.memory = {
@@ -221,8 +224,14 @@ const result = `<!DOCTYPE html>
     document.body.className = page.look ?? '';
     document.title = page.title;
     document.getElementById('page-css').textContent = styles[page.css];
-    for (const button of document.querySelectorAll('#switch button')) button.setAttribute('aria-pressed', button.dataset.set === set);
+    for (const button of document.querySelectorAll('#switch [data-set]')) button.setAttribute('aria-pressed', button.dataset.set === set);
     holder.innerHTML = body;
+    const line = flight && holder.querySelector('#offline');
+    if (line) { // on a real phone our helper writes this
+      line.hidden = false;
+      line.dataset.copy = '';
+      line.innerHTML = '<b>You are offline.</b> This page is from 30 December at 8:15 pm. Prices may be different today.';
+    }
     for (const code of page.scripts) {
       const script = document.createElement('script');
       // "use strict" = the same rules as on the real website. Without it, two scripts can overwrite each other's names.
@@ -256,7 +265,7 @@ const result = `<!DOCTYPE html>
     const button = event.target.closest('#switch button');
     if (button?.hasAttribute('data-admin')) return go(current.startsWith('/admin') ? '/' : '/admin');
     if (button?.hasAttribute('data-new')) { // forget this visitor, so the invite comes again
-      for (const key of ['member', 'visit', 'orders', 'tips', 'saved', 'support-number']) preview.memory.removeItem(key);
+      for (const key of ['member', 'visit', 'orders', 'tips', 'saved', 'support-number', 'app-ask']) preview.memory.removeItem(key);
       return go('/');
     }
     if (button?.hasAttribute('data-next-day')) { // pretends that one day went by since you tapped an order button
@@ -266,6 +275,11 @@ const result = `<!DOCTYPE html>
       for (const o of open) { o.at -= 86400000; o.later = 0; }
       preview.memory.setItem('orders', JSON.stringify(orders));
       return go(current.startsWith('/b/') ? current : '/');
+    }
+    if (button?.hasAttribute('data-flight')) {
+      flight = !flight;
+      button.setAttribute('aria-pressed', flight);
+      return show(current);
     }
     if (button) { set = button.dataset.set; preview.search = ''; return show(current); }
     const box = document.getElementById('photo-big');

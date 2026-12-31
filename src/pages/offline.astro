@@ -1,0 +1,30 @@
+---
+// No internet, and this page is not on the phone yet. Our helper ( src/app/service-worker.js ) shows it at any address.
+import Layout from '../layouts/Layout.astro';
+import '../styles/pages.css';
+import '../styles/search.css';
+import '../styles/me.css';
+import '../styles/app.css';
+---
+
+<Layout title="You are offline | Halalpreneur" description="This page needs the internet." hideFromGoogle>
+  <section class="wrap page me-page" id="offline-page">
+    <h1>No internet at the moment</h1>
+    <p class="lead">This page is not on your phone yet. It opens by itself when your internet is back.</p>
+    <div class="row">
+      <!-- An empty address opens the same page again -->
+      <a class="btn" href="">Try again</a>
+      <a class="btn line" href="/saved">My saved shops</a>
+    </div>
+    <div id="seen-part" hidden>
+      <h2>Shops on this phone</h2>
+      <p>You saved or saw them before. Prices may be different today, so ask the founder.</p>
+      <div class="lab crm gos"><div class="in" id="seen"></div></div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { showSeen } from '../scripts/seen';
+  void showSeen(document.getElementById('seen')!).then((many) => (document.getElementById('seen-part')!.hidden = !many));
+</script>

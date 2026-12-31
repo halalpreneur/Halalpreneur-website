@@ -26,6 +26,25 @@ function write(list: List): boolean {
 /** The addresses (slugs) of the saved shops, the newest first. */
 export const savedShops = () => Object.entries(read()).filter(([, s]) => s.on).sort((a, b) => b[1].at - a[1].at).map(([slug]) => slug);
 
+// Somebody came from Instagram's browser to the real one, or from Safari to the app. Each has its own memory, so the
+// saved shops come with them: in the address ( ?moved=… , src/scripts/install.ts ) or in a cookie of one day ( /app ).
+// They are "told" already: the founder has this support, and it must not count twice.
+function takeOver() {
+  const address = new URLSearchParams(location.search);
+  const cookie = document.cookie.match(/(?:^|; )moved=([a-z0-9.-]*)/)?.[1];
+  const isApp = matchMedia('(display-mode: standalone)').matches;
+  const moved = [...(address.get('moved') ?? '').split(','), ...(isApp && cookie ? cookie.split('.') : [])].filter((slug) => /^[a-z0-9-]{1,120}$/.test(slug)).slice(0, 30);
+  if (moved.length) {
+    const list = read();
+    moved.reverse().forEach((slug, i) => (list[slug] ??= { on: true, told: true, at: Date.now() + i }));
+    write(list);
+  }
+  if (isApp && cookie) document.cookie = 'moved=; Max-Age=0; Path=/; SameSite=Strict; Secure';
+  if (!address.has('moved')) return;
+  address.delete('moved');
+  history.replaceState(history.state, '', location.pathname + (address.size ? `?${address}` : ''));
+}
+
 /** Shows on every heart if its shop is saved. Labels that come later (like on /saved) need this too. */
 export function paintHearts(inside: ParentNode = document) {
   const list = read();
@@ -94,6 +113,7 @@ async function tap(heart: HTMLElement) {
   if (!write(list)) return say('Your browser blocks its memory, so nothing can be saved. Please open this page in another browser.');
   paintHearts();
   say(on ? `Saved on this phone. You support ${founder}.` : 'Not saved any more.');
+  dispatchEvent(new CustomEvent('saved', { detail: { slug, on } })); // keep.ts keeps its page for days without internet
   if (on && note) askInvite({ one: 'more like this', city: heart.dataset.city }); // only on the page of a business
   const count = await tell(slug);
   if (note && count !== undefined) note.textContent = supportWords(count, founder, !!read()[slug]?.on);
@@ -107,6 +127,7 @@ main?.addEventListener('click', (event) => {
   const heart = (event.target as Element).closest<HTMLElement>('[data-save]');
   if (heart) void tap(heart);
 });
+takeOver();
 paintHearts();
 addEventListener('pageshow', () => paintHearts()); // "Back" can show an old picture of the page
 for (const [slug, saved] of Object.entries(read())) if (!saved.told) void tell(slug);

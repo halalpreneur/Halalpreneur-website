@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 15, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 16, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -87,6 +87,7 @@ These give the meaning in simple words. Show the reference with each one.
 | Me | /me | My member card, my saved shops, add to my phone, list my business, I know a good shop, about, help |
 | Business page | /b/[slug] | Photos (open big, with swipe and zoom), name, founder, order button, the box "Checked by Halalpreneur", products with photo, price and "Order this", the buying facts as short points, story, links, the heart "Save and support", share, report, similar businesses |
 | Founder kit | /b/[slug]/kit | Made by the phone for every live business: Story picture, QR poster (A4), 8 parcel labels, badge "Find us on Halalpreneur", 6 colours |
+| Add to my phone | /app | For the bio and the reels. Why, the steps with drawings for Android and iPhone, a QR code for a laptop. Inside Instagram first: "Open in Chrome / Safari", "Copy link" and one picture step |
 | I know a good shop | /suggest | Shop name, city, Instagram. Goes only to me in admin. Nothing is on the website before the owner says yes |
 | Add more | /list/more/[code] | The founder's own secret link: add answers and photos later. It waits until I tap "Use these answers" |
 | For founders | /list | What you get, a founder story, "Print your own label", what to keep ready, how it works, questions, rules, "Start your listing" |
@@ -100,6 +101,10 @@ These give the meaning in simple words. Show the reference with each one.
 - **A bar at the bottom:** Home, Search, List shop, Saved, Me. It never covers the order button. The founder form and "Add more" have no bar: one job at a time. On a laptop the menu is at the top.
 - **One heart on every shop** saves it and supports it, without login. A second tap takes both back. Never two buttons for this. Our server knows only the count and a random number, not who it is.
 - Ask people what they want **once on a page**, never more.
+- **Installing:** we ask only after somebody saved a shop or came back from an order, never at once. After "Not now" 4 weeks quiet, then 12 weeks, and after 3 times never again. Inside the installed app there is no install button. Instagram can't install, so there we help people to the real browser, and their saved shops come along.
+- **Without internet** the shops people saved or saw in the last 30 days still open, always with the words "You are offline" and the day of the page. Never an old price without its day.
+- Only the pages named in `src/app/service-worker.js` may stay on a phone. **Never** admin, the founder form, "Add more", rating links or `/api`.
+- **A new version** reaches everybody by itself: pages always come fresh when there is internet.
 
 ## 📝 The founder form (inside the website, works like a Google Form)
 
@@ -150,7 +155,7 @@ All answers:
 
 **Count these steps, so I know if people are ready for login:** visitors → invite seen → invite opened → contact given → gave WhatsApp / gave email. Show them in admin as numbers and percentages.
 
-Also count page opens, order taps, shares, and what people searched for, above all **searches that found nothing**.
+Also count page opens, order taps, shares, the steps of "Add to my phone", and what people searched for, above all **searches that found nothing**.
 
 To count people, use a random visit number in the browser. Never connect it to a person's contact. No IP address, no tracking cookies, no advertising tools.
 

@@ -1,0 +1,66 @@
+---
+// "Keep Halalpreneur on your phone?": a small label above the bar at the bottom. It covers no button.
+// It comes only after somebody saved a shop or came back from an order. When it may come: src/scripts/install.ts
+import OpenOutside from './OpenOutside.astro';
+---
+
+<section class="app-ask" id="app-ask" data-install aria-labelledby="app-ask-title" hidden>
+  <div class="lab mus"><div class="in">
+    <img src="/icons/192.png" alt="" width="52" height="52" loading="lazy" />
+    <div>
+      <h2 class="as-h3" id="app-ask-title">Keep it on your phone?</h2>
+      <p id="app-ask-text">Halalpreneur opens like an app, also without internet. It is free, and you need no app store.</p>
+    </div>
+    <OpenOutside small />
+    <div class="row">
+      <button class="btn ink" type="button" id="app-ask-yes">Add it</button>
+      <button class="text" type="button" id="app-ask-no">Not now</button>
+    </div>
+  </div></div>
+</section>
+
+<script>
+  import { add, browserName, inside, mayAsk, notNow, nowAsked, oneTap, phone, wait } from '../scripts/install';
+  import { count } from '../scripts/visit';
+
+  const box = document.getElementById('app-ask')!;
+  const yes = document.getElementById('app-ask-yes')!;
+  if (inside) {
+    document.getElementById('app-ask-text')!.textContent = `${inside === 'another app' ? 'This app' : inside} can’t add it. Open this page in ${browserName} first. Your saved shops come with you.`;
+    yes.hidden = true;
+  } else if (phone === 'iphone') yes.textContent = 'Show me how';
+
+  let waiting = false;
+  function ask() {
+    if (waiting || !box.hidden || !box.isConnected) return; // not connected = the page changed already (only in the preview link)
+    waiting = true;
+    setTimeout(() => { // first the short message about the heart, then this
+      waiting = false;
+      // Only one question at a time: the invite and an open box come first
+      const busy = document.querySelector('dialog[open], #invite:not([hidden]), #rate-ask:not([hidden])');
+      if (busy || document.visibilityState !== 'visible' || !mayAsk() || !nowAsked()) return;
+      box.hidden = false;
+      count('app', { step: 'asked' });
+    }, 3800);
+  }
+
+  addEventListener('saved', (event) => { if ((event as CustomEvent<{ on: boolean }>).detail.on) ask(); });
+  // Order: they go to WhatsApp now. We ask when they are back.
+  document.addEventListener('click', (event) => {
+    if (!(event.target as Element).closest('[data-order]')) return;
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      document.removeEventListener('visibilitychange', back);
+      ask();
+    };
+    document.addEventListener('visibilitychange', back);
+  });
+
+  yes.addEventListener('click', async () => {
+    box.hidden = true;
+    if (oneTap() && (await add()) !== 'no') return;
+    wait(4);
+    location.assign('/app');
+  });
+  document.getElementById('app-ask-no')!.addEventListener('click', () => { notNow(); box.hidden = true; });
+</script>

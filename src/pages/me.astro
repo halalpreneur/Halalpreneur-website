@@ -53,7 +53,8 @@ export const prerender = false; // the link preview needs our full address, and 
         <details><summary>How do I order?</summary><p>Open a shop and tap its order button. It opens WhatsApp, a call or the founder’s own link. You talk to the founder and pay them directly.</p></details>
         <details><summary>Can I trust a shop?</summary><p>We look at every page by hand first, and the page says what we checked and when. {notChecked} Ask the founder about these before you pay.</p></details>
         <details><summary>What does the heart do?</summary><p>It saves the shop on this phone and tells the founder that one more person supports them. Tap it again to take both back.</p></details>
-        <details><summary>Where are my saved shops kept?</summary><p>Only on this phone, in this browser. If you clear your browser or change your phone, the list is gone.</p></details>
+        <details><summary>Where are my saved shops kept?</summary><p>Only on this phone. The app and your browser have a list each. When you add the app from our page “Add to my phone”, your saved shops go with you once. If you clear your browser or change your phone, the list is gone.</p></details>
+        <details><summary>Does it work without internet?</summary><p>Yes, for shops you saved or saw in the last 30 days. We tell you from which day the page is, because a price can change. To order you need your internet again.</p></details>
         <details><summary>Something is wrong with a shop</summary><p>Open its page and tap “Report this page” at the end. We read every report.</p></details>
         <details><summary>I have another question</summary><p>Please <Contact />.</p></details>
       </div>
@@ -65,7 +66,7 @@ export const prerender = false; // the link preview needs our full address, and 
   import { drawCard, fontsReady } from '../scripts/draw-card';
   import { savedMember } from '../scripts/invite';
   import { savedShops } from '../scripts/saved';
-  import { showSaved } from '../scripts/saved-labels';
+  import { keptText, showSaved } from '../scripts/saved-labels';
   import '../scripts/tip-news';
 
   const byId = (id: string) => document.getElementById(id)!;
@@ -85,7 +86,11 @@ export const prerender = false; // the link preview needs our full address, and 
     link.hidden = false;
     if (all > 1) link.textContent = `See all ${all}`;
     void showSaved(byId('saved'), 4).then((shown) => {
-      if (shown) return;
+      if (shown) {
+        byId('no-shops').hidden = !byId('saved').dataset.keptOn;
+        byId('no-shops').textContent = keptText(byId('saved'));
+        return;
+      }
       byId('no-shops').hidden = false;
       byId('no-shops').textContent = shown === null ? 'Your list is safe on this phone, but we can’t load it now. Please check your internet.' : 'The shops you saved are not listed any more.';
       link.hidden = true;

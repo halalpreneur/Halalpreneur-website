@@ -132,13 +132,14 @@ try {
       const tab = await newTab();
       await tab.goto(`${site}/me`);
       await tab.tap('#install');
-      check('“Add to my phone” shows the steps', await tab.locator('#install-message').isVisible());
+      await tab.waitForURL('**/app');
+      check('“Add to my phone” shows the steps', await tab.locator('.app-steps .drawing').first().isVisible());
     },
   ].map((job) => job()));
 
   title('Link previews, sitemap, app');
   const tag = (text, name) => text.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`))?.[1];
-  for (const path of ['/', '/explore', '/b/first-shop', '/list', '/list/form', '/investors', '/member', '/me', '/about', '/privacy', '/terms']) {
+  for (const path of ['/', '/explore', '/b/first-shop', '/list', '/list/form', '/investors', '/member', '/me', '/app', '/about', '/privacy', '/terms']) {
     const { text } = await open(path);
     const picture = tag(text, 'og:image') ?? '';
     const file = picture.startsWith(site) ? await fetch(picture) : null;
@@ -153,7 +154,7 @@ try {
   check('sitemap: every address works, and the business is in it', places.includes(`${site}/b/first-shop`) && answersOf.every((status) => status === 200) && map.headers.get('content-type').startsWith('application/xml'), [places, answersOf]);
   check('robots.txt shows the sitemap', (await open('/robots.txt')).text.includes(`Sitemap: ${site}/sitemap.xml`));
   const app = JSON.parse((await open('/manifest.webmanifest')).text);
-  check('the app file and its icons', (await Promise.all([...app.icons.map((icon) => icon.src), '/icons/apple.png'].map((src) => fetch(site + src).then((r) => r.headers.get('content-type') === 'image/png')))).every(Boolean));
+  check('the app file and its icons', (await Promise.all([...app.icons, ...app.screenshots, { src: '/icons/apple.png', type: 'image/png' }].map(({ src, type }) => fetch(site + src).then((r) => r.headers.get('content-type') === type)))).every(Boolean));
 
   title('Safety');
   const [server, finished] = [await open('/about'), await open('/not-a-page')];
