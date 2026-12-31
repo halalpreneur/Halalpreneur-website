@@ -74,6 +74,8 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
     <main data-page={hideFromGoogle ? undefined : page}><slot /></main>
     <Footer />
     {!oneTask && <><AppAsk /><TabBar /></>}
+    <!-- Shows only when a notification opened this page: one tap stops them ( also on an iPhone, which has no "Stop" on the notification ) -->
+    <div class="news-line" id="news-line" hidden><span role="status">You asked us for this news.</span><button class="text" type="button">Stop notifications</button></div>
     <p class="toast" id="toast" role="status"></p>
     <Message id="report-message" title="Report a listing">
       <p>
@@ -88,6 +90,7 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
   import '../scripts/saved'; // the hearts
   import '../scripts/keep'; // opens without internet
   import { isApp } from '../scripts/install';
+  import { lookAgain, turnOff } from '../scripts/news';
   import { count, openedBefore } from '../scripts/visit';
 
   document.documentElement.classList.toggle('is-app', isApp);
@@ -98,4 +101,25 @@ const { site } = Astro.locals; // our full address. Empty on the few pages that 
   if (page) count('page', slug ? { slug } : { page });
   if (page && isApp && !openedBefore()) count('app', { step: 'opened' });
   if (slug && new URLSearchParams(location.search).get('from') === 'qr') count('scan', { slug }); // a poster or a parcel
+
+  // Opened by a notification: count it, clean the address, and offer the way out
+  const address = new URLSearchParams(location.search);
+  const news = address.get('news');
+  if (news) {
+    if (Number(news)) count('news', { step: 'opened', id: Number(news) });
+    address.delete('news');
+    history.replaceState(history.state, '', location.pathname + (address.size ? `?${address}` : ''));
+    const line = document.getElementById('news-line')!;
+    const stop = line.querySelector('button')!;
+    line.hidden = false;
+    const away = setTimeout(() => (line.hidden = true), 12_000);
+    stop.addEventListener('click', async () => {
+      clearTimeout(away);
+      stop.hidden = true;
+      line.querySelector('span')!.textContent = 'Stopped. You get no more notifications from us.';
+      await turnOff();
+      setTimeout(() => (line.hidden = true), 5000);
+    });
+  }
+  void lookAgain();
 </script>

@@ -1,0 +1,32 @@
+/* Notifications: the page /news, and the preview in admin */
+.notice-card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;width:100%;max-width:440px;padding:14px 16px;border:2px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);text-align:left}
+.notice-card img{width:44px;height:44px;border-radius:10px}
+.notice-card p{display:grid;gap:2px;line-height:1.35;overflow-wrap:anywhere}
+.notice-card .from{font-size:15px}
+.notice-card b{font-size:18px;font-weight:750;line-height:1.25}
+
+.news-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:start}
+.news-top h1{font-size:clamp(38px,4.8vw,72px)}
+.news-box .in{align-items:stretch;text-align:left;gap:20px;padding:clamp(20px,3vw,36px) clamp(16px,3vw,36px)}
+.news-box [data-news]{display:grid;gap:18px;justify-items:start}
+.news-box h2{font-size:clamp(27px,2.6vw,38px)}
+.news-box .btn{width:100%}
+.news-box .field{width:100%;position:relative}
+.news-box .field input{border:2px solid var(--ink)}
+.news-box .field .cities{left:0;right:0;top:calc(100% + 4px)}
+.news-box fieldset{border:0;margin:0;padding:0;width:100%}
+.news-box legend{padding:0 0 10px;font-weight:700}
+.news-box .wish{min-height:46px;font-size:17px;padding:4px 13px 4px 10px}
+.news-box .wish-list{gap:8px}
+.news-box .problem{font-weight:700;color:#8A1F10}
+.news-box .problem:empty{display:none}
+.news-box .btn:disabled{opacity:.75;cursor:progress}
+.news-box .outside{width:100%}
+.news-box .by-hand .ring{stroke:var(--red)}
+.news-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+.news-steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:0 10px;align-items:baseline;line-height:1.4}
+.news-steps li:before{content:counter(s);font:400 32px/1 Rozha,serif}
+.elsewhere{display:grid;gap:12px;justify-items:start;width:100%}
+.news-box .elsewhere{border-top:2px dashed var(--ink);padding-top:18px}
+
+@media(max-width:900px){.news-top{grid-template-columns:minmax(0,1fr)}}

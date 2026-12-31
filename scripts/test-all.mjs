@@ -8,7 +8,7 @@ import { basename, join, resolve } from 'node:path';
 const here = process.cwd();
 const folder = mkdtempSync(join(tmpdir(), 'tests-'));
 const leaveOut = ['node_modules', '.git', 'preview', 'design'];
-const names = process.argv.length > 2 ? process.argv.slice(2) : ['test-website', 'test-live', 'test-app', 'test-people', 'test-shops', 'test-admin', 'test-form', 'check-links', 'test-ratings', 'test-search']; // the slowest first
+const names = process.argv.length > 2 ? process.argv.slice(2) : ['test-website', 'test-live', 'test-app', 'test-news', 'test-people', 'test-shops', 'test-admin', 'test-form', 'check-links', 'test-ratings', 'test-search']; // the slowest first
 
 let bad = 0;
 async function run(name) {

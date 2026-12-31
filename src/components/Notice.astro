@@ -1,0 +1,10 @@
+---
+// A notification as a phone shows it. Used on /news as an example, and in admin before MAS sends one.
+interface Props { title: string; words: string; note?: string }
+const { title, words, note } = Astro.props;
+---
+
+<div class="notice-card" data-notice>
+  <img src="/icons/192.png" alt="" width="44" height="44" />
+  <p><span class="from">Halalpreneur{note && <>, {note}</>}</span><b data-notice-title>{title}</b><span data-notice-words>{words}</span></p>
+</div>

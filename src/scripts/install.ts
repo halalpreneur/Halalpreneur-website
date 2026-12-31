@@ -18,10 +18,10 @@ const others: [RegExp, string][] = [
 export const inside = isApp ? '' : (others.find(([sign]) => sign.test(agent))?.[1] ?? '');
 export const browserName = phone === 'iphone' ? 'Safari' : 'Chrome';
 
-/** The page /app in the real browser. The saved shops go with it, because each browser has its own memory. */
+/** The page /app (or /news) in the real browser. The saved shops go with it, because each browser has its own memory. */
 export function outside(): string {
   const shops = savedShops().slice(0, 30).join();
-  return `${location.origin}/app${shops ? `?moved=${shops}` : ''}`;
+  return `${location.origin}${document.getElementById('news') ? '/news' : '/app'}${shops ? `?moved=${shops}` : ''}`;
 }
 /** Links that jump out of Instagram into the real browser. No official way exists, so we have more than one, and none is sure. */
 export function waysOut(): string[] {

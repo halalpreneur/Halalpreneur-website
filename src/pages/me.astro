@@ -36,7 +36,9 @@ export const prerender = false; // the link preview needs our full address, and 
     <div class="tip-news" data-tip-news hidden></div>
 
     <div class="lab crm gos"><div class="in">
+      <a class="go" href="/news"><b>Hear about new shops</b><span id="news-state">A notification when a founder opens in your city.</span></a>
       <AddToPhone />
+      <a class="go" href="/friday"><b>The Friday Drop</b><span>New shops that open together.</span></a>
       <a class="go" href="/list"><b>List my business</b><span>A free page with your own order button.</span></a>
       <a class="go" href="/suggest"><b>I know a good shop</b><span>Tell us, and we ask the owner.</span></a>
       <a class="go" href="/about"><b>About Halalpreneur</b><span>Who we are, and the ummah in numbers.</span></a>
@@ -55,6 +57,7 @@ export const prerender = false; // the link preview needs our full address, and 
         <details><summary>What does the heart do?</summary><p>It saves the shop on this phone and tells the founder that one more person supports them. Tap it again to take both back.</p></details>
         <details><summary>Where are my saved shops kept?</summary><p>Only on this phone. The app and your browser have a list each. When you add the app from our page “Add to my phone”, your saved shops go with you once. If you clear your browser or change your phone, the list is gone.</p></details>
         <details><summary>Does it work without internet?</summary><p>Yes, for shops you saved or saw in the last 30 days. We tell you from which day the page is, because a price can change. To order you need your internet again.</p></details>
+        <details><summary>How do I stop the notifications?</summary><p>Open <a href="/news">Hear about new shops</a> and tap “Stop notifications”. On Android “Stop these” is on the notification too.</p></details>
         <details><summary>Something is wrong with a shop</summary><p>Open its page and tap “Report this page” at the end. We read every report.</p></details>
         <details><summary>I have another question</summary><p>Please <Contact />.</p></details>
       </div>
@@ -67,6 +70,7 @@ export const prerender = false; // the link preview needs our full address, and 
   import { savedMember } from '../scripts/invite';
   import { savedShops } from '../scripts/saved';
   import { keptText, showSaved } from '../scripts/saved-labels';
+  import { mine } from '../scripts/news';
   import '../scripts/tip-news';
 
   const byId = (id: string) => document.getElementById(id)!;
@@ -78,6 +82,8 @@ export const prerender = false; // the link preview needs our full address, and 
     byId('card-link').textContent = 'Open my card';
   }
   void fontsReady().then(() => drawCard(byId('small-card') as HTMLCanvasElement, member ?? { number: 0, name: '', city: '', year: 0, colour: 'red' }));
+
+  if (mine()) byId('news-state').textContent = `On for ${mine()!.city || 'all of India'}. Change or stop it here.`;
 
   const all = savedShops().length;
   if (all) {

@@ -65,6 +65,9 @@ export const forSearch = () =>
     return { businesses: (businesses.results as Row[]).map(asLabel), links: links.results as unknown as Link[] };
   });
 
+/** Every live business, to choose one in admin. */
+export const liveNames = () => read(async () => (await env.DB.prepare('SELECT slug, name FROM live_businesses ORDER BY name').all<{ slug: string; name: string }>()).results);
+
 /** The address and the day of every live business, for the sitemap. */
 export const liveAddresses = () =>
   read(async () => (await env.DB.prepare(`SELECT slug, checked_on FROM live_businesses ORDER BY ${newestFirst}`).all<{ slug: string; checked_on: string }>()).results);
@@ -83,6 +86,13 @@ export const oneLive = (slug: string) =>
       ).bind(slug),
     ]);
     return { business: one.results[0] && asFull(one.results[0]), similar: others.results.map(asLabel) };
+  });
+
+/** The shops of the last Friday Drop, and its day. */
+export const lastFridayDrop = () =>
+  read(async () => {
+    const { results } = await env.DB.prepare(`SELECT ${forLabel}, drop_on FROM live_businesses WHERE drop_on <> '' AND drop_on = (SELECT MAX(drop_on) FROM live_businesses) ORDER BY business_id`).all<Row>();
+    return { day: String(results[0]?.drop_on ?? ''), shops: results.map(asLabel) };
   });
 
 /** Some businesses by their addresses, in the same order: the saved shops of a visitor. One that is not live is left out. */

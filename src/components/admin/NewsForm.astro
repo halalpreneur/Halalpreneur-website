@@ -1,0 +1,43 @@
+---
+// Writing a notification, on the pages News and Friday Drop: the words, who gets it, how it looks, then send.
+// src/scripts/admin-news.ts counts the phones and draws the preview while MAS types.
+import Notice from '../Notice.astro';
+import { categories } from '../../data/categories';
+import { cities } from '../../data/cities';
+import { longest } from '../../data/news';
+
+interface Props {
+  shops?: { slug: string; name: string }[]; // the pages a message can open
+  title?: string;
+  words?: string;
+  friday?: boolean; // the message always opens the Friday Drop
+  button: string;
+}
+const { shops = [], title = '', words = '', friday, button } = Astro.props;
+---
+
+<input type="hidden" name="once" value={crypto.randomUUID()} />
+<div class="q"><label for="news-title">Title</label><p class="hint">Like: 2 new home bakers in Indore</p><input type="text" id="news-title" name="title" maxlength={longest.title} value={title} required autocomplete="off" /></div>
+<div class="q"><label for="news-words">One line under it</label><p class="hint">Say what they win when they look. At most {longest.words} letters.</p><textarea id="news-words" name="words" rows="3" maxlength={longest.words} required>{words}</textarea></div>
+<div class="q"><label for="news-city">City</label><p class="hint">Empty = everyone. People who chose “All of India” always get it.</p><input type="text" id="news-city" name="city" maxlength="40" list="news-cities" autocomplete="off" /></div>
+<datalist id="news-cities">{cities.map((city) => <option value={city} />)}</datalist>
+<div class="q"><label for="news-category">Category</label><select id="news-category" name="category"><option value="">Everyone</option>{categories.map((c) => <option>{c.name}</option>)}</select></div>
+{friday ? <input type="hidden" name="opens" value="/friday" /> : (
+  <div class="q"><label for="news-opens">A tap opens</label>
+    <select id="news-opens" name="opens">
+      <option value="fits">The shops that fit</option>
+      <option value="/friday">The Friday Drop</option>
+      <option value="/">Home</option>
+      <option value="/list">For founders</option>
+      {shops.length > 0 && <optgroup label="One shop">{shops.map((s) => <option value={`/b/${s.slug}`}>{s.name}</option>)}</optgroup>}
+    </select>
+  </div>
+)}
+<div class="q">
+  <p class="title">How it looks</p>
+  <Notice title={title || 'Your title'} words={words || 'Your line'} />
+</div>
+<p class="careful" id="news-count" role="status">Counting the phones…</p>
+<div class="try"><button class="btn line" type="button" id="news-try">Try it on this phone first</button><p class="note" id="news-tried" role="status"></p></div>
+<label class="tick"><input type="checkbox" name="sure" value="yes" required /><span>I read it once more. It can’t be taken back.</span></label>
+<button class="btn wa" name="action" value={friday ? 'open-send' : 'send'}>{button}</button>

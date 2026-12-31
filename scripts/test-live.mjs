@@ -25,7 +25,8 @@ symlinkSync(join(here, 'node_modules'), join(copy, 'node_modules'));
 process.on('exit', () => { process.chdir(here); rmSync(copy, { recursive: true, force: true }); });
 process.chdir(copy);
 execSync('node scripts/test-settings.mjs');
-execSync('npm run build', { env: { ...process.env, LIVE: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
+const build = () => execSync('npm run build', { env: { ...process.env, LIVE: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
+try { build(); } catch { build(); } // when other tests start at the same moment, the first try can fail
 
 const { site, stop } = await startSite(4341);
 const open = async (path, more = {}) => {
@@ -139,7 +140,7 @@ try {
 
   title('Link previews, sitemap, app');
   const tag = (text, name) => text.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`))?.[1];
-  for (const path of ['/', '/explore', '/b/first-shop', '/list', '/list/form', '/investors', '/member', '/me', '/app', '/about', '/privacy', '/terms']) {
+  for (const path of ['/', '/explore', '/b/first-shop', '/list', '/list/form', '/investors', '/member', '/me', '/app', '/news', '/friday', '/about', '/privacy', '/terms']) {
     const { text } = await open(path);
     const picture = tag(text, 'og:image') ?? '';
     const file = picture.startsWith(site) ? await fetch(picture) : null;

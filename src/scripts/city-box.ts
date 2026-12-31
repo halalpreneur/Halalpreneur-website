@@ -113,6 +113,7 @@ export function cityBox(input: HTMLInputElement, changed: (city: string) => void
   list.addEventListener('pointerdown', (event) => event.preventDefault());
   list.addEventListener('mousedown', (event) => event.preventDefault());
   list.addEventListener('click', (event) => {
+    event.preventDefault(); // inside a label, a tap on a city would also tap the box and open the list again
     const line = (event.target as HTMLElement).closest<HTMLElement>('li');
     if (!line) return;
     take(line.dataset.city!);

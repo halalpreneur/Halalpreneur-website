@@ -43,7 +43,7 @@ const wrong = Object.keys(errors).length;
 ---
 
 <Admin title={`Edit ${b.name} | Admin`} mas>
-  <a class="back" href={`/admin/${ref}`}>Back without saving</a>
+  <a class="go-back" href={`/admin/${ref}`}>Back without saving</a>
   <h1>Edit {b.name}</h1>
   {b.status === 'approved' && <p class="lead">This business is live. When you save, the public page changes too. If you change a price, a link or the order number, please check it again after.</p>}
   {wrong > 0 && <p class="done bad" role="alert">Not saved yet. {wrong === 1 ? 'One answer needs' : `${wrong} answers need`} a change. Look for the red text.</p>}

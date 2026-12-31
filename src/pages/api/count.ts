@@ -11,8 +11,9 @@ import { isMas } from '../../server/login';
 
 export const prerender = false;
 
-const pages = ['/', '/explore', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member', '/suggest', '/saved', '/me', '/app'];
+const pages = ['/', '/explore', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member', '/suggest', '/saved', '/me', '/app', '/news', '/friday'];
 const appSteps = ['asked', 'outside', 'added', 'opened']; // asked to add it, left Instagram, added it, opened from the home screen
+const newsSteps = ['asked', 'blocked']; // tapped "Turn on", and said no to the phone. "on" is counted in api/push.ts, without a visit number
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -30,6 +31,8 @@ export const POST: APIRoute = async ({ request }) => {
     else if (kind === 'order' && slug) await saveEvent({ kind, visit, slug });
     else if (kind === 'share') await saveEvent({ kind, visit, slug, detail: sent.card === true ? 'card' : sent.kit === true ? 'kit' : '' });
     else if (kind === 'app' && appSteps.includes(String(sent.step))) await saveEvent({ kind, visit, detail: String(sent.step) });
+    else if (kind === 'news' && newsSteps.includes(String(sent.step))) await saveEvent({ kind, visit, detail: String(sent.step) });
+    else if (kind === 'news' && sent.step === 'opened' && Number.isSafeInteger(sent.id)) await saveEvent({ kind, visit, detail: `opened-${sent.id}` });
     else if (kind === 'invite-seen' || kind === 'invite-opened') await saveEvent({ kind, visit });
     else if (kind === 'search') {
       const words = clean(sent.words).toLowerCase();

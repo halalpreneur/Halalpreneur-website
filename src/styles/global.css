@@ -171,6 +171,11 @@ main .by-hand .ring{stroke:var(--mus)}
 /* The line "You are offline", under the top of the page */
 .offline{max-width:none;padding:9px max(16px,env(safe-area-inset-right)) 9px max(16px,env(safe-area-inset-left));background:var(--mus);color:var(--ink);font-size:15px;font-weight:650;line-height:1.3;text-align:center}
 
+/* The line on a page that a notification opened */
+.news-line{position:fixed;z-index:26;left:12px;right:12px;bottom:calc(var(--bar) + 10px);max-width:440px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:4px 18px;padding:6px 16px;border-radius:6px;background:var(--ink);color:var(--crm);font-size:16px;font-weight:650;line-height:1.3}
+body:has(.orderbar:not([hidden])) .news-line{bottom:calc(var(--bar) + 84px)}
+.news-line button{flex:none;min-height:48px}
+
 /* ---------- Header ---------- */
 .top{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:20;background:var(--teal)}
 .top .wrap{display:flex;align-items:center;gap:30px;height:80px}
