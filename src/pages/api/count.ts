@@ -11,7 +11,8 @@ import { isMas } from '../../server/login';
 
 export const prerender = false;
 
-const pages = ['/', '/explore', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member', '/suggest', '/saved', '/me'];
+const pages = ['/', '/explore', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member', '/suggest', '/saved', '/me', '/app'];
+const appSteps = ['asked', 'outside', 'added', 'opened']; // asked to add it, left Instagram, added it, opened from the home screen
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -28,6 +29,7 @@ export const POST: APIRoute = async ({ request }) => {
     else if (kind === 'page' && pages.includes(String(sent.page))) await saveEvent({ kind, visit, detail: String(sent.page) });
     else if (kind === 'order' && slug) await saveEvent({ kind, visit, slug });
     else if (kind === 'share') await saveEvent({ kind, visit, slug, detail: sent.card === true ? 'card' : sent.kit === true ? 'kit' : '' });
+    else if (kind === 'app' && appSteps.includes(String(sent.step))) await saveEvent({ kind, visit, detail: String(sent.step) });
     else if (kind === 'invite-seen' || kind === 'invite-opened') await saveEvent({ kind, visit });
     else if (kind === 'search') {
       const words = clean(sent.words).toLowerCase();

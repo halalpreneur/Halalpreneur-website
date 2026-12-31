@@ -14,7 +14,7 @@ const links = [
 // /explore.html and /explore/ are both the page /explore
 const here = Astro.url.pathname.replace(/(\.html|\/)$/, '');
 // Pages that are not in the bar get a "Back" arrow on a phone. Opened from the home screen, an iPhone has no other one.
-const back = ['', '/explore', '/saved', '/me', '/list'].includes(here) ? '' : here.startsWith('/b/') ? '/explore' : here.startsWith('/list') ? '/list' : '/me';
+const back = ['', '/explore', '/saved', '/me', '/list'].includes(here) ? '' : here.endsWith('/kit') ? here.replace('/kit', '') : here.startsWith('/b/') ? '/explore' : here.startsWith('/list') ? '/list' : '/me';
 ---
 
 <header class="top">
@@ -32,6 +32,8 @@ const back = ['', '/explore', '/saved', '/me', '/list'].includes(here) ? '' : he
       <a class="btn" href="/list/form">List your business</a>
     </nav>
   </div>
+  <!-- src/app/service-worker.js writes here how old this page is, when there is no internet -->
+  <p class="offline" id="offline" role="status" hidden></p>
 </header>
 
 <script>

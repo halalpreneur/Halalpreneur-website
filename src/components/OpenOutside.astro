@@ -1,0 +1,53 @@
+---
+// Inside Instagram: one button that opens the real browser, "Copy link", and the way by hand.
+// The button does not work on every phone, so the other two are always there.
+interface Props { small?: boolean } // small = in the little question at the bottom
+const { small } = Astro.props;
+---
+
+<div class:list={['outside', small && 'is-small']} data-outside hidden>
+  <div class="row">
+    <a class="btn ink" data-way href="/app">Open in your browser</a>
+    <button class="btn line" type="button" data-copy-out>Copy link</button>
+  </div>
+  <p class="note by-hand" data-by-hand>
+    <svg viewBox="0 0 120 64" aria-hidden="true"><path d="M4 4H116V62" /><path d="M4 62V4" /><path d="M4 30H116" /><g class="dots"><circle cx="86" cy="17" r="3" /><circle cx="96" cy="17" r="3" /><circle cx="106" cy="17" r="3" /></g><circle class="ring" cx="96" cy="17" r="17" /><path d="M16 17H58" /></svg>
+    <span>Nothing opens? Tap the three dots at the top, then “Open in external browser”.</span>
+  </p>
+</div>
+
+<script>
+  import { browserName, inside, outside, waysOut } from '../scripts/install';
+  import { count } from '../scripts/visit';
+
+  if (inside) for (const box of document.querySelectorAll<HTMLElement>('[data-outside]')) {
+    box.hidden = false;
+    const way = box.querySelector<HTMLAnchorElement>('[data-way]')!;
+    const hand = box.querySelector<HTMLElement>('[data-by-hand]')!;
+    way.textContent = `Open in ${browserName}`;
+    let turn = 0;
+    const fill = () => (way.href = waysOut()[turn % waysOut().length]);
+    fill();
+    way.addEventListener('click', () => {
+      count('app', { step: 'outside' });
+      // Still here after a moment? Then this way is closed on this phone. The next tap tries another one.
+      setTimeout(() => {
+        if (document.visibilityState !== 'visible') return;
+        hand.classList.add('now');
+        turn++;
+        fill();
+      }, 1800);
+    });
+    addEventListener('saved', fill); // one more heart: it goes with the link too
+
+    const copy = box.querySelector<HTMLElement>('[data-copy-out]')!;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(outside());
+        copy.textContent = `Copied. Paste it in ${browserName}`;
+      } catch {
+        prompt('Press and hold the link to copy it:', outside());
+      }
+    });
+  }
+</script>

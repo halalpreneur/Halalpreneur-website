@@ -75,6 +75,12 @@ const done = Astro.url.searchParams.get('done') ?? '';
     </div></section>
 
     <section class="sheet"><div class="in">
+      <h2>On their phone</h2>
+      <Bars rows={[{ name: 'Asked to add it', n: d.app.asked }, { name: 'Left Instagram for the browser', n: d.app.outside }, { name: 'Added it', n: d.app.added, more: 'Only Android tells us this' }, { name: 'Opened from the home screen', n: d.app.opened, more: `${percent(d.app.opened, d.visitors)} of all visitors` }]} most={Math.max(1, ...Object.values(d.app))} />
+      <p class="note">An iPhone does not say when somebody adds it. There only the last line counts.</p>
+    </div></section>
+
+    <section class="sheet"><div class="in">
       <h2>What they look for</h2>
       {byCategory.length ? <Bars rows={byCategory} /> : <p>Nobody tapped a category in this time.</p>}
     </div></section>

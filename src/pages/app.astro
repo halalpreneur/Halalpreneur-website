@@ -1,0 +1,144 @@
+---
+// "Add to my phone" ( /app ): for the bio and the reels. The phone shows only its own part:
+//   inside Instagram -> open the real browser · Android and iPhone -> the button or the steps · laptop -> the QR code
+import { renderSVG } from 'uqr';
+import Layout from '../layouts/Layout.astro';
+import OpenOutside from '../components/OpenOutside.astro';
+import ShareButton from '../components/ShareButton.astro';
+import StepDrawing from '../components/StepDrawing.astro';
+import '../styles/pages.css';
+import '../styles/app.css';
+
+export const prerender = false; // the QR code needs our full address, and only the server knows it
+
+const qr = renderSVG(`${Astro.locals.site}/app`, { border: 2, whiteColor: '#FFF3DC', blackColor: '#4A0D1A' });
+const why = [
+  { title: 'One tap and you are here', text: 'Our matchsticks stand between your other apps. No searching for the link.' },
+  { title: 'Works without internet', text: 'The shops you saved or saw before still open. We say from which day a price is.' },
+  { title: 'No app store, no login', text: 'It is free, and it takes less space than a few photos.' },
+  { title: 'Always the newest', text: 'New shops and changes come by themselves. You never update anything.' },
+];
+const ways = [
+  { phone: 'iphone', name: 'iPhone', steps: [
+    { art: 'apple-menu', title: 'Tap the button next to the address', text: 'In Safari it is at the bottom. You see the Share square there already? Then go to step 2.' },
+    { art: 'apple-share', title: 'Tap “Share”', text: 'The square with an arrow up.' },
+    { art: 'apple-list', title: 'Tap “Add to Home Screen”', text: 'Scroll down a little. Not there? Tap “Edit Actions” at the end and add it.' },
+    { art: 'apple-add', title: 'Tap “Add”', text: '“Open as Web App” stays on.' },
+  ] },
+  { phone: 'android', name: 'Android', steps: [
+    { art: 'android-menu', title: 'Tap the three dots', text: 'In Chrome they are at the top, next to the address.' },
+    { art: 'android-list', title: 'Tap “Install and create shortcut”', text: 'On some phones it is called “Add to Home screen” or “Install app”.' },
+    { art: 'android-add', title: 'Tap “Install”', text: 'After a few seconds it is there.' },
+    { art: 'home', title: 'Open it from your home screen', text: 'Not on the first screen? Look between all your apps.' },
+  ] },
+] as const;
+---
+
+<Layout title="Add Halalpreneur to your phone | Halalpreneur" description="Muslim businesses, one tap away. Free, no app store, and it opens without internet.">
+  <!-- The logo inside the drawings -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="logo-h"><g fill="#4A0D1A"><rect x="26" y="36" width="13" height="50"></rect><rect x="61" y="36" width="13" height="50"></rect><rect x="34" y="54" width="32" height="13"></rect></g><g fill="#CC2A24"><rect x="22" y="13" width="21" height="29" rx="10.5"></rect><rect x="57" y="13" width="21" height="29" rx="10.5"></rect></g></g></defs></svg>
+
+  <section class="wrap page app-top">
+    <div class="stack">
+      <h1>Muslim shops, one tap away</h1>
+      <p class="lead">Put Halalpreneur on your phone. It opens like an app, also without internet.</p>
+
+      <div class="stack" data-show="inside" hidden>
+        <p><b>First leave <span id="inside-name">Instagram</span>.</b> An app can only be added from your real browser. Your saved shops come with you.</p>
+        <OpenOutside />
+      </div>
+      <div class="row" data-show="one-tap" hidden><button class="btn big" type="button" id="add-now">Add to my phone</button></div>
+      <p class="offer" data-show="added" role="status" hidden>It is on its way to your home screen. Look for the two matchsticks.</p>
+      <p data-show="iphone-other" hidden>You are not in Safari now. The Share button is next to the address here too. If you do not find “Add to Home Screen”, open this page in Safari.</p>
+      <div class="stack" data-show="app" hidden>
+        <p class="offer">You are in the app already. Mabrook!</p>
+        <a class="btn" href="/explore">Find a shop</a>
+      </div>
+      <a class="btn" href="#steps" data-show="steps">Show me how</a>
+    </div>
+    <div class="lab red app-label" data-show="phone"><div class="in">
+      <div class="edge"><span>Free</span><span>No app store</span></div>
+      <div class="win arch"><img src="/photos/hero-cake.webp" alt="" /></div>
+      <p class="as-h3">Halalpreneur</p>
+    </div></div>
+    <div class="lab crm app-qr" data-show="laptop"><div class="in">
+      <div class="qr" role="img" aria-label="QR code that opens this page on your phone" set:html={qr} />
+      <h2 class="as-h3">On a laptop? Scan this</h2>
+      <p class="what">Open the camera of your phone, point it here, and tap the link.</p>
+    </div></div>
+  </section>
+
+  <section class="on-crm sec app-steps" id="steps" data-install>
+    <div class="wrap">
+      {ways.map((way) => (
+        <div class="way" data-way-for={way.phone}>
+          <h2>{way.phone === 'iphone' ? 'On an iPhone' : 'On Android'}</h2>
+          <ol>
+            {way.steps.map((step) => <li><StepDrawing name={step.art} /><div><b>{step.title}</b><span>{step.text}</span></div></li>)}
+          </ol>
+        </div>
+      ))}
+      <button class="text" type="button" id="other-phone" hidden>I have another phone</button>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap duo top-aligned">
+      <h2>Why put it on your phone?</h2>
+      <ul class="rules">{why.map((w) => <li><b>{w.title}</b><span>{w.text}</span></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="on-pnk sec">
+    <div class="wrap duo top-aligned">
+      <div class="stack">
+        <h2>Send it to one friend</h2>
+        <p>One more person who buys from the ummah.</p>
+        <ShareButton path="/app" text="Assalamu alaikum, put Halalpreneur on your phone. Muslim businesses, one tap away.">Share this page</ShareButton>
+      </div>
+      <div class="faq">
+        <details><summary>Do my saved shops come with me?</summary><p>Yes. Add the app from this page, then open it on the same day. After that the app and your browser have a list each.</p></details>
+        <details><summary>What does it see on my phone?</summary><p>Nothing. It can’t see your contacts, photos or place. It is our website, with its own window.</p></details>
+        <details><summary>How do I remove it?</summary><p>Press and hold the icon, then remove it like any other app.</p></details>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { add, inside, isApp, oneTap, phone } from '../scripts/install';
+  import { savedShops } from '../scripts/saved';
+
+  const show = (name: string, on = true) => { for (const el of document.querySelectorAll<HTMLElement>(`[data-show="${name}"]`)) el.hidden = !on; };
+  const steps = (on: boolean) => show('steps', on);
+
+  show('laptop', phone === 'laptop');
+  show('phone', phone !== 'laptop');
+  if (isApp) { show('app'); steps(false); }
+  else if (inside) {
+    show('inside');
+    steps(false);
+    document.getElementById('inside-name')!.textContent = inside === 'another app' ? 'this app' : inside;
+  }
+  if (phone !== 'laptop') { // only the steps of this phone. The others are one tap away
+    const other = document.querySelector<HTMLElement>(`[data-way-for="${phone === 'iphone' ? 'android' : 'iphone'}"]`)!;
+    const button = document.getElementById('other-phone')!;
+    other.hidden = true;
+    button.hidden = false;
+    button.addEventListener('click', () => { other.hidden = false; button.hidden = true; });
+  }
+  if (phone === 'iphone' && !isApp && !inside) {
+    show('iphone-other', /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent));
+    // The app gets an empty memory of its own. Only cookies come along, once. So the list of saved shops waits there for one day.
+    const pack = () => (document.cookie = `moved=${savedShops().slice(0, 30).join('.')}; Max-Age=86400; Path=/; SameSite=Strict; Secure`);
+    if (savedShops().length) pack();
+  }
+  const ready = () => { if (!inside && !isApp && oneTap()) { show('one-tap'); steps(false); } };
+  ready();
+  addEventListener('can-install', ready);
+  document.getElementById('add-now')!.addEventListener('click', async () => {
+    const answer = await add();
+    if (answer === 'yes') { show('one-tap', false); show('added'); }
+    else { show('one-tap', false); steps(true); } // the browser asks only once for each page: from now on the steps help
+  });
+</script>

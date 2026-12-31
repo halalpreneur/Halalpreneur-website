@@ -27,7 +27,7 @@ export default defineConfig({
       notFoundHandling: '404-page',
       runWorkerFirst: [
         '/', '/b/*', '/rate/*', '/list/more/*', '/saved/labels', '/photo/*', '/api/*', '/admin', '/admin/*', '/sitemap.xml', '/robots.txt',
-        ...['/explore', '/investors', '/list', '/list/form', '/member', '/me', '/saved', '/suggest', '/about', '/privacy', '/terms'].flatMap((page) => [page, `${page}/`]),
+        ...['/explore', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/about', '/privacy', '/terms'].flatMap((page) => [page, `${page}/`]),
       ],
     },
     env: {
