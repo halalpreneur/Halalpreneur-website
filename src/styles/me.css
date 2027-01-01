@@ -7,6 +7,8 @@
 .my-card canvas{flex:none;width:clamp(96px,26vw,150px);aspect-ratio:9/16;border-radius:6px;background:var(--blu)}
 .my-card .in>div{display:grid;gap:12px;justify-items:start}
 .my-card p{line-height:1.4}
+/* The smallest phones: the card stands above the words, so the button stays on one line */
+@media(max-width:359px){.my-card .in{flex-direction:column;text-align:center}.my-card .in>div{justify-items:center}}
 .title-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:12px}
 .title-row a{min-height:44px;display:inline-flex;align-items:center;font-weight:700}
 .my-shops .labels:empty{display:none}

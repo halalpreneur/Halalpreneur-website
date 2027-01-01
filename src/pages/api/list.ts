@@ -1,4 +1,5 @@
 // The founder form sends here ( /api/list ). This code runs on the server, not on the phone.
+import { siteAddress } from '../../data/address';
 import type { APIRoute } from 'astro';
 import { env, waitUntil } from 'cloudflare:workers';
 import { checkListing, maxPhotos, photoNeeded, promises, type Listing } from '../../data/listing';
@@ -58,7 +59,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     waitUntil(joined(saved.ref, raw.invite, listing).catch((error) => console.error('The tip was not found.', error)));
     // The form is safe now. The email goes out after the founder has the answer.
     waitUntil(
-      tellMas({ ref: saved.ref, name: listing.name, category: listing.category, city: listing.city }, env.SITE_URL || url.origin)
+      tellMas({ ref: saved.ref, name: listing.name, category: listing.category, city: listing.city }, siteAddress(env.SITE_URL) || url.origin)
         .then((sent) => sent && env.DB.prepare('UPDATE businesses SET emailed_at = CURRENT_TIMESTAMP WHERE ref = ?').bind(saved.ref).run())
         .catch((error) => console.error('The email did not go out.', error)),
     );

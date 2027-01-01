@@ -1,6 +1,7 @@
 ---
 // The founder kit ( /b/crumbs-by-sana/kit ): pictures to share and to print, made on the phone.
 // Everything on them is public on the page of the business too, so this page needs no secret link.
+import { siteAddress } from '../../../data/address';
 import { env } from 'cloudflare:workers';
 import Layout from '../../../layouts/Layout.astro';
 import NotHere from '../../../components/NotHere.astro';
@@ -28,7 +29,7 @@ const festival = b ? await stallOf(b) : null;
 const stall = festival && !festival.stall.closed
   ? { bazaar: festival.bazaar.words.name, orderBy: `Order by ${plainDay(festival.stall.lastDay)}`, offer: festival.stall.offer }
   : null;
-const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
+const site = siteAddress(env.SITE_URL) || new URL(Astro.request.url).origin;
 const shop = b && {
   name: b.name, line: b.line, city: b.city, colour: labelColour(b.name), early: isEarly(b.placeNo), buysNow: b.stage === 'Launched',
   link: `${site}/b/${b.slug}`, qr: `${site}/b/${b.slug}?from=qr`,

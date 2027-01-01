@@ -1,4 +1,5 @@
 // "Report this page" sends here ( /api/report ). MAS gets an email at once, and reads it in admin, under Messages.
+import { siteAddress } from '../../data/address';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { clean } from '../../data/listing';
@@ -24,7 +25,7 @@ export const POST: APIRoute = async ({ request, url }) => {
         .bind(message, clean(sent.slug)).first<{ id: number; business_id: number }>(),
     );
     if (!saved) return answer(404, { message: 'This business is not listed any more.' });
-    tellAboutReport(saved.id, saved.business_id, env.SITE_URL || url.origin);
+    tellAboutReport(saved.id, saved.business_id, siteAddress(env.SITE_URL) || url.origin);
     return answer(200, { ok: true });
   } catch (error) {
     console.error('A report could not be saved.', error);

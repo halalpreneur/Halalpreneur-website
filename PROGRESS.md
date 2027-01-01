@@ -1,74 +1,30 @@
 # Progress
 
 **Preview link:** https://claude.ai/artifact/38MSTKAuX8kZ6PjGWwHqDz (private, always the same link)
-
-**Things MAS has to do:** see `REMAINING.md`
+**Start again with one command:** `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
+**Things MAS has to do:** `REMAINING.md`. **Going online:** `GO-ONLINE.md`.
 
 ## ✅ Done
 
-- Step 1: the Astro project, header, footer and Home.
-- Step 2: the Muslim focus on Home, and the pages Explore, business page, For founders, For investors, About, Privacy, Terms and 404. Home and Explore work with 0, 1 or 5 businesses.
-- Step 3: the database with all tables, the founder form (`/list/form`), the thank-you page, the email to MAS and the spam protection. Tested on phone size with `npm run test:form`.
-- Step 4: the private admin page (`/admin`): login, new businesses first, checklist, approve / needs a fix / reject, edit, photos, feature, remove, delete for ever, notes, WhatsApp messages, CSV download. `npm run test:admin` proves that it is closed without the login.
-
-- Step 5: the whole website reads from the database. A business shows as soon as MAS approves it, and is gone when he removes it. Support (once per browser, real count), order button, share, report and investor request work. Admin has a page **Messages** with the reports and investor requests. When the database does not answer, a kind message comes. `npm run test:website` proves all this, and that nothing private is public.
-
-- Step 6: learning about people without login. "What are you looking for?" on Home and on Explore when nothing is found, the invite, the member card (also at `/member`), all counts, and the page **Data** in admin with a CSV of the contacts. `npm run test:people` proves it.
-
-- Step 7: the whole website checked on phone and laptop, polished and tested like a stranger would attack it. Link previews for WhatsApp and Instagram, `/sitemap.xml`, "Add to my phone", and the live build works with an empty database and no made-up businesses. `npm run test:live` proves it.
-
-- Step 8: finding a business is easy now. One search bar ("What do you need?" and "City") is the first thing on Home and Explore. It understands spelling mistakes, Hinglish and other words for the same thing. Results come in this order: in the city, delivers there or works online, close matches. Every label says why it is shown. When nothing fits, one tap tells us what is needed. Admin → Data connects words that found nothing with a business or category. Stage and "Open to investors" are filters on the investors page. `npm run test:search` proves it.
-
-- Step 9: ratings and "Sort by". People who tapped the order button (12 hours later), or who open the founder's rating link, give 1 to 5 stars and one short line. MAS reads each one in Admin → Ratings before it shows. Labels show the stars and the number, or "New". Explore sorts by best match, highest rated, newest and lowest price. `npm run test:ratings` proves it, also with a cheat who skips the pages.
-
-- Step 10: trust and easy orders. The box "Checked by Halalpreneur" shows the date and what MAS really ticked, and the same words are used everywhere. Every product can have a photo and has "Order this" with a ready message (product, price, city). Buying facts are short points. Photos open big with swipe and zoom. MAS gets an email at once for a report and an investor request, and one short email a day when something waits. The rating gap is fixed, and the city box works for screen readers.
-
-- Step 11: easy to get many good shops. The founder form has 4 short steps (about 2 minutes, one photo is needed), and everything else can come later with the founder's own link "Add more". Photo examples and "Make it brighter". A founder kit for every live business (`/b/<name>/kit`): Story picture, QR poster, parcel labels, badge. "I know a good shop" (`/suggest`) with Admin → Shops and a ready invitation. With fewer than 10 live businesses Home speaks to founders first. `npm run test:shops` and `npm run test:form` prove it.
-
-- Step 12: on a phone it feels like an app. A bar at the bottom (Home, Search, List shop, Saved, Me), one heart on every shop that saves and supports, the pages `/saved` and `/me`, Home about 4 phone screens instead of 12, small labels two in a row on Explore, investors see what a founder sells and the city, "we" instead of "I", and much less to download. `npm run test:website` proves the heart, the bar and the pages.
-
-- New logo: the jumping H is in the header, footer, browser icon, app icons, link preview, member card and founder kit. All rules are in `docs/LOGO.md`.
-- Step 13: everybody can put Halalpreneur on the phone. The page `/app`, a way out of Instagram, a kind question at a good moment, an opening screen, and the website opens without internet with the day of each page. New versions come by themselves. Admin → Data shows how many add it and open it. `npm run test:app` proves it, with the internet and the server switched off.
-
-- Step 14: phone notifications without another company, and the Friday Drop. `/news` (choose city and wishes, then the phone asks), `/friday`, Admin → News (write, count, look, try, send) and Admin → Friday (open all shops together). At most 2 in a week, never at night, one tap to stop. It needs the new setting `PUSH_KEY`. Without it everything else works and `/news` says "come soon". `npm run test:news` proves it with a pretend Google that really unlocks every message.
-
-- Step 15: every founder has a private page with a secret link (`/my/<code>`): where the listing is, changes that wait for MAS, honest numbers, one tip, founder kit, rating link, take a break, ask to delete. Admin sends the link again or makes a new one. `npm run test:founder` attacks it with another founder's link.
-
-- Step 16: orders also with few shops. "Ask the ummah" (`/ask`, private link `/ask/<code>`, Admin → Requests, answers on the founder's private page), pages for Google (`/find/…`, only with 3 shops in a city) with shop, price and rating data, and short links for reels (`/r/<code>`, Admin → Reels). Also fixed: on a phone the filter buttons in admin had turned into a thin line since step 12. `npm run test:asks` proves it.
-
-- Step 17: the Ramadan and Eid Bazaar (`/bazaar`, Admin → Bazaar, "Join the bazaar" on the founder's private page, offers that wait for MAS, extra for members, Story pictures, opens soon and closes by itself). It works again for Eid al-Adha and weddings. `npm run test:bazaar` proves it.
+- Steps 1 to 5: all pages, database, founder form, email, admin, the website reads only what MAS approved.
+- Steps 6 to 10: counts without login, member card, search, ratings, "Checked by Halalpreneur", "Order this".
+- Steps 11 to 14: 2-minute form, founder kit, shop tips, app-like phone pages, new logo, works offline, notifications, Friday Drop.
+- Steps 15 to 17: founder's private page, Ask the ummah, Google pages, reel links, Ramadan and Eid bazaar.
+- Step 18: final check before going online. Small-phone fixes, own domain ready (old addresses forward to it), security check of code and git history, live build tried with an empty database.
 
 ## ➡️ Next
 
-- Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
+MAS follows `GO-ONLINE.md`. Then Claude checks the real website.
 
-## 🌍 Settings to add when we go online
+## ⚠️ Not tested, or a risk
 
-1. **Cloudflare → Workers & Pages → Create → import this GitHub repo.** Name: `halalpreneur-website`. Build command: leave empty. Deploy command: `npm run deploy`. Turn off builds for other branches than `main`.
-2. **After the first publish: the Worker → Settings → Variables and Secrets.** Add each one as type **Secret**:
-
-| Name | What to write |
-| --- | --- |
-| `SITE_URL` | The address of the website, starting with `https://` |
-| `ADMIN_KEY` | A password of 40 letters and numbers, made by the phone |
-| `NOTIFY_EMAIL` | The email where MAS wants the messages (the one of the Resend account) |
-| `RESEND_API_KEY` | From resend.com, free plan |
-| `TURNSTILE_SITE_KEY` | From Cloudflare → Turnstile, free |
-| `TURNSTILE_SECRET_KEY` | From the same place |
-| `PUSH_KEY` | Made on the phone in Admin → News, "Make and copy my key". Can come later than the others |
-
-3. **Only if the first publish cannot make the database:** make a D1 database with the name `halalpreneur` in the dashboard, and add its ID as a **build** variable `D1_DATABASE_ID`. Then publish again.
-
-The database tables make themselves at the first visit.
-
-## 🐞 Not ready yet (they say so on the website)
-
-- The preview link has no server. Forms, support, order buttons and admin only pretend there, and say so.
-- The email needs MAS's Resend key. Until then the email is kept as a preview.
-- Notifications are tested only with a pretend Google. The real Google and Apple can't be reached from here, so MAS must try it once on a real Android phone and iPhone.
-- The daily email is tested here, but it rings by itself only on the real Cloudflare.
-- Updates to members are not sent by the website. MAS downloads the contacts and writes to them himself.
-- Publishing on the real Cloudflare is not tried yet, because there is no account. The build and a "dry run" of the publish work.
+- Never published on the real Cloudflare. The build and `cf deploy --dry-run` work.
+- Real Google and Apple notifications, real Turnstile, real Resend and the real daily clock are not tried.
+- A robot from many connections could fill the free daily database writes (100,000). Then forms fail until the next day. Turnstile does not protect the counts. If it happens: a rate-limit rule in Cloudflare.
+- If Turnstile itself is down, the form is still accepted (on purpose).
+- When all tests run together, a screen or timing test can fail once (seen in `test:news`, `test:form`, `test:website`, `test:app`). Run that one alone before you look for a bug.
+- `npm audit` warns about build and test tools (not code on the website). Do not use `--force`.
+- The preview link has no server: forms, orders and admin only pretend.
 
 ## 🗂️ Folders
 
@@ -132,9 +88,8 @@ The database tables make themselves at the first visit.
 - `test-data/photos/small` = small copies like the ones the form makes, so a speed test is honest.
 - The preview joins all scripts of a page into one, because a file used twice must run once.
 
-- Start again with one command: `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
 - **Made-up businesses:** `npm run samples` loads them, `npm run samples:remove` takes them out. They go in through the real form and the real Approve button. The tests and the preview remove them at the end, so load them again after.
-- **Tests: `npm test`** runs all of them in about 2 minutes, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:founder`, `test:asks`, `test:website`, `test:form`, `test:admin`, `test:people`, `test:shops`, `test:app`, `test:news`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
+- **Tests: `npm test`** runs all of them (also `test:bazaar`, `test:search`, `test:domain`) in about 2 minutes, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:founder`, `test:asks`, `test:website`, `test:form`, `test:admin`, `test:people`, `test:shops`, `test:app`, `test:news`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
 - Update the preview: publish `preview/halalpreneur.html` as `index.html` to artifact slug `11391460-da0a-464f-9a33-85ad0c3c0771`.
 - The preview may offer files (capability `downloads`), so the card and the contacts CSV can really be saved there. "New visitor" in the bar forgets the member card, so the invite comes again.
 - **Home before 10 businesses:** the numbers 10 and 50 are in `src/data/opening.ts`. `place_no` = the place of a business in the row, given at the first Approve and never changed. "One of the first 50" is read from it.
@@ -186,3 +141,5 @@ The database tables make themselves at the first visit.
 - Only `copyToLive()` in `src/server/businesses.ts` puts answers into `live_businesses`. Every change runs it, so the public copy exists only while the status is "approved". A new public column must be added in `publicColumns` there.
 - The admin login is a signed cookie for 7 days. A new `ADMIN_KEY` logs out every device. The test key is made by `scripts/test-settings.mjs` in `.dev.vars`.
 - Admin pages allow no script inside the HTML (Content-Security-Policy). Put scripts in a file, like `src/scripts/admin.ts`.
+- **Own domain:** `src/data/address.ts` reads `SITE_URL` (always use `siteAddress()`, never `env.SITE_URL` as it is) and says who moves: `*.workers.dev` and `www.` → the domain, only GET, never `/api`. `npm run test:domain`.
+- Cloudflare's docs site may be blocked in a session. Their source is on GitHub: `raw.githubusercontent.com/cloudflare/cloudflare-docs/production/src/content/docs/…`.

@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 20, 1 January 2027. The bazaar (Ramadan and Eid). Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 21, 1 January 2027. All features are built; next is going online (`GO-ONLINE.md`). Muslim-focused. **No login for visitors in version 1.** The founder form is inside the website, and I get an email when someone fills it._
 
 ## 🤝 How to work with me
 
@@ -13,7 +13,7 @@ _Version 20, 1 January 2027. The bazaar (Ramadan and Eid). Muslim-focused. **No 
 - My Claude usage is limited. Do not read big files again and again, and do not write long reports.
 - Spend no money. If something needs a card or a paid plan, stop and tell me.
 - Never ask me to paste a password or a secret key in this chat.
-- Keep a short `PROGRESS.md`: what is done, what is next, what is broken. Read it when a new session starts.
+- Keep `PROGRESS.md` short: what is done, what is next, what is broken, and notes for you. Read it when a new session starts.
 - Keep a file `REMAINING.md`: everything that is still left for me to do or decide, like empty details, missing photos or accounts. **Whenever you notice something that remains, add it there in the same task**, in simple English, with where I fill it in. Do not stop your work for it. Tick it when it is done. I will do them at the end.
 - Commit and push after every finished part, so nothing is lost if my limit ends.
 
@@ -28,7 +28,7 @@ _Version 20, 1 January 2027. The bazaar (Ramadan and Eid). Muslim-focused. **No 
 ### 👀 The preview link (do this at the end of every task)
 
 - Publish the website as **one private artifact** (a page on claude.ai that only I can open). I must be able to tap through all finished pages in it, like the real website.
-- Make it with a small script that packs the built pages, fonts and photos into one HTML file. Do not write a second website by hand, because that wastes my limit and will not match.
+- Make it with `npm run preview:file` (it packs the built pages, fonts and photos into one HTML file). Never write a second website by hand.
 - Always use the **same link**. Write it in `PROGRESS.md`, and update that artifact in the next session.
 - Use only made-up businesses and made-up people in it. Forms and buttons can pretend to send. Tell me what is pretend.
 - If you cannot publish an artifact, tell me and suggest another way to see it on my phone.
@@ -40,7 +40,7 @@ I will make it private later. Until then be extra careful: no keys, no private n
 ## 💻 Two modes
 
 - **Test mode (now):** the full website must work inside your cloud session with **no account, no key and no outside service**. Use Cloudflare's local database and local storage, with made-up businesses. Make test keys by yourself.
-- **Live mode (later):** Cloudflare builds and publishes from this GitHub repo when `main` changes. I only add settings in the Cloudflare dashboard on my phone. Nothing in the code should need rewriting.
+- **Live mode:** Cloudflare builds and publishes from this GitHub repo when `main` changes. I only add settings in the Cloudflare dashboard on my phone (`GO-ONLINE.md`). Nothing in the code should need rewriting.
 - When a setting is missing in test mode, do not break. For example, save the notification email as a preview instead of sending it.
 - In live mode, made-up businesses must never appear.
 
@@ -221,24 +221,7 @@ To count people, use a random visit number in the browser. Never connect it to a
 
 ### Tables
 
-| Table | Holds |
-| --- | --- |
-| `businesses` | Everything a founder sent, with status: new, approved, needs a fix, rejected, removed |
-| `live_businesses` | A copy of **only the public answers**, written when I approve |
-| `interests` | Categories and city people tapped, no name |
-| `needs` | What people asked for in "Tell us what you need", no name |
-| `word_links` | Search words that I connected to a business or category in admin |
-| `contacts` | Name, city, WhatsApp or email, ticks, member number |
-| `supports` | Which browser supported which business, once each |
-| `events` | The counts above, and scans of a founder's QR code |
-| `additions` | A change from a founder's private page (answers, new photos, photos to take away), until I say yes or no |
-| `shop_tips`, `tip_tickets` | "I know a good shop", and a random ticket so the phone of the helper can see that the shop is live |
-| `phones` | Phones with notifications on: secret address, city, wishes, clock, the last two times we wrote. No name. Deleted when they stop or no longer answer |
-| `news` | The notifications I sent |
-| `asks`, `ask_matches`, `ask_answers` | Customer requests (private), the founders I chose, their answers |
-| `bazaars`, `bazaar_shops` | Each round of the bazaar with its dates; the shops in it, their last order day, offers (shown and waiting) |
-| `reels` | Short links for reels. `events.reel` says which reel brought the visit |
-| `intro_requests`, `reports`, `admin_notes` | Investor requests, reports, my private notes |
+They are made by the files in `migrations/` (never change an old file, add a new one). Only `live_businesses` is public. `contacts`, `asks`, `ratings`, reports, investor requests and my notes are private; counts carry only a random visit number.
 
 **The guard:** public pages read only `live_businesses`. Only the approve action writes there, and it copies public answers one by one. A private answer can never appear by mistake.
 
@@ -255,6 +238,12 @@ To count people, use a random visit number in the browser. Never connect it to a
 ### Spam
 
 - A hidden trap field, a minimum time before sending, limits on length and photo size, and **Cloudflare Turnstile** (a free "are you human" check) in live mode.
+
+## 🌐 Web address
+
+- `SITE_URL` is the address of the website. With my own domain, the free `workers.dev` address and `www.` forward to it, so old links and printed codes keep working.
+- A second project may live on a subdomain like `toor.` with its own repo, Worker, database and keys. Never forward it, and never share cookies with it.
+- Keep `npm run test:domain` passing.
 
 ## 🛒 Order button
 

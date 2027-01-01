@@ -19,6 +19,8 @@ export default defineConfig({
     name: 'halalpreneur-website',
     compatibilityDate: '2026-12-01',
     entrypoint: './src/worker.ts',
+    // No extra "preview" addresses for old versions. They would show the same data as the real website.
+    previewUrls: false,
     // The daily email. Cloudflare counts in UTC: 03:30 there is 9:00 in the morning in India.
     // And every minute: is there a notification to send? ( src/worker.ts )
     triggers: [triggers.scheduled({ schedule: '30 3 * * *' }), triggers.scheduled({ schedule: '* * * * *' })],

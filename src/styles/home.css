@@ -95,3 +95,10 @@
 /* "Ask the ummah" */
 .ask-band{padding-top:18px;padding-bottom:18px}
 .ask-band .btn{margin-top:6px}
+
+/* The smallest phones: 4 labels side by side are narrow, so "Education" needs smaller letters */
+@media(max-width:359px){
+.sheet a{padding-inline:1px}
+.sheet b{font-size:15px}
+.sheet span{font-size:14px}
+}

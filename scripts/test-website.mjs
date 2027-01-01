@@ -308,6 +308,21 @@ try {
 } catch (error) {
   check('the test stopped here', false, error.message);
 }
+title('The smallest phone, 320 wide');
+{
+  const little = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const small = watch(await little.newPage());
+  for (const path of ['/', '/explore', '/b/crumbs-by-sana', '/me', '/ask', '/list/form', '/investors']) {
+    await small.goto(site + path);
+    const wrong = await small.evaluate(() => ({
+      wider: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      cut: [...document.querySelectorAll('.shop .city, .sheet b')].filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0).map((e) => e.textContent),
+    }));
+    check(`${path}: nothing sticks out, no city or category is cut`, wrong.wider <= 0 && !wrong.cut.length, wrong);
+  }
+  await little.close();
+}
+
 check('no errors in the browser', !errors.length, errors);
 
 title('A bad person who skips the pages');

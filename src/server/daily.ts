@@ -1,4 +1,5 @@
 // The one short email a day: everything that waits for MAS in admin. Cloudflare starts it, see src/worker.ts
+import { siteAddress } from '../data/address';
 import { env } from 'cloudflare:workers';
 import { dailyEmail } from '../data/email';
 import { cleanAsks } from './asks';
@@ -27,7 +28,7 @@ export async function dailyMail(): Promise<string> {
     lists.map((l) => env.DB.prepare(`SELECT COUNT(*) AS count, CAST(julianday('now') - julianday(MIN(${l.since})) AS INTEGER) AS days FROM ${l.from}`)),
   );
   const waiting = lists.map((l, i) => ({ one: l.one, many: l.many, count: found[i].results[0].count, days: found[i].results[0].days ?? 0 }));
-  const email = dailyEmail(waiting, env.SITE_URL ?? '');
+  const email = dailyEmail(waiting, siteAddress(env.SITE_URL));
   if (!email) return 'Nothing waits, so there is no email today.';
   // Cloudflare can start this twice by mistake. With the day as id, Resend sends it once.
   const sent = await sendEmail(email, `daily-${new Date().toISOString().slice(0, 10)}`);

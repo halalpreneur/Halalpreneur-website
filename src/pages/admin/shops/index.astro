@@ -1,5 +1,6 @@
 ---
 // Shops that people told us about ( /admin/shops ). MAS writes to the owner. Nothing here is on the website.
+import { siteAddress } from '../../../data/address';
 import Admin from '../../../layouts/Admin.astro';
 import { env } from 'cloudflare:workers';
 import { daysAgo } from '../../../data/days';
@@ -12,7 +13,7 @@ export const prerender = false;
 
 if (!(await isMas(Astro.request))) return goTo('/admin');
 keepPrivate(Astro.response.headers);
-const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
+const site = siteAddress(env.SITE_URL) || new URL(Astro.request.url).origin;
 const tips = await readTips();
 const parts = [
   { title: 'To invite', items: tips.filter((t) => !t.ref && t.status === 'new') },

@@ -93,8 +93,13 @@ export async function sendGroup(only = 0): Promise<{ id: number; sent: number } 
   if (phones.length === groupSize && !outage) return { id: m.id, sent: sent.length };
 
   // We went through all phones. Does anybody still wait, because it is night there or there was no answer? Then again in 10 minutes, for one day.
-  const waits = await db(`SELECT 1 FROM phones WHERE id <= ?5 AND last_turn < ?6 AND ${fits} AND ${mayGet} LIMIT 1`, ...about(m), m.last_phone, m.id).first();
-  await db(`UPDATE news SET reached = 0, next_at = datetime('now', '+10 minutes'), status = CASE WHEN ?1 AND created_at > datetime('now', '-1 day') THEN status ELSE 'done' END WHERE id = ?2 AND status = 'sending'`, waits ? 1 : 0, m.id).run();
+  // Looking and closing is one command. With two, a group sent at the same moment could free a phone in between, and it would be missed.
+  await db(
+    `UPDATE news SET reached = 0, next_at = datetime('now', '+10 minutes'), status = CASE WHEN created_at > datetime('now', '-1 day')
+       AND EXISTS (SELECT 1 FROM phones WHERE id <= ?5 AND last_turn < ?6 AND ${fits} AND ${mayGet}) THEN status ELSE 'done' END
+     WHERE id = ?6 AND status = 'sending'`,
+    ...about(m), m.last_phone, m.id,
+  ).run();
   return { id: m.id, sent: sent.length };
 }
 

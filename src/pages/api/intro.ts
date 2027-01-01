@@ -1,4 +1,5 @@
 // The request form for investors sends here ( /api/intro ). MAS gets an email at once, and reads it in admin, under Messages.
+import { siteAddress } from '../../data/address';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { categories } from '../../data/categories';
@@ -40,7 +41,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       env.DB.prepare('INSERT INTO intro_requests (name, email, linkedin, business_id, category, note) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
         .bind(name, email, linkedin, business, category, note).first<number>('id'),
     );
-    tellAboutIntro(id!, business, category, env.SITE_URL || url.origin);
+    tellAboutIntro(id!, business, category, siteAddress(env.SITE_URL) || url.origin);
     return answer(200, { ok: true });
   } catch (error) {
     console.error('An investor request could not be saved.', error);
