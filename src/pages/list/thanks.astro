@@ -27,9 +27,9 @@ const test = __TEST__; // the live website never shows the test parts
         <p class="lead"><span id="who">Your listing</span> is with us now. We check every listing by hand, usually within 3 days. Then we message you on WhatsApp.</p>
         <p class="offer" id="missing" hidden></p>
         <div class="more-link" id="more-link" hidden>
-          <h2 class="as-h3">Want more orders?</h2>
-          <p>Add more photos, products, your story and your links, now or any day later. This link is only for you, so please keep it.</p>
-          <div class="row"><a class="btn ink" id="add-more" href="/list">Add more now</a><button class="btn line" type="button" id="copy-more">Copy my link</button></div>
+          <h2 class="as-h3">Your own private page</h2>
+          <p>See where your listing is, add photos and your story, and later see how many people look. There is no password: this link is your key. Keep it, and do not share it.</p>
+          <div class="row"><a class="btn ink" id="add-more" href="/list">Add more now</a><a class="btn line" id="my-page" href="/list">See my page</a><button class="btn line" type="button" id="copy-more">Copy my link</button></div>
         </div>
         <ul class="rules">
           <li><b>If all is good</b><span>Your page goes live, and we send you the link to share.</span></li>
@@ -69,9 +69,11 @@ const test = __TEST__; // the live website never shows the test parts
     if (sent?.ref === ref && isMoreCode(String(sent.more))) {
       const link = document.getElementById('add-more') as HTMLAnchorElement;
       const copy = document.getElementById('copy-more')!;
-      link.href = `/list/more/${sent.more}`;
+      link.href = `/my/${sent.more}/change`;
+      const mine = document.getElementById('my-page') as HTMLAnchorElement;
+      mine.href = `/my/${sent.more}`;
       copy.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(link.href); copy.textContent = 'Copied'; } catch { prompt('Press and hold the link to copy it:', link.href); }
+        try { await navigator.clipboard.writeText(mine.href); copy.textContent = 'Copied'; } catch { prompt('Press and hold the link to copy it:', mine.href); }
       });
       document.getElementById('more-link')!.hidden = false;
     }

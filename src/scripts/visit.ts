@@ -33,8 +33,25 @@ export function openedBefore() {
 export const alreadyInvited = () => !!visit().invited;
 export const nowInvited = () => void visit({ invited: true });
 
+// The shops of a founder who opened their private page on this phone. Only the public address, never the secret link.
+function ownShops(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem('own') || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+const isOwn = (slug: unknown) => typeof slug === 'string' && ownShops().includes(slug);
+export function itIsMine(slug: string) {
+  try {
+    if (!isOwn(slug)) localStorage.setItem('own', JSON.stringify([...ownShops(), slug].slice(-10)));
+  } catch {}
+}
+
 /** Tells our server that something happened. Nobody waits for it, and a problem is never shown. */
 export function count(kind: string, more: Record<string, unknown> = {}) {
+  if (['page', 'order', 'share', 'scan'].includes(kind) && isOwn(more.slug)) return; // a founder's own taps would make the numbers wrong
   send('/api/count', { kind, ...more });
 }
 export async function send(address: string, data: object): Promise<boolean> {

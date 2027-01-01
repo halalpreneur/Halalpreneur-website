@@ -180,3 +180,9 @@
 .status.friday{background:var(--pnk)}
 .good-time{margin-bottom:20px}
 .side .sheet .status.approved{background:var(--gd);color:#fff}
+
+/* A change from a founder: the old answer crossed out, the new one under it */
+.changes del{display:block;opacity:.75}
+.changes ins{display:block;text-decoration:none;font-weight:750}
+.shots.gone img{opacity:.55}
+.decide h3{margin:14px 0 0;font-size:22px}

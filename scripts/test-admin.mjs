@@ -66,7 +66,7 @@ const falseLogins = {
   'the key itself as cookie': `${cookieName}=${key}`,
 };
 const secrets = ['Rukhsar', 'Bilal', '900101', '900105', 'rukhsar@example.com', '₹50,000', 'one box to test', 'Double Money', 'haroon@example.com', 'did not answer for one week', '900501', 'fatima@example.com', 'Maryam Siddiqui', 'halal gym', 'Best best best shop', 'Example Attar', 'Three generations of wood work'];
-const actions = ['approve', 'fix', 'reject', 'remove', 'feature', 'unfeature', 'delete', 'note', 'note-delete', 'photo-remove', 'photo-first', 'photo-add', 'rate-link', 'more-use', 'more-drop'];
+const actions = ['approve', 'fix', 'reject', 'remove', 'feature', 'unfeature', 'delete', 'note', 'note-delete', 'photo-remove', 'photo-first', 'photo-add', 'rate-link', 'page-link', 'more-use', 'more-drop'];
 const visit = (method, path, login) =>
   fetch(site + path, { method: method === 'POST' ? 'GET' : method, redirect: 'manual', headers: { cookie: login, origin: site, 'sec-fetch-mode': 'navigate' } });
 const ratingId = sql("SELECT id FROM ratings WHERE status = 'waiting' LIMIT 1")[0].id;

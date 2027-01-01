@@ -4,6 +4,7 @@ import { env, waitUntil } from 'cloudflare:workers';
 import { checkListing, maxPhotos, photoNeeded, promises, type Listing } from '../../data/listing';
 import { answer, atMost } from '../../server/answer';
 import { tellMas } from '../../server/notify';
+import { newCode } from '../../data/founder';
 import { deletePhotos, readPhotos, savePhoto, type Photo } from '../../server/photos';
 import { notTooMany, robotCheck } from '../../server/spam';
 import { joined } from '../../server/tips';
@@ -68,8 +69,9 @@ export const POST: APIRoute = async ({ request, url }) => {
   }
 };
 
-// more = the end of the founder's own link "Add more"
-const findOld = (sendId: string) => env.DB.prepare('SELECT ref, more_code AS more FROM businesses WHERE send_id = ?').bind(sendId).first<{ ref: string; more: string }>();
+// more = the end of the founder's private page /my/<code>
+// The code comes again only on the same day: after a new link from admin, an old phone must not learn it.
+const findOld = (sendId: string) => env.DB.prepare("SELECT ref, CASE WHEN created_at > datetime('now', '-1 day') THEN more_code ELSE '' END AS more FROM businesses WHERE send_id = ?").bind(sendId).first<{ ref: string; more: string }>();
 
 // Like HP-7K3F2M. Without 0, O, 1, I and L, because people mix them up.
 function newRef(): string {
@@ -79,7 +81,7 @@ function newRef(): string {
 
 async function save(sendId: string, b: Listing, slots: number[], photos: Map<string, Photo>) {
   const ref = newRef();
-  const more = crypto.randomUUID().replaceAll('-', '').slice(0, 24);
+  const more = newCode();
   const names = new Map<string, string>();
   await Promise.all([...photos].map(async ([field, photo]) => names.set(field, await savePhoto(ref, photo))));
   const saved = [...names.values()].filter(Boolean);

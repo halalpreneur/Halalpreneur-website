@@ -78,6 +78,18 @@ All five go in one file: `my-content/my-details.txt`. Write after the `:`. The w
 - [ ] **Your Friday habit:** in the week tap "Approve for Friday". On Friday after Jumu’ah open Admin → Friday, read the message, tap "Open and send". Then tell each founder. On a Friday morning the daily email reminds you
 - [ ] **At most 2 in a week:** the Friday Drop is one of them. So you have one more for each person. Is 9 in the morning to 9 in the evening right for you?
 
+## 🔑 The founder's private page (step 15)
+
+- [ ] **Read the page as a founder:** in the preview tap "Founder page" in the top bar (4 states). Are the words and the tips yours?
+- [ ] **Send the link to founders who are listed already:** Admin → the business → "Links for …" → "Send the link again". New founders get it in your ready messages and on the thank-you page
+- [ ] **Read the WhatsApp message** with the private link in Admin. Does it sound like you?
+- [ ] **A change needs your tap:** when you get "wants a change", look at old and new, then "Approve the change". If a photo, price or link changed, also tap "Check it again"
+- [ ] **A delete request:** you get an email. Admin → the business → "Remove", then "Delete for ever". How fast do you want to promise this?
+- [ ] **"Take a break"** works without you. Is that fine?
+- [ ] **Link in wrong hands** (a founder tells you): Admin → "Make a new link", then send it
+- [ ] **New lines in Privacy** ("Your private page" and "On your own phone"): please read them once
+- [ ] **After going online:** open your own test listing's private page on your phone, send a change, approve it, take a break and open again
+
 ## 📸 Photos
 
 - [ ] **The good and bad photo example** in the form shows soap from the design. Later you can use two photos of a real product

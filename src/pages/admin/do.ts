@@ -5,6 +5,7 @@ import { clean, isRef } from '../../data/listing';
 import { addNote, addPhoto, approve, deleteForEver, deleteNote, firstPhoto, readBusiness, removePhoto, setFeatured, setStatus, isPhotoPlace, notOnFriday } from '../../server/businesses';
 import { goTo, plain, stopStrangers } from '../../server/login';
 import { dropPacket, usePacket } from '../../server/more';
+import { changePageLink } from '../../server/founder';
 import { changeRateLink } from '../../server/ratings-admin';
 import { readPhoto } from '../../server/photos';
 
@@ -72,6 +73,9 @@ export const POST: APIRoute = async ({ request }) => {
     case 'rate-link':
       await changeRateLink(b.id);
       return done('rate-link');
+    case 'page-link':
+      await changePageLink(b.id);
+      return done('page-link', '#links');
     case 'photo-remove':
       await removePhoto(b, text('photo'));
       return done('photo', '#photos');

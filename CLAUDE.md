@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 17, 31 December 2026. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 18, 1 January 2027. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -51,7 +51,7 @@ I will make it private later. Until then be extra careful: no keys, no private n
 | Person | Their one job | What the site gives |
 | --- | --- | --- |
 | Customer | Find a Muslim business near me and order | Search, photos, prices, one order button |
-| Founder | Get customers and trust | Fills one form, gets a free page that works like a small website |
+| Founder | Get customers and trust | Fills one form, gets a free page that works like a small website, and a private page with a secret link |
 | Supporter | Be part of it | Supports businesses, picks what they like, can leave a contact and get a member card |
 | Investor | Meet good founders early | A private introduction through me |
 | Me (admin) | Check listings and see what the ummah wants | One private admin page |
@@ -91,7 +91,8 @@ These give the meaning in simple words. Show the reference with each one.
 | Hear about new shops | /news | Phone notifications. First the benefit, then city and wishes, and only after a tap the phone asks. iPhone: add the app first. Everybody else: my WhatsApp Channel (Instagram while the Channel link is empty) |
 | The Friday Drop | /friday | The shops that opened together on the last Friday |
 | I know a good shop | /suggest | Shop name, city, Instagram. Goes only to me in admin. Nothing is on the website before the owner says yes |
-| Add more | /list/more/[code] | The founder's own secret link: add answers and photos later. It waits until I tap "Use these answers" |
+| Founder's private page | /my/[code] | The secret link I send on WhatsApp, no password. Where the listing is (we got it, we are checking it, needs a fix, live), honest numbers (this week and in total), one tip, founder kit, rating link, take a break, ask to delete |
+| Change my page | /my/[code]/change | Change photos, products, prices and texts. The old page stays live until I tap "Approve the change". I see only what changed. The old address /list/more/[code] leads here |
 | For founders | /list | What you get, a founder story, "Print your own label", what to keep ready, how it works, questions, rules, "Start your listing" |
 | Founder form | /list/form | The form below |
 | For investors | /investors | In the top menu only from 10 open founders (before that: footer and Me). What you can see, open founders with what they sell, the city and the filters stage and category, how an introduction works, what we never do, a short request form |
@@ -100,13 +101,13 @@ These give the meaning in simple words. Show the reference with each one.
 
 ### 📱 Like an app on a phone
 
-- **A bar at the bottom:** Home, Search, List shop, Saved, Me. It never covers the order button. The founder form and "Add more" have no bar: one job at a time. On a laptop the menu is at the top.
+- **A bar at the bottom:** Home, Search, List shop, Saved, Me. It never covers the order button. The founder form and the founder's private pages have no bar: one job at a time. On a laptop the menu is at the top.
 - **One heart on every shop** saves it and supports it, without login. A second tap takes both back. Never two buttons for this. Our server knows only the count and a random number, not who it is.
 - Ask people what they want **once on a page**, never more.
 - **Installing:** we ask only after somebody saved a shop or came back from an order, never at once. After "Not now" 4 weeks quiet, then 12 weeks, and after 3 times never again. Inside the installed app there is no install button. Instagram can't install, so there we help people to the real browser, and their saved shops come along.
 - **Notifications:** at most 2 in a week for one phone, only from 9 in the morning to 9 in the evening on its own clock, one tap to stop. The server keeps these rules, not me. Never ask for them on Home or with a pop-up: only on `/news`, after a tap.
 - **Without internet** the shops people saved or saw in the last 30 days still open, always with the words "You are offline" and the day of the page. Never an old price without its day.
-- Only the pages named in `src/app/service-worker.js` may stay on a phone. **Never** admin, the founder form, "Add more", rating links or `/api`.
+- Only the pages named in `src/app/service-worker.js` may stay on a phone. **Never** admin, the founder form, the founder's private pages (/my), rating links or `/api`.
 - **A new version** reaches everybody by itself: pages always come fresh when there is internet.
 
 ## 📝 The founder form (inside the website, works like a Google Form)
@@ -122,7 +123,7 @@ Many founders are beginners filling this on a phone. Use short steps, easy words
 
 The order number on WhatsApp is also where I write to them. If they order another way, or want another number for me, the private WhatsApp number is asked.
 
-**Everything else below is optional.** They add it in the form (step 4 shows "Add"), or any day later with their own link "Add more". That page never shows a private answer, and can't change name, city or order number.
+**Everything else below is optional.** They add it in the form (step 4 shows "Add"), or any day later on their private page. It never shows a private answer, and can't change name, city, category or order number.
 
 All answers:
 
@@ -140,11 +141,22 @@ All answers:
 
 **After sending:** a thank-you page with a reference number, "I check every listing by hand", and how to ask for a change (they message me, and I edit it in admin).
 
+## 🔑 The founder's private page
+
+- One secret link for each founder: `/my/` and 24 random signs. No password. It is the same secret as the old "Add more" link.
+- **It never** appears on a public page, in Google (`noindex`, no cache, no referrer), in our counts or in the CSV download. It never shows the income, the private number or email, or my notes.
+- A change waits until I approve it. Admin shows only old and new. The founder can take it back.
+- **Numbers:** people who saw the page, tapped order, saved, shared and scanned, for 7 days and in total, each explained in simple words. Real counts only. The founder's own taps on their phone are not counted.
+- **Take a break:** works at once, with or without a day when it opens again. The page stays and says "Taking a break", without order buttons, and the shop is out of Home and the search.
+- **Delete:** the founder asks. The page takes no orders at once, I get an email, and only I delete for ever. The founder can take it back until then.
+- In admin I send the link again, or **make a new link**: the old one stops at once.
+- Keep `npm run test:founder` passing: it attacks the page like somebody who has another founder's link.
+
 ## 🔔 Notification to me
 
 - When a founder sends the form, I get **one email**: business name, category, city, and a button to open it in admin. Do not put private numbers or answers in the email.
-- **At once** I also get an email for a **report** and for an **investor request**.
-- **Once a day** (9 in the morning, India) I get one short email with everything that waits: new businesses, more answers from founders, good shops to invite, ratings, reports, investor requests. Nothing waits = no email.
+- **At once** I also get an email for a **report**, for an **investor request** and when a founder **asks to delete** the page.
+- **Once a day** (9 in the morning, India) I get one short email with everything that waits: new businesses, changes from founders, delete requests, good shops to invite, ratings, reports, investor requests. Nothing waits = no email.
 - None of these emails holds private answers, names of visitors or their words. After 20 reports or investor requests in one day the daily email tells the rest, so a robot can't use up the free emails.
 - Send it with **Resend**, free plan, from `onboarding@resend.dev` to my own email. Without my own domain it can send only to me, and that is enough.
 - Save the form first, then send the email. If the email fails, the form must still be safe and marked "new" in admin.
@@ -184,7 +196,7 @@ To count people, use a random visit number in the browser. Never connect it to a
 | `contacts` | Name, city, WhatsApp or email, ticks, member number |
 | `supports` | Which browser supported which business, once each |
 | `events` | The counts above, and scans of a founder's QR code |
-| `additions` | What a founder sent with "Add more", until I say yes or no |
+| `additions` | A change from a founder's private page (answers, new photos, photos to take away), until I say yes or no |
 | `shop_tips`, `tip_tickets` | "I know a good shop", and a random ticket so the phone of the helper can see that the shop is live |
 | `phones` | Phones with notifications on: secret address, city, wishes, clock, the last two times we wrote. No name. Deleted when they stop or no longer answer |
 | `news` | The notifications I sent |

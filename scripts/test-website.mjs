@@ -390,7 +390,7 @@ const columns = sql("SELECT name FROM pragma_table_info('live_businesses')").map
 check('the public table has no place for a private answer', !columns.some((c) => /private|ref|note|to_founder|agreed|send_id/.test(c)), columns);
 // 3. The code: public pages may not even use the private reader
 const code = readdirSync('src', { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(astro|ts)$/.test(f.name)).map((f) => `${f.parentPath}/${f.name}`);
-const wrong = code.filter((f) => !/\/admin\/|server\/(businesses|messages|data|ratings-admin|more|tips)\.ts|pages\/(api|list)\/more|layouts\/Admin/.test(f) && /server\/(businesses|messages|data|ratings-admin|more)'|readTips|countNewTips/.test(readFileSync(f, 'utf8')));
+const wrong = code.filter((f) => !/\/admin\/|server\/(businesses|messages|data|ratings-admin|more|tips)\.ts|pages\/(api|list)\/more|pages\/api\/my\.ts|pages\/my\/|layouts\/Admin/.test(f) && /server\/(businesses|messages|data|ratings-admin|more)'|readTips|countNewTips/.test(readFileSync(f, 'utf8')));
 check('only admin uses the private readers', !wrong.length, wrong);
 
 title('The database does not answer');

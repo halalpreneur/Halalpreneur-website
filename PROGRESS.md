@@ -32,6 +32,8 @@
 
 - Step 14: phone notifications without another company, and the Friday Drop. `/news` (choose city and wishes, then the phone asks), `/friday`, Admin → News (write, count, look, try, send) and Admin → Friday (open all shops together). At most 2 in a week, never at night, one tap to stop. It needs the new setting `PUSH_KEY`. Without it everything else works and `/news` says "come soon". `npm run test:news` proves it with a pretend Google that really unlocks every message.
 
+- Step 15: every founder has a private page with a secret link (`/my/<code>`): where the listing is, changes that wait for MAS, honest numbers, one tip, founder kit, rating link, take a break, ask to delete. Admin sends the link again or makes a new one. `npm run test:founder` attacks it with another founder's link.
+
 ## ➡️ Next
 
 - Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
@@ -89,6 +91,10 @@ The database tables make themselves at the first visit.
 
 ## 🛠️ Notes for Claude
 
+- **Founder's private page:** `pages/my/[code]` (+ `change`, `photo/[id]`), `/api/my` (pause, delete, undo), `/api/more` (a change). Words, states and tips in `src/data/founder.ts`, server parts in `src/server/founder.ts` and `more.ts`. The secret is the column `more_code`. Every new thing there must start from `byCode()`, and photos are looked up only among that one business.
+- `paused_until` (also in `live_businesses`): lists in `live.ts` leave a paused shop out, its own page has no order button.
+- `localStorage` "own" = the founder's own shops, so `count()` leaves their taps out. Never put the code there.
+
 - **Notifications:** rules in `src/data/news.ts` (2 a week, 9 to 21, lengths, allowed carriers), locking and signing in `src/server/push.ts` (Web Push, RFC 8291 and 8292, no library), who gets it and sending in `src/server/news.ts`. `src/worker.ts` rings every minute → `sendGroup()`. Try it: `/cdn-cgi/local/scheduled?cron=*+*+*+*+*`.
 - `groupSize` is 12: measured in Cloudflare's own engine, one group costs about 3.3 ms, one message 0.27 ms. The limit is 10 ms. So the clock alone reaches about 700 phones in an hour, and it is much faster while Admin → News is open.
 - Phones are taken (`UPDATE … RETURNING`) before we send. So if something breaks off, a phone gets nothing, but never the same message twice.
@@ -117,12 +123,12 @@ The database tables make themselves at the first visit.
 
 - Start again with one command: `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
 - **Made-up businesses:** `npm run samples` loads them, `npm run samples:remove` takes them out. They go in through the real form and the real Approve button. The tests and the preview remove them at the end, so load them again after.
-- **Tests: `npm test`** runs all of them in about 2 minutes, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:website`, `test:form`, `test:admin`, `test:people`, `test:shops`, `test:app`, `test:news`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
+- **Tests: `npm test`** runs all of them in about 2 minutes, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:founder`, `test:website`, `test:form`, `test:admin`, `test:people`, `test:shops`, `test:app`, `test:news`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
 - Update the preview: publish `preview/halalpreneur.html` as `index.html` to artifact slug `11391460-da0a-464f-9a33-85ad0c3c0771`.
 - The preview may offer files (capability `downloads`), so the card and the contacts CSV can really be saved there. "New visitor" in the bar forgets the member card, so the invite comes again.
 - **Home before 10 businesses:** the numbers 10 and 50 are in `src/data/opening.ts`. `place_no` = the place of a business in the row, given at the first Approve and never changed. "One of the first 50" is read from it.
 - **Form steps:** `steps` in `src/data/listing.ts`: 4 quick ones (`lastStep`), then the ones with `more`, which are drawn by `Extras.astro` in the form and on `/list/more/<code>`. Parts for both are in `src/scripts/form-parts.ts`.
-- **"Add more":** `more_code` in `businesses` is secret, like the rating link. Rules in `src/server/more.ts` (private). Only the keys in `moreKeys` can be changed, everything waits in `additions`, and only "Use these answers" in admin writes it.
+- **Changes by a founder:** only the keys in `moreKeys` (and photos) can be changed, everything waits in `additions`, and only "Approve the change" in admin writes it.
 - **Founder kit:** drawn by the phone in `src/scripts/draw-kit.ts`, from the public page only. Same tools as the member card (`draw-card.ts`). The QR code holds the web address with `?from=qr`, so we count scans.
 - **"I know a good shop":** `src/data/tips.ts` (rules and the invitation text), `src/server/tips.ts`. `/list/form?invite=<code>` fills name, city and Instagram. The helper's phone keeps random tickets (`localStorage` "tips") and asks `/api/tip-news` if a shop is live.
 - **Search:** all thinking is in `src/data/search.ts` (`makeSearch` → near, reach, close, rest), and it runs on the phone. Words are in `src/data/words.ts`: to teach it a new word, add it there and add a line in `scripts/test-search.mjs`. Try one search: `npm run test:search -- "byriani" Indore`. Cities are in `src/data/india.ts`.

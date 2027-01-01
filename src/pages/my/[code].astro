@@ -1,0 +1,171 @@
+---
+// The founder's private page ( /my/<code> ). MAS sends the link on WhatsApp. No password: the link is the key.
+// It shows where the listing is, honest numbers, one tip, the founder kit, the rating link, and pause or delete.
+// It never shows the income, the private number or email, or MAS's notes.
+import { env } from 'cloudflare:workers';
+import Layout from '../../layouts/Layout.astro';
+import Contact from '../../components/Contact.astro';
+import NotHere from '../../components/NotHere.astro';
+import { firstName } from '../../data/businesses';
+import { dayText } from '../../data/days';
+import { noDay, numberWords, stateOf, stepsToLive, tipFor, todayInIndia } from '../../data/founder';
+import { byCode, mayChange, readPacket } from '../../server/more';
+import { isPaused, numbersOf, ratingCodeOf, secretPage, tipFactsOf } from '../../server/founder';
+import '../../styles/pages.css';
+import '../../styles/form.css';
+import '../../styles/my.css';
+
+export const prerender = false;
+
+const code = Astro.params.code!;
+const b = await byCode(code);
+secretPage(Astro.response.headers);
+if (!b) Astro.response.status = 404;
+
+const open = b && mayChange(b);
+const live = b?.status === 'approved';
+const wasLive = !!b?.live_since && !!open;
+const state = b && stateOf(b);
+const paused = !!b && isPaused(b.paused_until);
+const [packet, numbers, rateCode] = b && open
+  ? await Promise.all([readPacket(b.id), wasLive ? numbersOf(b.id) : null, live && b.stage !== 'Idea' ? ratingCodeOf(b.id) : null])
+  : [null, null, null];
+const tip = b && open && !paused ? tipFor(await tipFactsOf(b, numbers?.views.total ?? 0)) : null;
+
+const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
+const page = b && `${site}/b/${b.slug}`;
+const mine = `/my/${code}`;
+const rateLink = rateCode ? `${site}/rate/${rateCode}` : '';
+const ask = `Assalamu alaikum, JazakAllahu khairan for your order. How was it? Please rate us here, it takes 10 seconds:\n${rateLink}`;
+const tipLink = tip && (tip.to === 'change' ? `${mine}/change#${tip.place}` : tip.to === 'kit' ? `/b/${b!.slug}/kit` : '#rating');
+// A tip that leads to the kit or the rating link only makes sense when the page is live
+const showTip = tip && (tip.to === 'change' || live);
+const toFix = (state?.fix ?? '').split('\n').map((line) => line.replace(/^- /, '').trim()).filter(Boolean);
+const num = (n: number) => n.toLocaleString('en-IN');
+---
+
+{!b || !state ? (
+  <Layout title="Page not found | Halalpreneur" description="Halalpreneur, the home of Muslim businesses." hideFromGoogle><NotHere /></Layout>
+) : (
+  <Layout oneTask title="Your private page | Halalpreneur" description="Your private page." hideFromGoogle>
+    <div class="wrap my-page" data-own={wasLive ? b.slug : undefined} data-code={code}>
+      <header class="my-head">
+        <h1>{b.name}</h1>
+        <p class="lead">Assalamu alaikum {firstName(b)}. This page is only for you. Please do not share its link.</p>
+      </header>
+
+      <section class="sheet" aria-labelledby="where"><div class="in stack">
+        {state.step > 0 && (
+          <ol class="track" aria-label="Where your listing is">
+            {stepsToLive.map((name, i) => <li class:list={[i + 1 <= state.step && 'done', i + 1 === state.step && 'here']} aria-current={i + 1 === state.step ? 'step' : undefined}>{name}</li>)}
+          </ol>
+        )}
+        <h2 id="where" class="as-h3">{state.title}</h2>
+        <p>{state.text}</p>
+        {toFix.length > 0 && <ul class="to-fix">{toFix.map((line) => <li>{line}</li>)}</ul>}
+        {paused && b.paused_until !== noDay && <p><b>It opens again by itself on {dayText(b.paused_until)}.</b></p>}
+        {b.delete_asked && <p class="offer">You asked us to delete your page on {dayText(b.delete_asked)}. It takes no orders now, and we will delete it.</p>}
+        {packet && (
+          <div class="offer waiting">
+            <p><b>We have your change</b>, and we look at it soon.{live && ' Until then your page stays as it was.'}</p>
+            <button class="text" type="button" data-do="undo">Take my change back</button>
+          </div>
+        )}
+        {open && (
+          <div class="row">
+            <a class="btn ink" href={`${mine}/change`}>{state.fix !== undefined ? 'Fix it here' : 'Change my page'}</a>
+            {live && <a class="btn line" href={`/b/${b.slug}`}>See my page</a>}
+          </div>
+        )}
+        <p class="note">Your number: {b.ref}. Want to change your name, city or order number? Please <Contact />.</p>
+      </div></section>
+
+      {showTip && (
+        <section class="sheet tip" aria-labelledby="tip"><div class="in stack">
+          <h2 id="tip" class="as-h3">One tip: {tip.title}</h2>
+          <p>{tip.why}</p>
+          <a class="btn" href={tipLink}>{tip.button}</a>
+        </div></section>
+      )}
+
+      {numbers && (
+        <section class="sheet" aria-labelledby="numbers"><div class="in stack">
+          <h2 id="numbers" class="as-h3">Your numbers</h2>
+          <table class="numbers">
+            <thead><tr><th scope="col"><span class="vh">What</span></th><th scope="col">Last 7 days</th><th scope="col">In total</th></tr></thead>
+            <tbody>
+              {numberWords.map((w) => (
+                <tr>
+                  <th scope="row">{w.title}<small>{w.means}</small></th>
+                  <td><b>{num(numbers[w.key].week)}</b></td>
+                  <td><b>{num(numbers[w.key].total)}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="note">Real counts only, nothing is added. Your own taps on this phone are not counted as views, orders or shares. We do not know who these people are.</p>
+        </div></section>
+      )}
+
+      {live && (
+        <section class="sheet" aria-labelledby="kit"><div class="in stack">
+          <h2 id="kit" class="as-h3">Your founder kit</h2>
+          <p>A Story picture, a poster with a QR code, labels for your parcels and a badge.</p>
+          <div class="row">
+            <a class="btn ink" href={`/b/${b.slug}/kit`}>Open my kit</a>
+            <button class="btn line" type="button" data-copy={page}>Copy my page link</button>
+          </div>
+        </div></section>
+      )}
+
+      {rateLink && (
+        <section class="sheet" aria-labelledby="rating" ><div class="in stack" id="rating">
+          <h2 class="as-h3">Your rating link</h2>
+          <p>Send it to a customer after the order has arrived. Please send it to every real customer, not to family or friends. We read each rating before it shows.</p>
+          <div class="row">
+            <a class="btn wa" href={`https://wa.me/?text=${encodeURIComponent(ask)}`} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+            <button class="btn line" type="button" data-copy={rateLink}>Copy the link</button>
+          </div>
+        </div></section>
+      )}
+
+      {open && (live || b.delete_asked) && (
+        <section class="sheet" aria-labelledby="break"><div class="in stack">
+          <h2 id="break" class="as-h3">{paused || b.delete_asked ? 'Your shop is closed for now' : 'Going on holiday?'}</h2>
+          {paused || b.delete_asked ? (
+            <>
+              <p>{b.delete_asked ? 'Changed your mind? You can keep your page.' : 'Ready to take orders again?'}</p>
+              <button class="btn wa" type="button" data-do="open">{b.delete_asked ? 'Keep my page, and open it' : 'Open my shop again'}</button>
+            </>
+          ) : (
+            <>
+              <p>Take a break. Your page stays, but it says that you take no orders, and it is not in our search. It starts again at once when you like.</p>
+              <div class="q">
+                <label for="back">Open again by itself on this day (you can leave it empty)</label>
+                <input type="date" id="back" min={todayInIndia(1)} max={todayInIndia(366)} />
+              </div>
+              <button class="btn ink" type="button" data-do="pause">Take a break</button>
+            </>
+          )}
+        </div></section>
+      )}
+
+      {open && !b.delete_asked && (
+        <details class="delete">
+          <summary>Delete my page</summary>
+          <div class="sheet"><div class="in stack">
+            <p>Your page stops taking orders at once. Then we delete your answers and photos for ever. Until we do, you can still change your mind.</p>
+            <p>Only want a break? Then use the break, not this.</p>
+            <button class="btn danger" type="button" data-do="delete">Yes, ask to delete my page</button>
+          </div></div>
+        </details>
+      )}
+      <p class="error big" id="problem" role="alert" hidden></p>
+    </div>
+  </Layout>
+)}
+
+<script>
+  import '../../scripts/my-page';
+  import '../../scripts/copy';
+</script>

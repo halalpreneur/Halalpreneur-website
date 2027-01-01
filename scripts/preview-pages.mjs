@@ -16,21 +16,47 @@ export async function readPages(finished) {
     const cookie = await logIn(site);
     const sets = await readPublicPages(site, cookie, finished);
     const data = await readDataPages(site, cookie); // now, because all 11 businesses are still there
+    const mine = await readFounderPages(site); // now, with the made-up visitors in it
+    for (const set of Object.values(sets)) Object.assign(set, mine);
     removeMadeUp();
     const admin = await readAdminPages(site, cookie);
     // The rating link of Rahman Woodcraft, the live business in admin
     const code = sql("SELECT code FROM rate_links JOIN live_businesses USING (business_id) WHERE slug = 'rahman-woodcraft'")[0].code;
     const rate = await fetch(`${site}/rate/${code}`).then((r) => r.text());
-    // And the page behind the "Add more" link, before the founder has sent anything
-    sql('DELETE FROM additions');
-    const [{ more_code }] = sql("SELECT more_code FROM businesses JOIN live_businesses ON business_id = businesses.id WHERE live_businesses.slug = 'rahman-woodcraft'");
-    const more = (await fetch(`${site}/list/more/${more_code}`).then((r) => r.text())).replaceAll(more_code, 'example');
-    for (const set of Object.values(sets)) Object.assign(set, { '/rate/example': rate, '/list/more/example': more });
+    for (const set of Object.values(sets)) Object.assign(set, { '/rate/example': rate });
     return { sets, admin: { ...data.pages, ...admin }, contactsFile: data.contactsFile };
   } finally {
     removeMadeUp();
     stop();
   }
+}
+
+// The private page of one founder, in the four states: live, new, needs a fix and taking a break
+async function readFounderPages(site) {
+  const slug = 'crumbs-by-sana';
+  const [row] = sql('SELECT b.* FROM businesses b JOIN live_businesses l ON l.business_id = b.id WHERE l.slug = ?', slug);
+  const [{ code: rateCode }] = sql('SELECT code FROM rate_links WHERE business_id = ?', row.id);
+  const { photos, face, productPhotos = {} } = liveBusinesses.find((b) => b.name === row.name);
+  const files = [...JSON.parse(row.photos).map((saved, i) => [saved, photos[i]]), [row.founder_photo, face], ...JSON.parse(row.products).map((p, i) => [p.photo, productPhotos[i + 1]])];
+  sql('DELETE FROM additions');
+  const read = async (path) => {
+    let html = await fetch(site + path).then((r) => r.text());
+    for (const [saved, file] of files) if (saved && file) html = html.replaceAll(`/my/${row.more_code}/photo/${saved.split('/')[1]}`, `/photos/${file}`);
+    return html.replaceAll(row.more_code, 'example').replaceAll(rateCode, 'example')
+      .replaceAll(site, 'https://example.com').replaceAll(encodeURIComponent(site), encodeURIComponent('https://example.com'));
+  };
+  const put = (values) => sql(`UPDATE businesses SET status = ?, live_since = ?, seen_on = ?, to_founder = ?, paused_until = ? WHERE id = ?`, ...values, row.id);
+  const pages = { '/my/example': await read(`/my/${row.more_code}`), '/my/example/change': await read(`/my/${row.more_code}/change`) };
+  for (const [address, values] of [
+    ['/my/new', ['new', '', '', '', '']],
+    ['/my/fix', ['needs a fix', '', row.live_since, '- Please add the price of each product\n- A clearer first photo', '']],
+    ['/my/paused', ['approved', row.live_since, '', '', '9999-12-31']],
+  ]) {
+    put(values);
+    pages[address] = await read(`/my/${row.more_code}`);
+  }
+  put([row.status, row.live_since, row.seen_on, row.to_founder, row.paused_until]);
+  return pages;
 }
 
 // "finished" = the addresses of pages that are made when we build, like /404
@@ -95,6 +121,8 @@ async function readAdminPages(site, cookie) {
   await loadMessages(site);
   await loadTips(site);
   await loadMore(site, refs[4]);
+  // The change also takes one photo away, so admin shows that too
+  sql("UPDATE additions SET gone = (SELECT json_array(json_extract(photos, '$[0]')) FROM businesses WHERE ref = ?) WHERE business_id = (SELECT id FROM businesses WHERE ref = ?)", refs[4], refs[4]);
   loadPhones(readFileSync('.dev.vars', 'utf8').match(/^PUSH_KEY=(.{16})/m)[1]);
   for (const ref of refs.slice(0, 2)) await send(site, '/admin/do', { ref, action: 'approve', when: 'friday', ...allTicks }, cookie); // two wait for Friday
   const rows = sql(`SELECT ref, status, photos, products FROM businesses WHERE ${isMadeUp}`);
@@ -110,7 +138,7 @@ async function readAdminPages(site, cookie) {
     }
     html = html.replaceAll(/\/admin\/photo\/[\w-]+\/[\w-]+-(big|small)/g, `/photos/${founderAddedMore.photo}`); // what the founder added
     html = html.replaceAll(site, 'https://example.com').replaceAll(encodeURIComponent(site), encodeURIComponent('https://example.com'));
-    html = html.replaceAll(/(\/|%2F)rate(\/|%2F)[\da-f]{12}/g, '$1rate$2example').replaceAll(/(list(?:\/|%2F)more(?:\/|%2F))[\da-f]{24}/g, '$1example').replaceAll(/invite(=|%3D)[\da-f]{16}/g, 'invite$1example'); // one rating page is enough for the preview
+    html = html.replaceAll(/(\/|%2F)rate(\/|%2F)[\da-f]{12}/g, '$1rate$2example').replaceAll(/(\/|%2F)my(\/|%2F)[\da-f]{24}/g, '$1my$2example').replaceAll(/invite(=|%3D)[\da-f]{16}/g, 'invite$1example'); // one rating page is enough for the preview
     if (html.includes(adminKey())) throw new Error('The admin key is in a page!');
     pages[address] = html;
   };
@@ -125,7 +153,7 @@ async function readAdminPages(site, cookie) {
     await keep(`/admin/${ref}/edit`, `/admin/${ref}/edit`);
     await keep(`/admin/${ref}/saved`, `/admin/${ref}?done=saved`);
     const old = sql('SELECT status, slug, checked_on, live_since, ticked, to_founder, friday, place_no FROM businesses WHERE ref = ?', ref)[0];
-    for (const action of status === 'approved' ? ['approve', 'fix', 'remove', 'feature'] : ['approve', 'friday', 'fix', 'reject', 'remove']) {
+    for (const action of status === 'approved' ? ['approve', 'fix', 'remove', 'feature', 'page-link'] : ['approve', 'friday', 'fix', 'reject', 'remove']) {
       const answer = await send(site, '/admin/do', { ref, ...(action === 'friday' ? { action: 'approve', when: 'friday' } : { action }), words, ...allTicks }, cookie);
       await keep(`/admin/${ref}/${action}`, answer.headers.get('location'));
       sql('UPDATE businesses SET status = ?, slug = ?, checked_on = ?, live_since = ?, ticked = ?, to_founder = ?, friday = ?, place_no = ?, featured = 0 WHERE ref = ?', ...Object.values(old), ref);
