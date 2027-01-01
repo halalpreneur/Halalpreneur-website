@@ -91,3 +91,7 @@
 .opening-top .fifty i{width:6px;height:24px;border-width:1.5px;border-top-width:8px}
 .opening-top .fifty .lit:before{top:-20px;transform:scale(.6)}
 }
+
+/* "Ask the ummah" */
+.ask-band{padding-top:18px;padding-bottom:18px}
+.ask-band .btn{margin-top:6px}

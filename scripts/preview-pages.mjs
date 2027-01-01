@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { renderSVG } from 'uqr';
 import { founderAddedMore, waitingFounders, liveBusinesses } from '../test-data/made-up.mjs';
-import { adminKey, allTicks, approveLiveOne, isMadeUp, loadMessages, loadMore, loadPhones, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
+import { adminKey, allTicks, answerAsk, loadAsk, loadReels, threeForNikah, approveLiveOne, isMadeUp, loadMessages, loadMore, loadPhones, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
 
 export const words = 'WORDS-FROM-THE-FORM'; // the preview puts in what MAS ticked and wrote
 
@@ -16,7 +16,21 @@ export async function readPages(finished) {
     const cookie = await logIn(site);
     const sets = await readPublicPages(site, cookie, finished);
     const data = await readDataPages(site, cookie); // now, because all 11 businesses are still there
+    // One request of a made-up customer, two founders chosen. One answers before their page is read, one after it
+    const ask = await loadAsk(site, cookie, ['zaytoon-kitchen', 'crumbs-by-sana']);
+    loadReels();
     const mine = await readFounderPages(site); // now, with the made-up visitors in it
+    await answerAsk(site, 'crumbs-by-sana', ask.ref, { price: '₹160 each', message: 'A small cake and dates in each box.' });
+    const asks = await readAskPages(site, cookie, ask);
+    const putBack = threeForNikah(); // for one page only: a page for Google needs 3 shops in one city
+    const google = await fetch(site + '/find/nikah-shops-in-hyderabad').then((r) => r.text());
+    putBack();
+    asks.pages['/find/example'] = google.replaceAll(/\/photo\/([a-z0-9-]+)\/[\w-]+-(big|small)/g, (_, slug) => {
+      const [{ name }] = sql('SELECT name FROM live_businesses WHERE slug = ?', slug);
+      return `/photos/${liveBusinesses.find((b) => b.name === name).photos[0]}`;
+    }).replaceAll(site, 'https://example.com');
+    Object.assign(mine, asks.pages);
+    Object.assign(data.pages, asks.admin);
     for (const set of Object.values(sets)) Object.assign(set, mine);
     removeMadeUp();
     const admin = await readAdminPages(site, cookie);
@@ -29,6 +43,24 @@ export async function readPages(finished) {
     removeMadeUp();
     stop();
   }
+}
+
+// The customer's private page, and the admin pages of requests and reels
+async function readAskPages(site, cookie, { code, ref }) {
+  const live = sql('SELECT slug, photos FROM live_businesses');
+  const read = async (path) => {
+    let html = await fetch(site + path, { headers: { cookie } }).then((r) => r.text());
+    for (const row of live) {
+      const { photos } = liveBusinesses.find((b) => b.name === sql('SELECT name FROM live_businesses WHERE slug = ?', row.slug)[0].name);
+      JSON.parse(row.photos).forEach((saved, i) => (html = html.replaceAll(`/photo/${row.slug}/${saved.split('/')[1]}-small`, `/photos/${photos[i]}`)));
+    }
+    return html.replaceAll(code, 'example').replaceAll(/(\/|%2F)my(\/|%2F)[\da-f]{24}/g, '$1my$2example')
+      .replaceAll(site, 'https://example.com').replaceAll(encodeURIComponent(site), encodeURIComponent('https://example.com'));
+  };
+  return {
+    pages: { '/ask/example': await read(`/ask/${code}`) },
+    admin: { '/admin/asks': await read('/admin/asks'), [`/admin/asks/${ref}`]: await read(`/admin/asks/${ref}`), '/admin/reels': await read('/admin/reels') },
+  };
 }
 
 // The private page of one founder, in the four states: live, new, needs a fix and taking a break
@@ -59,13 +91,16 @@ async function readFounderPages(site) {
   return pages;
 }
 
+// The pages for Google that exist now, read from the sitemap
+const findAddresses = async (site) => [...(await fetch(site + '/sitemap.xml').then((r) => r.text())).matchAll(/(\/find\/[a-z0-9-]+)</g)].map((m) => m[1]);
+
 // "finished" = the addresses of pages that are made when we build, like /404
 async function readPublicPages(site, cookie, finished) {
   const refs = await sendLiveOnes(site);
   const read = async () => {
     const live = sql('SELECT slug, name, photos, founder_photo, products FROM live_businesses');
     const pages = {};
-    for (const address of ['/', '/explore', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/news', '/friday', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`])]) {
+    for (const address of ['/', '/explore', '/ask', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/news', '/friday', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`]), ...await findAddresses(site)]) {
       let html = await fetch(site + address).then((r) => r.text());
       // The QR code must not lead to our own computer
       if (address === '/app') html = html.replace(/(<div class="qr"[^>]*>)[\s\S]*?<\/svg>/, (_, box) => box + renderSVG('https://example.com/app', { border: 2, whiteColor: '#FFF3DC', blackColor: '#4A0D1A' }));

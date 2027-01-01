@@ -64,6 +64,15 @@ export const introEmail = (i: { business: string; category: string }, siteUrl: s
   note: 'The name and email of the investor are only in admin, never in an email.',
 });
 
+/** At once: a customer asks for something. Their words and number are only in admin. */
+export const askEmail = (a: { category: string; city: string }, siteUrl: string) => letter({
+  subject: `New request from a customer (${a.city})`,
+  small: 'Ask the ummah', big: 'A customer needs something',
+  rows: [['Category', a.category || 'Not sure'], ['City', a.city]],
+  button: 'Check it in admin', link: admin(siteUrl, 'asks'),
+  note: 'What they need and their number are only in admin, never in an email.',
+});
+
 /** At once: a founder asks to delete the page. */
 export const deleteEmail = (name: string, ref: string, siteUrl: string) => letter({
   subject: `Delete request: ${name}`,

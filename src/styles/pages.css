@@ -184,3 +184,6 @@ details p{padding:0 0 20px}
 .wrap.photos:not([data-many="1"]){grid-template-columns:1fr 1fr}
 .viewer-bar p{flex-basis:100%}
 }
+
+/* Links to the pages for Google, under the shops */
+.found-in{margin-top:clamp(28px,3.4vw,44px)}

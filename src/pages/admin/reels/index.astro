@@ -1,0 +1,72 @@
+---
+// Reels ( /admin/reels ): a short link for each reel, and which reel brought visits and order taps.
+import Admin from '../../../layouts/Admin.astro';
+import { count } from '../../../data/businesses';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+import { liveNames } from '../../../server/live';
+import { readReels } from '../../../server/reels';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+const times = [{ days: 7, name: 'Last 7 days' }, { days: 30, name: 'Last 30 days' }, { days: 0, name: 'Since the start' }];
+const asked = Number(Astro.url.searchParams.get('days') ?? 30);
+const days = times.some((t) => t.days === asked) ? asked : 30;
+const reels = await readReels(days);
+const shops = (await liveNames()) ?? [];
+const site = Astro.locals.site;
+const pages = [
+  ['/', 'Home'], ['/explore', 'Explore'], ['/ask', 'Ask the ummah'], ['/list', 'For founders (list your business)'], ['/list/form', 'The founder form'],
+  ['/app', 'Add to my phone'], ['/news', 'Hear about new shops'], ['/friday', 'The Friday Drop'],
+];
+const messages: Record<string, string> = {
+  made: 'Your link is ready. Copy it below.', taken: 'This short name is used already. Choose another one.',
+  wrong: 'Please write what the reel is about, and a short name with small letters and numbers.', deleted: 'The link is deleted. It leads to Home now.',
+};
+const done = Astro.url.searchParams.get('done') ?? '';
+---
+
+<Admin title="Reels | Admin" mas>
+  <h1>Reels</h1>
+  <p class="lead">Give each reel its own short link. Then you see which reel brought people and order taps.</p>
+  {done in messages && <p class:list={['done', (done === 'taken' || done === 'wrong') && 'bad']} role="status">{messages[done]}</p>}
+  <section class="sheet"><div class="in">
+    <h2>A new link</h2>
+    <form method="post" action="/admin/reels/do" class="step">
+      <div class="q"><label for="name">What is the reel about?</label><input type="text" id="name" name="name" maxlength="60" required placeholder="Like: Sana’s cakes, 3 January" /></div>
+      <div class="q"><label for="code">Short name for the link</label><input type="text" id="code" name="code" maxlength="20" pattern="[a-z0-9-]{2,20}" autocapitalize="off" placeholder="like cake1 (or leave it empty)" /></div>
+      <div class="q"><label for="target">Where should it lead?</label>
+        <select id="target" name="target">
+          {pages.map(([value, name]) => <option value={value}>{name}</option>)}
+          {shops.map((s) => <option value={`/b/${s.slug}`}>Shop: {s.name}</option>)}
+        </select>
+      </div>
+      <button class="btn ink" name="action" value="add">Make the link</button>
+    </form>
+  </div></section>
+
+  <nav class="pick-tabs" aria-label="Which days">
+    {times.map((t) => <a class="chip" href={`/admin/reels?days=${t.days}`} aria-current={t.days === days ? 'page' : undefined}>{t.name}</a>)}
+  </nav>
+  {!reels.length && <p class="lead empty">No links yet.</p>}
+  <div class="messages">
+    {reels.map((r) => (
+      <article class="sheet private-part"><div class="in stack">
+        <h2>{r.name}</h2>
+        <p class="lines"><b>{site.replace('https://', '')}/r/{r.code}</b><br />Leads to {r.target}</p>
+        <p><b>{count(r.visits, 'visit', 'visits')}</b> · <b>{count(r.orders, 'order tap', 'order taps')}</b>{r.asks > 0 && <> · <b>{count(r.asks, 'request', 'requests')}</b></>}</p>
+        <button class="btn line" type="button" data-copy={`${site}/r/${r.code}`}>Copy the link</button>
+        <form method="post" action="/admin/reels/do">
+          <input type="hidden" name="code" value={r.code} />
+          <button class="text" name="action" value="delete">Delete this link</button>
+        </form>
+      </div></article>
+    ))}
+  </div>
+  <p class="note">An order tap means they tapped an order button, not that they paid. Only taps in the same visit count for a reel. Your own taps are not counted while you are logged in here.</p>
+</Admin>
+
+<script>
+  import '../../../scripts/copy';
+</script>

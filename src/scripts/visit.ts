@@ -2,7 +2,7 @@
 // Every visit gets a random number. After 30 quiet minutes it is thrown away and the next visit gets a new one.
 // The number says nothing about the person, and it is never sent together with a name or a contact.
 const quietTime = 30 * 60_000;
-interface Visit { id: string; last: number; invited?: boolean; app?: boolean }
+interface Visit { id: string; last: number; invited?: boolean; app?: boolean; reel?: string }
 
 function read(): Visit | null {
   try {
@@ -22,6 +22,15 @@ function visit(more: Partial<Visit> = {}): Visit {
   return now;
 }
 export const visitNumber = () => visit().id;
+
+// Came by a reel link ( /r/<code> )? Then this visit remembers which one, and the address is cleaned.
+const reel = new URLSearchParams(location.search).get('reel');
+if (reel && /^[a-z0-9-]{2,20}$/.test(reel)) {
+  visit({ reel });
+  const rest = new URLSearchParams(location.search);
+  rest.delete('reel');
+  history.replaceState(history.state, '', location.pathname + (rest.size ? `?${rest}` : ''));
+}
 
 /** Was the installed app counted in this visit already? */
 export function openedBefore() {
@@ -58,7 +67,7 @@ export async function send(address: string, data: object): Promise<boolean> {
   try {
     // keepalive = the message still goes out when the visitor leaves the page now
     const answer = await fetch(address, {
-      method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visit: visitNumber(), ...data }),
+      method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visit: visitNumber(), reel: visit().reel, ...data }),
     });
     return answer.ok;
   } catch {

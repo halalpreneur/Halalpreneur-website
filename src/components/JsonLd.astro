@@ -1,0 +1,7 @@
+---
+// Facts about a page in the form Google reads ( "structured data", schema.org ). It is not a script that runs.
+interface Props { data: object }
+const text = JSON.stringify(Astro.props.data).replaceAll('<', '\\u003c'); // so nothing a founder typed can end the tag
+---
+
+<script is:inline type="application/ld+json" set:html={text} />

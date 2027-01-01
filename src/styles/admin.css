@@ -12,9 +12,9 @@
 .login{max-width:480px;margin:clamp(24px,12vh,140px) auto}
 
 /* ---------- The list ---------- */
-.tabs{display:flex;gap:8px;overflow-x:auto;margin:20px calc(50% - 50vw) 0;padding:4px max(16px,50vw - 50%);scrollbar-width:none}
-.tabs .chip{flex:none;display:flex;align-items:center;text-decoration:none}
-.tabs [aria-current]{background:var(--crm);border-color:var(--crm);color:var(--ink)}
+.pick-tabs{display:flex;gap:8px;overflow-x:auto;margin:20px calc(50% - 50vw) 0;padding:4px max(16px,50vw - 50%);scrollbar-width:none}
+.pick-tabs .chip{flex:none;display:flex;align-items:center;text-decoration:none}
+.pick-tabs [aria-current]{background:var(--crm);border-color:var(--crm);color:var(--ink)}
 .find{display:flex;gap:8px;margin-top:12px;max-width:640px}
 .find input{flex:1;height:54px;padding:0 14px;border:0;border-radius:6px;background:#fff;color:var(--ink)}
 .find input::placeholder{color:#7d5a5f;opacity:1}
@@ -186,3 +186,9 @@
 .changes ins{display:block;text-decoration:none;font-weight:750}
 .shots.gone img{opacity:.55}
 .decide h3{margin:14px 0 0;font-size:22px}
+
+/* Many links at the top: on a phone they move sideways with a finger */
+.admin-top{overflow-x:auto;scrollbar-width:none}
+.admin-top>*{flex:none}
+.admin .choice{padding-block:10px}
+.admin .messages>.btn{width:100%}

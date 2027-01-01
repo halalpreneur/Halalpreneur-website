@@ -5,6 +5,7 @@ import Layout from '../layouts/Layout.astro';
 import Opening from '../components/home/Opening.astro';
 import Hero from '../components/home/Hero.astro';
 import CategorySheet from '../components/home/CategorySheet.astro';
+import AskBand from '../components/home/AskBand.astro';
 import TrustUs from '../components/home/TrustUs.astro';
 import LastCall from '../components/home/LastCall.astro';
 import RateAsk from '../components/RateAsk.astro';
@@ -31,6 +32,7 @@ const foundersFirst = !!live && businesses.length < enoughShops; // from 10 on, 
     <>
       <Opening businesses={businesses} />
       <RateAsk />
+      <AskBand />
       {businesses.length === 0 && ( // nothing to search yet, so here Home asks what people want
         <section class="on-red sec wish-sec">
           <div class="wrap stack">
@@ -45,6 +47,7 @@ const foundersFirst = !!live && businesses.length < enoughShops; // from 10 on, 
   ) : (
     <>
       <Hero businesses={businesses} links={live.links} />
+      <AskBand />
       <CategorySheet businesses={businesses} />
     </>
   )}

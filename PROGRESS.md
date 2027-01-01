@@ -34,6 +34,8 @@
 
 - Step 15: every founder has a private page with a secret link (`/my/<code>`): where the listing is, changes that wait for MAS, honest numbers, one tip, founder kit, rating link, take a break, ask to delete. Admin sends the link again or makes a new one. `npm run test:founder` attacks it with another founder's link.
 
+- Step 16: orders also with few shops. "Ask the ummah" (`/ask`, private link `/ask/<code>`, Admin → Requests, answers on the founder's private page), pages for Google (`/find/…`, only with 3 shops in a city) with shop, price and rating data, and short links for reels (`/r/<code>`, Admin → Reels). Also fixed: on a phone the filter buttons in admin had turned into a thin line since step 12. `npm run test:asks` proves it.
+
 ## ➡️ Next
 
 - Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
@@ -91,6 +93,11 @@ The database tables make themselves at the first visit.
 
 ## 🛠️ Notes for Claude
 
+- **Ask the ummah:** rules in `src/data/ask.ts`, `src/server/asks.ts` (customer and founder) and `asks-admin.ts` (admin, suggestions with `fitting()`). Founders reach a request only through `byCode()` + `ask_matches`. `cleanAsks()` runs in the daily clock.
+- **Google:** topics in `src/data/topics.ts` (add a line for a new one), structured data in `src/data/google.ts` + `JsonLd.astro`. The test and the preview move 2 made-up shops to Hyderabad for a moment (`threeForNikah()`), because the made-up data has only 2 there.
+- **Reels:** `visit.ts` reads `?reel=`, every count carries it. `/r/*` leads only to our own pages.
+- The class `tabs` is the bottom bar. Admin's filter buttons are `pick-tabs`.
+
 - **Founder's private page:** `pages/my/[code]` (+ `change`, `photo/[id]`), `/api/my` (pause, delete, undo), `/api/more` (a change). Words, states and tips in `src/data/founder.ts`, server parts in `src/server/founder.ts` and `more.ts`. The secret is the column `more_code`. Every new thing there must start from `byCode()`, and photos are looked up only among that one business.
 - `paused_until` (also in `live_businesses`): lists in `live.ts` leave a paused shop out, its own page has no order button.
 - `localStorage` "own" = the founder's own shops, so `count()` leaves their taps out. Never put the code there.
@@ -123,7 +130,7 @@ The database tables make themselves at the first visit.
 
 - Start again with one command: `npm run setup` (installs, makes the test database and `.dev.vars`, builds, makes `preview/halalpreneur.html`, loads the made-up businesses).
 - **Made-up businesses:** `npm run samples` loads them, `npm run samples:remove` takes them out. They go in through the real form and the real Approve button. The tests and the preview remove them at the end, so load them again after.
-- **Tests: `npm test`** runs all of them in about 2 minutes, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:founder`, `test:website`, `test:form`, `test:admin`, `test:people`, `test:shops`, `test:app`, `test:news`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
+- **Tests: `npm test`** runs all of them in about 2 minutes, each in its own copy of the project, so the test database stays as it is. One alone: `npm run check` (links), `test:founder`, `test:asks`, `test:website`, `test:form`, `test:admin`, `test:people`, `test:shops`, `test:app`, `test:news`, `test:ratings` (build first, one after the other, they use the same database) and `test:live` (makes its own live build).
 - Update the preview: publish `preview/halalpreneur.html` as `index.html` to artifact slug `11391460-da0a-464f-9a33-85ad0c3c0771`.
 - The preview may offer files (capability `downloads`), so the card and the contacts CSV can really be saved there. "New visitor" in the bar forgets the member card, so the invite comes again.
 - **Home before 10 businesses:** the numbers 10 and 50 are in `src/data/opening.ts`. `place_no` = the place of a business in the row, given at the first Approve and never changed. "One of the first 50" is read from it.

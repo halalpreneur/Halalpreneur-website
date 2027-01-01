@@ -1,0 +1,101 @@
+---
+// The customer's private link ( /ask/<code> ): where the request is, and the answers of founders.
+// Never counted, never in Google, never kept on the phone for days without internet.
+import Layout from '../../layouts/Layout.astro';
+import NotHere from '../../components/NotHere.astro';
+import Sorry from '../../components/Sorry.astro';
+import Stars from '../../components/Stars.astro';
+import { askState, isAskCode } from '../../data/ask';
+import { firstName } from '../../data/businesses';
+import { dayText } from '../../data/days';
+import { orderButton, whatsappLink } from '../../data/order';
+import { average } from '../../data/rating';
+import { answersTo, askByCode } from '../../server/asks';
+import { secretPage } from '../../server/founder';
+import '../../styles/pages.css';
+import '../../styles/form.css';
+import '../../styles/ask.css';
+
+export const prerender = false;
+
+const code = Astro.params.code!;
+const a = isAskCode(code) ? await askByCode(code) : null;
+const answers = a ? await answersTo(a.id) : [];
+secretPage(Astro.response.headers);
+if (!a) Astro.response.status = 404;
+else if (!answers) Astro.response.status = 503;
+
+const state = a && askState(a);
+const link = `${Astro.locals.site}/ask/${code}`;
+const orderFor = (x: NonNullable<typeof answers>[number]) => {
+  const b = { name: x.business.name, stage: x.business.stage, orderBy: x.orderBy, orderTo: x.orderTo };
+  const { href, label } = orderButton(b);
+  const message = `Assalamu alaikum, I found ${b.name} on Halalpreneur. You answered my request: “${a!.what}” (${a!.city}${a!.need_by ? `, by ${dayText(a!.need_by)}` : ''}). Your price: ${x.price}. I would like to order…`;
+  return { label, href: x.orderBy === 'whatsapp' && href ? whatsappLink(x.orderTo, message) : href };
+};
+---
+
+{!a || !state || !answers ? (
+  <Layout title="Page not found | Halalpreneur" description="Halalpreneur, the home of Muslim businesses." hideFromGoogle>{a ? <Sorry /> : <NotHere />}</Layout>
+) : (
+  <Layout oneTask title="Your request | Halalpreneur" description="Your private page." hideFromGoogle>
+    <div class="wrap ask-page my-request" data-code={code} data-what={a.what} data-open={state.open || undefined}>
+      <header>
+        <h1>{state.title}</h1>
+        <p class="lead">Assalamu alaikum {a.name.split(' ')[0]}. {state.text}</p>
+      </header>
+
+      <section class="sheet"><div class="in stack">
+        <p class="asked-what">“{a.what}”</p>
+        <dl class="facts">
+          <dt>City</dt><dd>{a.city}</dd>
+          {a.need_by && <><dt>By</dt><dd>{dayText(a.need_by)}</dd></>}
+          {a.budget && <><dt>Budget</dt><dd>{a.budget}</dd></>}
+        </dl>
+        <p><b>Save this link.</b> It is the only way back to your answers. Anyone with it can see them.</p>
+        <div class="row">
+          <button class="btn ink" type="button" data-copy={link}>Copy my link</button>
+          <a class="btn line" href={`https://wa.me/?text=${encodeURIComponent(`My request on Halalpreneur: ${link}`)}`} target="_blank" rel="noopener noreferrer">Send it to myself</a>
+        </div>
+      </div></section>
+
+      {answers.length > 0 && <h2>{answers.length === 1 ? '1 answer' : `${answers.length} answers`}</h2>}
+      {answers.map((x) => {
+        const order = orderFor(x);
+        return (
+          <article class="sheet"><div class="in stack answer">
+            <div class="answer-head">
+              {x.business.photo && <img src={`${x.business.photo}-small`} alt="" width="76" height="76" />}
+              <div>
+                <h3><a href={`/b/${x.business.slug}`}>{x.business.name}</a></h3>
+                <p>{x.business.founder}, {x.business.city}</p>
+                {x.business.rated.count > 0 && <p class="rated"><Stars rated={x.business.rated} />{average(x.business.rated)}</p>}
+              </div>
+            </div>
+            <p><b>Price:</b> {x.price}</p>
+            {x.message && <p class="lines">{x.message}</p>}
+            {state.open && order.href && (
+              <a class:list={['btn full', x.orderBy === 'whatsapp' ? 'wa' : 'ink']} href={order.href} data-order={x.business.slug} data-name={x.business.name} {...order.href.startsWith('https://') && { target: '_blank', rel: 'noopener noreferrer' }}>
+                {order.label}
+              </a>
+            )}
+            <a class="text" href={`/b/${x.business.slug}`}>See {firstName(x.business)}’s shop</a>
+          </div></article>
+        );
+      })}
+      {answers.length > 0 && <p class="note">You pay the business directly. We do not check their quality or payments.</p>}
+      {!answers.length && a.status === 'open' && <p class="lead">No answer yet. Look again later today or tomorrow.</p>}
+
+      <div class="row end">
+        {state.open && <button class="btn line" type="button" data-do="close">Close my request</button>}
+        <button class="text" type="button" data-do="delete">Delete it, with my name and number</button>
+      </div>
+      <p class="error big" id="problem" role="alert" hidden></p>
+    </div>
+  </Layout>
+)}
+
+<script>
+  import '../../scripts/copy';
+  import '../../scripts/my-ask';
+</script>

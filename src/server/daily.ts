@@ -1,6 +1,7 @@
 // The one short email a day: everything that waits for MAS in admin. Cloudflare starts it, see src/worker.ts
 import { env } from 'cloudflare:workers';
 import { dailyEmail } from '../data/email';
+import { cleanAsks } from './asks';
 import { sendEmail } from './notify';
 
 /** What waits, how to say it, and where it is in the database. */
@@ -12,12 +13,15 @@ const lists = [
   { one: 'delete request', many: 'delete requests', from: "businesses WHERE delete_asked <> '' AND status NOT IN ('removed', 'rejected')", since: 'delete_asked' },
   { one: 'shop tip', many: 'shop tips', from: "shop_tips WHERE status = 'new' AND business_id IS NULL", since: 'created_at' },
   { one: 'new rating', many: 'new ratings', from: "ratings WHERE stars IS NOT NULL AND status = 'waiting'", since: 'rated_at' },
+  { one: 'customer request to check', many: 'customer requests to check', from: "asks WHERE status = 'new' AND ends >= date('now', '+330 minutes')", since: 'created_at' },
+  { one: 'new answer for a customer', many: 'new answers for customers', from: 'ask_answers WHERE seen = 0', since: 'created_at' },
   { one: 'report', many: 'reports', from: "reports WHERE status = 'new'", since: 'created_at' },
   { one: 'investor request', many: 'investor requests', from: "intro_requests WHERE status = 'new'", since: 'created_at' },
 ];
 
 /** Sends the email, or nothing when nothing waits. Gives back what happened, for the log. */
 export async function dailyMail(): Promise<string> {
+  await cleanAsks(); // old requests of customers go, with the name and the number
   const found = await env.DB.batch<{ count: number; days: number | null }>(
     lists.map((l) => env.DB.prepare(`SELECT COUNT(*) AS count, CAST(julianday('now') - julianday(MIN(${l.since})) AS INTEGER) AS days FROM ${l.from}`)),
   );
