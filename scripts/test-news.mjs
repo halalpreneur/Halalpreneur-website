@@ -288,7 +288,7 @@ try {
   await a.tab.goto(`${site}/news`);
   await a.tab.tap('[data-turn-on]');
   await a.tab.locator('[data-turn-off]').tap();
-  check('the same on /news', (await until(() => sql('SELECT 1 FROM phones').length === 0)) && (await a.tab.locator('.news-box .problem').innerText()).startsWith('Stopped'));
+  check('the same on /news', (await until(() => sql('SELECT 1 FROM phones').length === 0)) && (await until(async () => (await a.tab.locator('.news-box .problem').innerText()).startsWith('Stopped'))));
 
   const no = await openPhone({ answer: 'denied' });
   await no.tab.goto(`${site}/news`);

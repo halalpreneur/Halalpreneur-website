@@ -1,4 +1,5 @@
 // "Ask the ummah" ( /api/ask ): a new request, and "close" or "delete" from the customer's private link.
+import { siteAddress } from '../../data/address';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { isAskCode, maxBudget, maxWhat, readNeedBy, textProblem } from '../../data/ask';
@@ -50,7 +51,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     const saved = await saveAsk({ sendId, what, city, need_by: needBy, budget, name, phone, category: guessCategory(what) });
     if (saved === 'many') return answer(429, { message: 'You have 3 open requests already. Close one on its private page, then send a new one.' });
     if (saved === 'full') return answer(429, { message: 'We got very many requests today. Please try again tomorrow.' });
-    if (saved.fresh) tellAboutAsk(saved.id, env.SITE_URL || url.origin);
+    if (saved.fresh) tellAboutAsk(saved.id, siteAddress(env.SITE_URL) || url.origin);
     return answer(200, { ok: true, go: `/ask/${saved.code}` });
   } catch (error) {
     console.error('A request could not be saved.', error);

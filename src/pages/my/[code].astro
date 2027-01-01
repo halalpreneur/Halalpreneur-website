@@ -2,6 +2,7 @@
 // The founder's private page ( /my/<code> ). MAS sends the link on WhatsApp. No password: the link is the key.
 // It shows where the listing is, honest numbers, one tip, the founder kit, the rating link, and pause or delete.
 // It never shows the income, the private number or email, or MAS's notes.
+import { siteAddress } from '../../data/address';
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
@@ -39,7 +40,7 @@ const asks = b && live && !paused ? await asksFor(b.id) : [];
 const festival = b && live && !paused && !b.delete_asked && b.stage !== 'Idea' ? await bazaarFor(b.id) : null;
 const tip = b && open && !paused ? tipFor(await tipFactsOf(b, numbers?.views.total ?? 0)) : null;
 
-const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
+const site = siteAddress(env.SITE_URL) || new URL(Astro.request.url).origin;
 const page = b && `${site}/b/${b.slug}`;
 const mine = `/my/${code}`;
 const rateLink = rateCode ? `${site}/rate/${rateCode}` : '';

@@ -182,7 +182,7 @@ body:has(.orderbar:not([hidden])) .news-line{bottom:calc(var(--bar) + 84px)}
 .brand{display:flex;align-items:center;gap:12px;font:800 28px/1 Anek,sans-serif;text-decoration:none;margin-right:auto;min-height:44px}
 .brand svg{width:46px;height:44px}
 .top nav{display:flex;gap:30px;align-items:center}
-.top nav a:not(.btn){text-decoration:none;font-weight:650;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
+.top nav a:not(.btn){text-decoration:none;font-weight:650;min-height:44px;min-width:44px;justify-content:center;display:flex;align-items:center;border-bottom:3px solid transparent}
 .top nav a:not(.btn):hover,.top nav a[aria-current]{border-color:var(--mus)}
 .top .btn{min-height:46px;font-size:16px;padding:8px 18px}
 .back{display:none}
@@ -229,6 +229,8 @@ dialog .in{border:2px solid var(--ink);border-radius:5px;padding:26px 24px;displ
 @media(max-width:760px){
 .top .wrap{height:60px}
 html{scroll-padding-top:76px}
+/* When a form jumps to a missing answer, its question must show too, not only the box */
+input,select,textarea{scroll-margin-top:44px}
 .brand{font-size:24px}
 .brand svg{width:39px;height:37px}
 .duo,.duo.flipd{grid-template-columns:minmax(0,1fr)}

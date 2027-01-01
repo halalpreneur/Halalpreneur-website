@@ -107,6 +107,10 @@
 .sum{margin-top:6px;font-size:17px;line-height:1.4}
 .need-row label{flex-basis:100%}
 }
+/* The smallest phones: the city is a little smaller, so a name like "Saharanpur" is not cut beside the heart */
+@media(max-width:359px){
+.shop:not(.star) .city{font-size:13px;max-width:calc(100% - 28px)}
+}
 @media(max-width:365px){
 .hint-line a:nth-of-type(n+3){display:none}
 }

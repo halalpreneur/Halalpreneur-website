@@ -1,5 +1,6 @@
 // The buttons on the founder's private page ( /api/my ): pause, open again, ask to delete, take a change back.
 // The secret code is sent with it: without the right code nothing happens.
+import { siteAddress } from '../../data/address';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { readBackDay } from '../../data/founder';
@@ -25,7 +26,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       await resume(b);
     } else if (sent.do === 'delete') {
       await askDelete(b);
-      if (!b.delete_asked) tellAboutDelete(b.ref, b.name, env.SITE_URL || url.origin);
+      if (!b.delete_asked) tellAboutDelete(b.ref, b.name, siteAddress(env.SITE_URL) || url.origin);
     } else if (sent.do === 'undo') {
       await dropPacket(b);
     } else return answer(400, { message: 'This does not work now. Please open your page again.' });

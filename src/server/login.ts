@@ -44,7 +44,7 @@ export async function stopStrangers(request: Request): Promise<Response | null> 
 export const placeInAdmin = (open: string | null) => (open && (isRef(open) || ['messages', 'ratings', 'asks', 'bazaar'].includes(open)) ? open : '');
 export const fromHere = (request: Request) => request.headers.get('origin') === new URL(request.url).origin;
 
-export const rightKey = (typed: string) => same(typed.trim(), env.ADMIN_KEY!);
+export const rightKey = (typed: string) => same(typed.trim(), env.ADMIN_KEY!.trim());
 
 /** At most 5 tries in a minute from one connection. The address is not saved. */
 export async function notTooManyTries(request: Request): Promise<boolean> {

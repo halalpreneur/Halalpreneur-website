@@ -1,5 +1,6 @@
 ---
 // One business in admin ( /admin/HP-7K3F2M ): read everything, check, decide, tell the founder.
+import { siteAddress } from '../../../data/address';
 import Admin from '../../../layouts/Admin.astro';
 import Do from '../../../components/admin/Do.astro';
 import { env } from 'cloudflare:workers';
@@ -31,7 +32,7 @@ const first = b.founder.split(' ')[0];
 const live = b.status === 'approved';
 const friday = b.friday === 1; // checked, and it waits for the Friday Drop
 const state = friday ? 'friday' : b.status;
-const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
+const site = siteAddress(env.SITE_URL) || new URL(Astro.request.url).origin;
 const page = `${site}/b/${b.slug}`;
 const rateLink = code && b.stage !== 'Idea' ? `${site}/rate/${code}` : ''; // an idea has no customers yet
 const myLink = b.more_code ? `${site}/my/${b.more_code}` : '';
