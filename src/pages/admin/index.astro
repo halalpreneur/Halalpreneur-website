@@ -10,6 +10,7 @@ import { askedToDelete } from '../../server/founder';
 import { countNewTips } from '../../server/tips';
 import { countWaitingRatings } from '../../server/ratings-admin';
 import { countNewAsks } from '../../server/asks-admin';
+import { countWaitingOffers } from '../../server/bazaar-admin';
 import { daysAgo } from '../../data/days';
 
 export const prerender = false;
@@ -35,6 +36,7 @@ const page = Math.min(Math.max(Number.parseInt(asked.get('page') ?? '0') || 0, 0
 const counts = mas ? await countByStatus() : {};
 const [newMessages, newRatings, newTips, packets] = mas ? await Promise.all([countNewMessages(), countWaitingRatings(), countNewTips(), listPackets()]) : [0, 0, 0, []];
 const newAsks = mas ? await countNewAsks() : 0;
+const newOffers = mas ? (await countWaitingOffers()) ?? 0 : 0;
 const leaving = mas ? await askedToDelete() : [];
 const { rows, more } = mas ? await listBusinesses(search ? '' : status, search, page) : { rows: [], more: false };
 const all = Object.values(counts).reduce((sum, n) => sum + n, 0);
@@ -68,6 +70,7 @@ const newOnes = counts.new ?? 0;
 
     {newMessages > 0 && <p class="done"><a href="/admin/messages">{newMessages === 1 ? '1 new message' : `${newMessages} new messages`} from visitors</a></p>}
     {newAsks > 0 && <p class="done"><a href="/admin/asks">{newAsks === 1 ? '1 customer request' : `${newAsks} customer requests`} to look at</a></p>}
+    {newOffers > 0 && <p class="done"><a href="/admin/bazaar#shops">{newOffers === 1 ? '1 bazaar offer' : `${newOffers} bazaar offers`} to check</a></p>}
     {newRatings > 0 && <p class="done"><a href="/admin/ratings">{newRatings === 1 ? '1 new rating' : `${newRatings} new ratings`} to check</a></p>}
 
     {newTips! > 0 && <p class="done"><a href="/admin/shops">{newTips === 1 ? '1 good shop' : `${newTips} good shops`} to invite</a></p>}

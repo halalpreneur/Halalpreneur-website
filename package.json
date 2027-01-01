@@ -15,6 +15,7 @@
     "check": "node --no-warnings scripts/check-links.mjs",
     "test:founder": "node --no-warnings scripts/test-founder.mjs",
     "test:asks": "node --no-warnings scripts/test-asks.mjs",
+    "test:bazaar": "node --no-warnings scripts/test-bazaar.mjs",
     "test:app": "node --no-warnings scripts/test-app.mjs",
     "test:news": "node --no-warnings scripts/test-news.mjs",
     "test:search": "node --no-warnings scripts/test-search.mjs",

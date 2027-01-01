@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { renderSVG } from 'uqr';
 import { founderAddedMore, waitingFounders, liveBusinesses } from '../test-data/made-up.mjs';
-import { adminKey, allTicks, answerAsk, loadAsk, loadReels, threeForNikah, approveLiveOne, isMadeUp, loadMessages, loadMore, loadPhones, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
+import { adminKey, allTicks, answerAsk, dayFrom, loadBazaar, loadAsk, loadReels, threeForNikah, approveLiveOne, isMadeUp, loadMessages, loadMore, loadPhones, loadTips, loadVisitors, loadWaitingOnes, logIn, removeMadeUp, send, sendLiveOnes, sql, startSite } from './local-site.mjs';
 
 export const words = 'WORDS-FROM-THE-FORM'; // the preview puts in what MAS ticked and wrote
 
@@ -20,6 +20,9 @@ export async function readPages(finished) {
     const ask = await loadAsk(site, cookie, ['zaytoon-kitchen', 'crumbs-by-sana']);
     loadReels();
     const mine = await readFounderPages(site); // now, with the made-up visitors in it
+    data.pages['/admin/bazaar'] = (await fetch(site + '/admin/bazaar', { headers: { cookie } }).then((r) => r.text()))
+      .replace(/<a href="\/admin\/HP-[^>]*>([^<]*)<\/a>/g, '$1').replaceAll(/(\/|%2F)my(\/|%2F)[\da-f]{24}/g, '$1my$2example')
+      .replaceAll(site, 'https://example.com').replaceAll(encodeURIComponent(site), encodeURIComponent('https://example.com'));
     await answerAsk(site, 'crumbs-by-sana', ask.ref, { price: '₹160 each', message: 'A small cake and dates in each box.' });
     const asks = await readAskPages(site, cookie, ask);
     const putBack = threeForNikah(); // for one page only: a page for Google needs 3 shops in one city
@@ -88,6 +91,11 @@ async function readFounderPages(site) {
     pages[address] = await read(`/my/${row.more_code}`);
   }
   put([row.status, row.live_since, row.seen_on, row.to_founder, row.paused_until]);
+  // The same founder before joining the bazaar
+  const [joined] = sql('SELECT * FROM bazaar_shops WHERE business_id = ?', row.id);
+  sql('DELETE FROM bazaar_shops WHERE business_id = ?', row.id);
+  pages['/my/join'] = await read(`/my/${row.more_code}`);
+  sql(`INSERT INTO bazaar_shops (${Object.keys(joined).join()}) VALUES (${Object.keys(joined).map(() => '?').join()})`, ...Object.values(joined));
   return pages;
 }
 
@@ -97,10 +105,11 @@ const findAddresses = async (site) => [...(await fetch(site + '/sitemap.xml').th
 // "finished" = the addresses of pages that are made when we build, like /404
 async function readPublicPages(site, cookie, finished) {
   const refs = await sendLiveOnes(site);
+  loadBazaar();
   const read = async () => {
     const live = sql('SELECT slug, name, photos, founder_photo, products FROM live_businesses');
     const pages = {};
-    for (const address of ['/', '/explore', '/ask', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/news', '/friday', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`]), ...await findAddresses(site)]) {
+    for (const address of ['/', '/explore', '/ask', '/investors', '/list', '/list/form', '/member', '/me', '/app', '/saved', '/suggest', '/news', '/friday', '/bazaar', '/about', '/privacy', '/terms', ...finished, ...live.flatMap((b) => [`/b/${b.slug}`, `/b/${b.slug}/kit`]), ...await findAddresses(site)]) {
       let html = await fetch(site + address).then((r) => r.text());
       // The QR code must not lead to our own computer
       if (address === '/app') html = html.replace(/(<div class="qr"[^>]*>)[\s\S]*?<\/svg>/, (_, box) => box + renderSVG('https://example.com/app', { border: 2, whiteColor: '#FFF3DC', blackColor: '#4A0D1A' }));
@@ -114,7 +123,7 @@ async function readPublicPages(site, cookie, finished) {
         JSON.parse(row.products).forEach((p, i) => p.photo && put(p.photo, productPhotos[i + 1]));
       }
       // The pictures of the kit carry an address. In the preview that is not our own computer
-      pages[address] = html.replaceAll(new RegExp(`${site}(/b/[^"&]*)`, 'g'), 'https://example.com$1');
+      pages[address] = html.replaceAll(new RegExp(`${site}(/(?:b/|bazaar)[^"&]*)`, 'g'), 'https://example.com$1');
     }
     return pages;
   };
@@ -128,12 +137,19 @@ async function readPublicPages(site, cookie, finished) {
   // The last three opened together on a Friday
   sql("UPDATE live_businesses SET drop_on = '2026-12-25' WHERE business_id IN (SELECT business_id FROM live_businesses ORDER BY business_id DESC LIMIT 3)");
   sets.all = await read();
+  // The bazaar before its opening day, and after Eid
+  const [round] = sql('SELECT opens, starts, big_day FROM bazaars');
+  for (const [name, opens, starts, big] of [['soon', 31, 38, 68], ['over', -40, -32, -1]]) {
+    sql('UPDATE bazaars SET opens = ?, starts = ?, big_day = ?', dayFrom(opens), dayFrom(starts), dayFrom(big));
+    sets.all[`/bazaar/${name}`] = (await fetch(`${site}/bazaar`).then((r) => r.text())).replaceAll(site, 'https://example.com');
+  }
+  sql('UPDATE bazaars SET opens = ?, starts = ?, big_day = ?', round.opens, round.starts, round.big_day);
   // And once while the database does not answer
   const live = Object.keys(sets.all).filter((address) => address.startsWith('/b/'));
   sql('ALTER TABLE live_businesses RENAME TO live_businesses_away');
   try {
     sets.off = { ...sets.all };
-    for (const address of ['/', '/explore', '/investors', '/list', ...live]) sets.off[address] = await fetch(site + address).then((r) => r.text());
+    for (const address of ['/', '/explore', '/investors', '/list', '/bazaar', ...live]) sets.off[address] = await fetch(site + address).then((r) => r.text());
   } finally {
     sql('ALTER TABLE live_businesses_away RENAME TO live_businesses');
   }

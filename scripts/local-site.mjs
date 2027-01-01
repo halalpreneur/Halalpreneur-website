@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { rolldown } from 'rolldown'; // comes with Astro
-import { founderAddedMore, introRequests, liveBusinesses, shopTips, ratings, reports, visitors, waitingFounders, waitingRatings } from '../test-data/made-up.mjs';
+import { bazaarShops, founderAddedMore, introRequests, liveBusinesses, shopTips, ratings, reports, visitors, waitingFounders, waitingRatings } from '../test-data/made-up.mjs';
 
 export const adminKey = () => readFileSync('.dev.vars', 'utf8').match(/^ADMIN_KEY=(.*)$/m)[1].trim();
 
@@ -80,6 +80,26 @@ export function threeForNikah() {
   return () => { for (const s of old) sql('UPDATE live_businesses SET city = ?, search_words = ? WHERE slug = ?', s.city, s.search_words, s.slug); };
 }
 
+/** A day from today in India, like 2027-02-01. */
+export const dayFrom = (plus) => new Date(Date.now() + plus * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+/** Switches on a made-up bazaar ( open today by default ) and lets the made-up shops join. Call it after the shops are sent. */
+export function loadBazaar({ kind = 'ramadan', opens = 0, starts = 8, big = 38 } = {}) {
+  sql('DELETE FROM bazaar_shops');
+  sql('DELETE FROM bazaars');
+  sql('INSERT INTO bazaars (kind, is_on, opens, starts, big_day) VALUES (?, 1, ?, ?, ?)', kind, dayFrom(opens), dayFrom(starts), dayFrom(big));
+  const [{ id }] = sql('SELECT id FROM bazaars');
+  for (const s of bazaarShops) {
+    const [shop] = sql('SELECT id FROM businesses WHERE name = ?', liveNameOf(s.slug));
+    if (!shop) continue;
+    sql('INSERT INTO bazaar_shops (bazaar_id, business_id, aisle, last_day, offer, member_offer, new_offer, new_member_offer, waiting) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      id, shop.id, s.aisle, dayFrom(big - s.last), s.offer, s.member, s.waits ?? s.offer, s.member, s.waits ? 1 : 0);
+  }
+  return id;
+}
+// "crumbs-by-sana" -> "Crumbs by Sana". A shop has no address before its first Approve, so we look by name
+const liveNameOf = (slug) => liveBusinesses.find((b) => b.name.toLowerCase().replaceAll(' ', '-') === slug)?.name ?? '';
+
 /** Two made-up reel links with some visits. */
 export function loadReels() {
   for (const [code, name, target, visits, orders] of [['cake1', 'Sana’s cakes, the reel of 20 December', '/b/crumbs-by-sana', 64, 9], ['nikah', 'Ask the ummah: nikah boxes', '/ask', 31, 0]]) {
@@ -118,13 +138,13 @@ export const photoFile = (name, size) => [...(size === 'small' ? ['test-data/pho
 
 export function removeMadeUp() {
   for (const { id } of sql(`SELECT id FROM businesses WHERE ${isMadeUp}`)) {
-    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests', 'word_links', 'ratings', 'rate_links', 'additions', 'ask_matches', 'ask_answers']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
+    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests', 'word_links', 'ratings', 'rate_links', 'additions', 'ask_matches', 'ask_answers', 'bazaar_shops']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
     sql('DELETE FROM businesses WHERE id = ?', id);
   }
   sql("DELETE FROM intro_requests WHERE email LIKE '%@example.com'"); // example.com belongs to nobody, so these are made up too
   sql("DELETE FROM contacts WHERE email LIKE '%@example.com' OR whatsapp LIKE '+447700900%'");
   if (!sql('SELECT 1 FROM contacts LIMIT 1').length) sql("DELETE FROM sqlite_sequence WHERE name = 'contacts'"); // the next member is no. 1 again
-  for (const table of ['tip_tickets', 'shop_tips', 'events', 'interests', 'needs', 'word_links', 'phones', 'news', 'ask_answers', 'ask_matches', 'asks', 'reels']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
+  for (const table of ['tip_tickets', 'shop_tips', 'events', 'interests', 'needs', 'word_links', 'phones', 'news', 'ask_answers', 'ask_matches', 'asks', 'reels', 'bazaar_shops', 'bazaars']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
 }
 
 /** Sends one made-up business through the real founder form, with its photos. Gives back its number. */

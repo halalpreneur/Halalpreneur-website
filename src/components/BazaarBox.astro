@@ -1,0 +1,43 @@
+---
+// On the page of a shop that is in the bazaar: until when to order, the offer, and the extra for members.
+import { leftText, shortDay } from '../data/bazaar';
+import type { Bazaar, Stall } from '../server/bazaar';
+
+interface Props {
+  bazaar: Bazaar;
+  stall: Stall;
+}
+const { bazaar: { words }, stall } = Astro.props;
+---
+
+<div class="bazaar-box" data-member-offer={stall.closed ? undefined : stall.memberOffer || undefined}>
+  <p class="in-it"><a href="/bazaar">In the {words.name}</a></p>
+  {stall.closed ? (
+    <p><b>Orders for {words.big} closed on {shortDay(stall.lastDay)}.</b> You can still order, but it may arrive later.</p>
+  ) : (
+    <>
+      <p class="by">Order by {shortDay(stall.lastDay)}{words.beforeBig ? `, so it arrives before ${words.big}` : ''}</p>
+      <p class="left">{leftText(stall.lastDay)}</p>
+      {stall.offer && <p>{stall.offer}</p>}
+      {stall.memberOffer && (
+        <p class="perk"><b data-perk-title>Extra for ummah members:</b> {stall.memberOffer}
+          <a href="/member" data-no-card>Get your free member card</a></p>
+      )}
+    </>
+  )}
+</div>
+
+<style>
+  .bazaar-box{display:grid;gap:6px;border:3px double var(--ink);border-radius:8px;padding:14px 16px;background:var(--mus);color:var(--ink);--foc:var(--ink)}
+  .bazaar-box p{max-width:none}
+  .in-it{font-weight:700}
+  .in-it a{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0}
+  .by{font:400 26px/1.15 Rozha,serif}
+  .left{font-weight:750}
+  .perk{border-top:2px dashed var(--ink);padding-top:8px}
+  .perk a{display:flex;align-items:center;min-height:44px;font-weight:750}
+</style>
+
+<script>
+  import '../scripts/bazaar';
+</script>

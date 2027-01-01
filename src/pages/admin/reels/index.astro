@@ -17,7 +17,7 @@ const reels = await readReels(days);
 const shops = (await liveNames()) ?? [];
 const site = Astro.locals.site;
 const pages = [
-  ['/', 'Home'], ['/explore', 'Explore'], ['/ask', 'Ask the ummah'], ['/list', 'For founders (list your business)'], ['/list/form', 'The founder form'],
+  ['/', 'Home'], ['/explore', 'Explore'], ['/ask', 'Ask the ummah'], ['/bazaar', 'The bazaar'], ['/list', 'For founders (list your business)'], ['/list/form', 'The founder form'],
   ['/app', 'Add to my phone'], ['/news', 'Hear about new shops'], ['/friday', 'The Friday Drop'],
 ];
 const messages: Record<string, string> = {

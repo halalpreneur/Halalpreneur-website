@@ -11,6 +11,7 @@ const lists = [
   { one: 'shop for the Friday Drop', many: 'shops for the Friday Drop', from: "businesses WHERE friday = 1 AND strftime('%w', 'now', '+330 minutes') = '5'", since: 'updated_at' },
   { one: 'change from a founder', many: 'changes from founders', from: 'additions', since: 'created_at' },
   { one: 'delete request', many: 'delete requests', from: "businesses WHERE delete_asked <> '' AND status NOT IN ('removed', 'rejected')", since: 'delete_asked' },
+  { one: 'bazaar offer to check', many: 'bazaar offers to check', from: 'bazaar_shops WHERE waiting = 1', since: 'changed_at' },
   { one: 'shop tip', many: 'shop tips', from: "shop_tips WHERE status = 'new' AND business_id IS NULL", since: 'created_at' },
   { one: 'new rating', many: 'new ratings', from: "ratings WHERE stars IS NOT NULL AND status = 'waiting'", since: 'rated_at' },
   { one: 'customer request to check', many: 'customer requests to check', from: "asks WHERE status = 'new' AND ends >= date('now', '+330 minutes')", since: 'created_at' },

@@ -10,6 +10,7 @@ import Invite from '../components/Invite.astro';
 import Wishes from '../components/Wishes.astro';
 import RateAsk from '../components/RateAsk.astro';
 import Sorry from '../components/Sorry.astro';
+import BazaarBand from '../components/BazaarBand.astro';
 import { categories } from '../data/categories';
 import { sorts } from '../data/search';
 import { findPages } from '../data/topics';
@@ -34,6 +35,7 @@ const star = businesses.find((b) => b.featured); // the newest featured shop get
   {!live && <Sorry />}
   {live && <>
     <SearchBar links={live.links} />
+    <BazaarBand />
     <RateAsk />
     <section class="wrap page" id="explore" data-total={total}>
       <div class="results-head">

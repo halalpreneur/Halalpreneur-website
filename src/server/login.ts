@@ -41,7 +41,7 @@ export async function stopStrangers(request: Request): Promise<Response | null> 
   return null;
 }
 /** Where an email button may lead: one business, or one of these pages. Everything else gives nothing. */
-export const placeInAdmin = (open: string | null) => (open && (isRef(open) || ['messages', 'ratings', 'asks'].includes(open)) ? open : '');
+export const placeInAdmin = (open: string | null) => (open && (isRef(open) || ['messages', 'ratings', 'asks', 'bazaar'].includes(open)) ? open : '');
 export const fromHere = (request: Request) => request.headers.get('origin') === new URL(request.url).origin;
 
 export const rightKey = (typed: string) => same(typed.trim(), env.ADMIN_KEY!);

@@ -8,6 +8,9 @@ import PhotoViewer from '../../components/PhotoViewer.astro';
 import Products from '../../components/Products.astro';
 import JsonLd from '../../components/JsonLd.astro';
 import BusinessLabel from '../../components/BusinessLabel.astro';
+import BazaarBox from '../../components/BazaarBox.astro';
+import { orderNote } from '../../data/bazaar';
+import { stallOf } from '../../server/bazaar';
 import Invite from '../../components/Invite.astro';
 import NotHere from '../../components/NotHere.astro';
 import OrderButton from '../../components/OrderButton.astro';
@@ -39,6 +42,9 @@ const b = found?.business; // empty = not approved, removed, or never existed. W
 if (found && !b) Astro.response.status = 404;
 
 const similar = found?.similar ?? [];
+const festival = b ? await stallOf(b) : null;
+// While orders for the big day are open, the ready message asks if it arrives in time
+const note = festival && festival.bazaar.phase === 'open' && !festival.stall.closed ? orderNote(festival.bazaar.round) : '';
 const finds = b ? findPages((await allLive()) ?? []).filter((p) => p.shops.some((s) => s.slug === b.slug)).slice(0, 4) : [];
 const category = categoryOf(b?.category ?? '');
 const colour = labelColour(b?.name ?? '');
@@ -90,12 +96,13 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
             <dt>Stage</dt><dd>{b.stage}</dd>
           </dl>
           {b.offer && !b.paused && <p class="offer">{b.offer}</p>}
+          {festival && <BazaarBox {...festival} />}
           <div class="order" id="order">
             {b.paused ? (
               <p class="offer" role="status"><b>Taking a break.</b> {first} takes no orders right now.{backOn} Save the shop with the heart, and look again.</p>
             ) : (
               <>
-                <OrderButton business={b} />
+                <OrderButton business={b} note={note} />
                 <p class="note">You pay the business directly.</p>
               </>
             )}
@@ -121,7 +128,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
             </div>
           )}
         </div>
-        {b.products.length > 0 && <Products business={b} />}
+        {b.products.length > 0 && <Products business={b} note={note} />}
       </div>
       {b.morePhotos.length > 0 && (
         <div class="wrap photos" data-many={b.morePhotos.length}>
@@ -198,7 +205,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
     </section>
 
     <!-- On a phone the order button stays at the bottom, when no other order button is on the screen. -->
-    {!b.paused && <div class="orderbar" id="orderbar" hidden><OrderButton business={b} /></div>}
+    {!b.paused && <div class="orderbar" id="orderbar" hidden><OrderButton business={b} note={note} /></div>}
     <ReportForm slug={b.slug} name={b.name} />
     {allPhotos > 0 && <PhotoViewer title={`Photos of ${b.name}`} />}
   </Layout>

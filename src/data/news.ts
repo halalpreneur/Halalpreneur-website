@@ -50,7 +50,7 @@ export function readMessage(get: (name: string) => unknown): { message?: Message
   return { message: { title, words, city, category, opens: opens === 'fits' ? shopsThatFit(city, category) : opens } };
 }
 /** A message may open only our own public pages. */
-export const isOurPage = (page: string) => page === 'fits' || /^\/(friday|explore|list)?$/.test(page) || /^\/b\/[a-z0-9-]{1,120}$/.test(page);
+export const isOurPage = (page: string) => page === 'fits' || /^\/(friday|explore|list|bazaar)?$/.test(page) || /^\/b\/[a-z0-9-]{1,120}$/.test(page);
 function shopsThatFit(city: string, category: string) {
   const search = new URLSearchParams({ ...(category && { category }), ...(city && { city }) });
   return `/explore${search.size ? `?${search}` : ''}`;

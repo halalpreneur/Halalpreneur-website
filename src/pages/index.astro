@@ -12,6 +12,7 @@ import RateAsk from '../components/RateAsk.astro';
 import Invite from '../components/Invite.astro';
 import Wishes from '../components/Wishes.astro';
 import Sorry from '../components/Sorry.astro';
+import BazaarBand from '../components/BazaarBand.astro';
 import { enoughShops } from '../data/opening';
 import { forSearch, pageRules } from '../server/live';
 import '../styles/home.css';
@@ -28,6 +29,7 @@ const foundersFirst = !!live && businesses.length < enoughShops; // from 10 on, 
   title="Halalpreneur: Buy from the ummah. Build the ummah."
   description="Find Muslim founders in your city and order from them directly."
 >
+  {live && <BazaarBand />}
   {!live ? <Sorry /> : foundersFirst ? (
     <>
       <Opening businesses={businesses} />

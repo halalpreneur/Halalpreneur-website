@@ -6,6 +6,8 @@ import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import Contact from '../../components/Contact.astro';
 import NotHere from '../../components/NotHere.astro';
+import BazaarJoin from '../../components/BazaarJoin.astro';
+import { bazaarFor } from '../../server/bazaar';
 import { firstName } from '../../data/businesses';
 import { dayText } from '../../data/days';
 import { noDay, numberWords, stateOf, stepsToLive, tipFor, todayInIndia } from '../../data/founder';
@@ -34,6 +36,7 @@ const [packet, numbers, rateCode] = b && open
   ? await Promise.all([readPacket(b.id), wasLive ? numbersOf(b.id) : null, live && b.stage !== 'Idea' ? ratingCodeOf(b.id) : null])
   : [null, null, null];
 const asks = b && live && !paused ? await asksFor(b.id) : [];
+const festival = b && live && !paused && !b.delete_asked && b.stage !== 'Idea' ? await bazaarFor(b.id) : null;
 const tip = b && open && !paused ? tipFor(await tipFactsOf(b, numbers?.views.total ?? 0)) : null;
 
 const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
@@ -83,6 +86,8 @@ const num = (n: number) => n.toLocaleString('en-IN');
         )}
         <p class="note">Your number: {b.ref}. Want to change your name, city or order number? Please <Contact />.</p>
       </div></section>
+
+      {festival && <BazaarJoin business={b} code={code} {...festival} said={Astro.url.searchParams.get('bazaar') ?? ''} />}
 
       {asks.length > 0 && (
         <section class="sheet tip" id="asks" aria-labelledby="asks-title"><div class="in stack">

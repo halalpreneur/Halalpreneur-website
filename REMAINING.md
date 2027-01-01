@@ -152,6 +152,19 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 - [ ] **For each reel** make a link in Admin → Reels, and put that link where people can tap it (bio, Story link sticker). A link in a reel caption can't be tapped on Instagram
 - [ ] **A lawyer** should also read the new parts of Privacy and Terms about requests
 
+## 🏮 Ramadan and Eid Bazaar (step 17)
+
+- [ ] **Set the dates** (after going online): Admin → Bazaar. My proposal: opens 1 February, Ramadan 8 February, Eid 10 March 2027. Then tap **Switch it on**. Early is good: it shows "opens soon"
+- [ ] **When the moon is seen,** change the Ramadan or Eid day in Admin → Bazaar. If Eid moves, look at the shops' last order days
+- [ ] **Invite founders** 3 to 4 weeks before: Admin → Bazaar → "Invite on WhatsApp". Read the message once, are these your words?
+- [ ] **Check offers** (Admin → Bazaar, the daily email reminds you)
+- [ ] **On the opening day:** Admin → News, page "The bazaar". Make a reel link to "The bazaar" in Admin → Reels
+- [ ] **Your own content:** share the bazaar Story picture on your Instagram on the opening day, then 3 shop Stories a week
+- [ ] **One week before the last order days,** post "Order this week, so it arrives before Eid" with the link `/bazaar?stall=gifts`
+- [ ] **Member extras:** ask 3 or 4 founders for a small one, so the card is worth having
+- [ ] **Try it in the preview:** tap "Bazaar" (3 states), "Founder page" (joining) and Admin → Bazaar. Are the words yours?
+- [ ] **New lines in Privacy and Terms** (bazaar): please read them once
+
 ## ✅ Done
 
 - [x] Notifications, Admin → News and the Friday Drop (step 14, by Claude)

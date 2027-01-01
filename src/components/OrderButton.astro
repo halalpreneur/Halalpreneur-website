@@ -5,9 +5,10 @@ import { orderButton } from '../data/order';
 
 interface Props {
   business: FullBusiness;
+  note?: string; // one more line in the ready message, for the bazaar
 }
-const { business: b } = Astro.props;
-const { label, href } = orderButton(b);
+const { business: b, note } = Astro.props;
+const { label, href } = orderButton(b, note);
 const newTab = href.startsWith('https://') && { target: '_blank', rel: 'noopener noreferrer' };
 ---
 
