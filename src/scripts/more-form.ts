@@ -1,5 +1,5 @@
-// Runs the page "Add more" ( /list/more/<code> ). It sends only what the founder really changed.
-import { checkListing, moreKeys } from '../data/listing';
+// Runs "Change my page" ( /my/<code>/change ). It sends only what the founder really changed.
+import { checkListing, maxPhotos, moreKeys } from '../data/listing';
 import { noShots } from './draft';
 import { addPhotos, errorPlaces, fillIn, paintBoxes, photoPickers, readAnswers, showError, toFirstError } from './form-parts';
 import { humanCheck } from './human-check';
@@ -25,6 +25,12 @@ if (form) {
 
   fillIn(form, before);
   paintBoxes(form);
+  // Photos that are there already: which ones go, and which is the main one
+  const gone = () => readAnswers(form).gone ?? '';
+  const main = () => readAnswers(form).first ?? '';
+  const photosChanged = () => gone() !== form.dataset.gone || main() !== (form.dataset.first ?? '');
+  /** How many photos of the business stay, with the ones that wait already. */
+  const staying = () => form.querySelectorAll('input[name=first]').length - [...form.querySelectorAll<HTMLInputElement>('input[name=first]')].filter((r) => gone().split('\n').includes(r.value)).length + Number(form.dataset.sent);
   form.addEventListener('input', (event) => {
     if ((event.target as HTMLInputElement).type !== 'file') paintBoxes(form);
   });
@@ -33,21 +39,26 @@ if (form) {
     event.preventDefault();
     if (button.disabled) return;
     const say = (text: string) => (problem.textContent = text);
+    say('');
     if (pickers.working()) return say('Your photos are not ready yet. Please wait a moment.');
     for (const q of questions) showError(q);
     const wrong = errors();
+    const had = form.querySelectorAll('input[name=first]').length;
+    const room = maxPhotos - staying();
+    if (shots.photos.length > room) wrong.push(['photos', room > 0 ? `There is room for ${room} more. Take some away first.` : 'Your page is full. Take an old photo away first.']);
+    if (had && !staying() && !shots.photos.length) wrong.push(['photos', 'Please keep or add at least one photo.']);
     for (const [field, text] of wrong) showError(placeOf(field)!, text);
     if (wrong.length) return toFirstError(form);
 
     const answers = now();
     const changed = Object.fromEntries(moreKeys.filter((key) => answers[key] !== (before[key] ?? '')).map((key) => [key, answers[key]]));
-    if (!Object.keys(changed).length && !Object.values(shots).some((list) => list.length)) return say('Nothing is different yet. Please add something first.');
+    if (!Object.keys(changed).length && !photosChanged() && !Object.values(shots).some((list) => list.length)) return say('Nothing is different yet. Please add something first.');
     say('');
     button.disabled = true;
     button.textContent = 'Sending…';
     await human.ask();
     const body = new FormData();
-    body.set('answers', JSON.stringify({ ...changed, code: form.dataset.code, 'leave-empty': readAnswers(form)['leave-empty'] ?? '', seconds: Math.round((Date.now() - start) / 1000) }));
+    body.set('answers', JSON.stringify({ ...changed, gone: gone(), first: main(), code: form.dataset.code, 'leave-empty': readAnswers(form)['leave-empty'] ?? '', seconds: Math.round((Date.now() - start) / 1000) }));
     body.set('human', human.token());
     addPhotos(body, shots, checkListing(answers).slots);
 
@@ -65,7 +76,7 @@ if (form) {
       return document.querySelector<HTMLElement>('#more-thanks h2')!.focus({ preventScroll: true });
     }
     button.disabled = false;
-    button.textContent = 'Send this shop to us';
+    button.textContent = 'Send my change';
     if (result.again) human.again();
     for (const [field, text] of Object.entries(result.errors ?? {})) { const place = placeOf(field); if (place) showError(place, text); }
     say(result.message ?? 'Something needs a fix.');

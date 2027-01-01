@@ -24,6 +24,7 @@ import { categoryOf, labelColour } from '../../data/categories';
 import { firstPlaces, isEarly } from '../../data/opening';
 import { safeLink } from '../../data/order';
 import { average } from '../../data/rating';
+import { noDay } from '../../data/founder';
 import { oneLive, pageRules } from '../../server/live';
 import '../../styles/pages.css';
 
@@ -40,6 +41,7 @@ const colour = labelColour(b?.name ?? '');
 const first = b ? firstName(b) : '';
 // "Before you order": short points. An empty one is not shown
 const facts = b ? [...buyingFacts.map((f) => ({ title: f.title, text: b[f.key] })), { title: 'Good to know', text: b.howToOrder }].filter((f) => f.text) : [];
+const backOn = b?.paused && b.paused !== noDay ? ` It opens again on ${dayText(b.paused)}.` : '';
 const allPhotos = b ? (b.photo ? 1 : 0) + b.morePhotos.length + b.products.filter((p) => p.photo).length + (b.founderPhoto ? 1 : 0) : 0;
 const links = (b?.links ?? []).map((l) => ({ ...l, url: safeLink(l.url) })).filter((l) => l.url);
 const by = b && `${b.line.replace(/\.$/, '')}. By ${b.founder}`;
@@ -82,10 +84,16 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
             <dt>Sells</dt><dd>{b.sellsIn === 'my city' ? `in ${b.city}` : b.sellsIn}</dd>
             <dt>Stage</dt><dd>{b.stage}</dd>
           </dl>
-          {b.offer && <p class="offer">{b.offer}</p>}
+          {b.offer && !b.paused && <p class="offer">{b.offer}</p>}
           <div class="order" id="order">
-            <OrderButton business={b} />
-            <p class="note">You pay the business directly.</p>
+            {b.paused ? (
+              <p class="offer" role="status"><b>Taking a break.</b> {first} takes no orders right now.{backOn} Save the shop with the heart, and look again.</p>
+            ) : (
+              <>
+                <OrderButton business={b} />
+                <p class="note">You pay the business directly.</p>
+              </>
+            )}
             <p class="offer" id="after-order" hidden>Did you order? Come back to this page when it has arrived, and tell others how it was.</p>
           </div>
           <SupportButton business={b} />
@@ -184,7 +192,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
     </section>
 
     <!-- On a phone the order button stays at the bottom, when no other order button is on the screen. -->
-    <div class="orderbar" id="orderbar" hidden><OrderButton business={b} /></div>
+    {!b.paused && <div class="orderbar" id="orderbar" hidden><OrderButton business={b} /></div>}
     <ReportForm slug={b.slug} name={b.name} />
     {allPhotos > 0 && <PhotoViewer title={`Photos of ${b.name}`} />}
   </Layout>

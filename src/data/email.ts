@@ -64,6 +64,15 @@ export const introEmail = (i: { business: string; category: string }, siteUrl: s
   note: 'The name and email of the investor are only in admin, never in an email.',
 });
 
+/** At once: a founder asks to delete the page. */
+export const deleteEmail = (name: string, ref: string, siteUrl: string) => letter({
+  subject: `Delete request: ${name}`,
+  small: 'A founder asks to delete their page', big: name,
+  rows: [['Number', ref]],
+  button: 'Open it in admin', link: admin(siteUrl, ref),
+  note: 'The page takes no orders now. Deleting it for ever is your tap.',
+});
+
 /** One kind of thing that waits for MAS. "days" = how long the oldest one waits. */
 export interface Waiting { one: string; many: string; count: number; days: number }
 

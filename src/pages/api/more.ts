@@ -1,9 +1,9 @@
-// The page "Add more" sends here ( /api/more ). The answers wait for MAS, nothing goes live by itself.
+// The founder's page "Change my page" sends here ( /api/more ). It waits for MAS, nothing goes live by itself.
 import type { APIRoute } from 'astro';
-import { maxPhotos, maxProducts } from '../../data/listing';
+import { maxPhotos, maxProducts, photoNeeded } from '../../data/listing';
 import type { NewPhotos } from '../../server/businesses';
 import { answer, atMost, sorry } from '../../server/answer';
-import { byMoreCode, keepPacket, onlyNew, readPacket } from '../../server/more';
+import { byCode, keepPacket, mayChange, onlyNew, photosAfter, readPacket } from '../../server/more';
 import { readPhotos, savePhoto } from '../../server/photos';
 import { notTooMany, robotCheck } from '../../server/spam';
 
@@ -27,15 +27,18 @@ export const POST: APIRoute = async ({ request }) => {
     }
     const robot = await robotCheck(sent, String(form.get('human') ?? ''), 3);
     if (robot) return answer(400, { message: robot, again: true });
-    const b = await byMoreCode(String(sent.code ?? ''));
-    if (!b) return answer(404, { message: 'This link does not work any more. Please message us on Instagram.' });
+    const b = await byCode(String(sent.code ?? ''));
+    if (!b || !mayChange(b)) return answer(404, { message: 'This link does not work any more. Please message us on Instagram.' });
 
     const before = await readPacket(b.id);
-    const { answers, errors, slots } = onlyNew(b, before, sent);
+    const { answers, errors, slots, gone, first } = onlyNew(b, before, sent);
     const { photos, wrong } = await readPhotos(form, [
       'founderPhoto', 'logo', ...Array.from({ length: maxPhotos }, (_, i) => `photo${i + 1}`), ...slots.filter((n) => n <= maxProducts).map((n) => `productPhoto${n}`),
     ]);
-    const found = { ...errors, ...wrong };
+    const added = (before?.photos.photos?.length ?? 0) + [...photos.keys()].filter((field) => /^photo\d$/.test(field)).length;
+    const found: Record<string, string> = { ...errors, ...wrong };
+    // A page that had photos must not lose all of them
+    if (b.photos.length && !photosAfter(b, gone, added)) found.photos = photoNeeded;
     if (Object.keys(found).length) return answer(400, { errors: found });
 
     const saved: NewPhotos = {};
@@ -46,7 +49,7 @@ export const POST: APIRoute = async ({ request }) => {
       else if (/^photo\d$/.test(field)) saved.photos = [...(saved.photos ?? []), name];
       else saved[field as 'logo'] = name;
     }
-    await keepPacket(b, before, answers, saved);
+    await keepPacket(b, before, { answers, gone, first }, saved);
     return answer(200, { ok: true, photosMissing });
   } catch (error) {
     console.error('More answers could not be saved.', error);

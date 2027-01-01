@@ -5,8 +5,11 @@ import { env } from 'cloudflare:workers';
 import type { Business, FullBusiness, OrderWay, Product } from '../data/businesses';
 import type { Link } from '../data/search';
 import { enoughOpenFounders } from '../data/opening';
+import { isPaused } from '../data/founder';
 
-const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo, live_since, place_no, rating_count, rating_sum';
+const forLabel = 'slug, name, founder, line, category, city, region, sells_in, stage, why, featured, open_to_investors, supports, price_from, products, search_words, photos, founder_photo, live_since, place_no, rating_count, rating_sum, paused_until';
+// A shop that is taking a break is not in any list and not in the search. Its own page stays, without order buttons.
+const open = "paused_until <= date('now', '+330 minutes')"; // 330 minutes = India
 const newestFirst = 'live_since DESC, business_id DESC';
 type Row = Record<string, string | number | null>;
 
@@ -22,6 +25,7 @@ const asLabel = (r: Row): Business => ({
   products: JSON.parse(String(r.products)).map((p: Product) => ({ name: p.name, price: p.price, photo: photoAddress(r.slug, p.photo) })), searchWords: String(r.search_words),
   photo: photoAddress(r.slug, JSON.parse(String(r.photos))[0]),
   founderPhoto: photoAddress(r.slug, r.founder_photo),
+  paused: isPaused(String(r.paused_until)) ? String(r.paused_until) : '',
 });
 const asFull = (r: Row): FullBusiness => ({
   ...asLabel(r),
@@ -50,7 +54,7 @@ async function read<T>(work: () => Promise<T>): Promise<T | null> {
   }
 }
 
-const everyLabel = `SELECT ${forLabel} FROM live_businesses ORDER BY ${newestFirst}`;
+const everyLabel = `SELECT ${forLabel} FROM live_businesses WHERE ${open} ORDER BY ${newestFirst}`;
 /** All live businesses, newest first. */
 export const allLive = () => read(async () => (await env.DB.prepare(everyLabel).all<Row>()).results.map(asLabel));
 
@@ -82,7 +86,7 @@ export const oneLive = (slug: string) =>
       env.DB.prepare('SELECT * FROM live_businesses WHERE slug = ?').bind(slug),
       env.DB.prepare(
         `SELECT ${forLabel} FROM live_businesses, (SELECT category AS my_category, city AS my_city FROM live_businesses WHERE slug = ?1)
-         WHERE slug <> ?1 ORDER BY (category = my_category) * 2 + (city = my_city) DESC, ${newestFirst} LIMIT 4`,
+         WHERE slug <> ?1 AND ${open} ORDER BY (category = my_category) * 2 + (city = my_city) DESC, ${newestFirst} LIMIT 4`,
       ).bind(slug),
     ]);
     return { business: one.results[0] && asFull(one.results[0]), similar: others.results.map(asLabel) };
@@ -91,7 +95,7 @@ export const oneLive = (slug: string) =>
 /** The shops of the last Friday Drop, and its day. */
 export const lastFridayDrop = () =>
   read(async () => {
-    const { results } = await env.DB.prepare(`SELECT ${forLabel}, drop_on FROM live_businesses WHERE drop_on <> '' AND drop_on = (SELECT MAX(drop_on) FROM live_businesses) ORDER BY business_id`).all<Row>();
+    const { results } = await env.DB.prepare(`SELECT ${forLabel}, drop_on FROM live_businesses WHERE ${open} AND drop_on <> '' AND drop_on = (SELECT MAX(drop_on) FROM live_businesses) ORDER BY business_id`).all<Row>();
     return { day: String(results[0]?.drop_on ?? ''), shops: results.map(asLabel) };
   });
 
@@ -111,7 +115,7 @@ export async function investorsInMenu(): Promise<boolean> {
   if (Date.now() < menu.until) return menu.show;
   let show = false;
   try {
-    const open = await inTime(env.DB.prepare('SELECT COUNT(*) AS n FROM live_businesses WHERE open_to_investors = 1').first<number>('n'), 1);
+    const open = await inTime(env.DB.prepare('SELECT COUNT(*) AS n FROM live_businesses WHERE open_to_investors = 1 AND paused_until <= date(\'now\', \'+330 minutes\')').first<number>('n'), 1);
     show = (open ?? 0) >= enoughOpenFounders;
   } catch {}
   menu = { until: __TEST__ ? 0 : Date.now() + 5 * 60_000, show };
@@ -121,7 +125,7 @@ export async function investorsInMenu(): Promise<boolean> {
 /** For the page "For founders": one business as an example and one with a story. Featured ones first, then the newest. */
 export const forFounders = () =>
   read(async () => {
-    const [first, told] = await env.DB.batch<Row>(['', "WHERE why <> ''"].map((where) => env.DB.prepare(`SELECT ${forLabel} FROM live_businesses ${where} ORDER BY featured DESC, ${newestFirst} LIMIT 1`)));
+    const [first, told] = await env.DB.batch<Row>(['', "AND why <> ''"].map((where) => env.DB.prepare(`SELECT ${forLabel} FROM live_businesses WHERE ${open} ${where} ORDER BY featured DESC, ${newestFirst} LIMIT 1`)));
     return { example: first.results[0] && String(first.results[0].slug), story: told.results[0] && asLabel(told.results[0]) };
   });
 

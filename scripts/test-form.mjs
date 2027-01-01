@@ -397,11 +397,11 @@ const short = () => sql("SELECT * FROM businesses WHERE founder = 'Test Shabana'
 let s = short();
 check('10 answers and 1 photo are enough', s.status === 'new' && s.region === 'Kerala' && s.stage === 'Launched' && s.open_to_investors === 0 && s.about === '' && JSON.parse(s.photos).length === 1, s);
 check('MAS can write to the order number', s.private_whatsapp === '+447700900123' && s.order_to === '+447700900123');
-check('no “Add more” link for other people', !/list\/more/.test(await fetch(site + '/list/thanks').then((r) => r.text())));
+check('no “Add more” link for other people', !/\/my\/[\da-f]{24}|list\/more/.test(await fetch(site + '/list/thanks').then((r) => r.text())));
 
 title('Add more, with the own link');
 await page.click('#add-more');
-await page.waitForURL(`**/list/more/${s.more_code}`);
+await page.waitForURL(`**/my/${s.more_code}/change`);
 const html = await fetch(page.url()).then((r) => r.text());
 check('the page behind the link shows no number and nothing private', !/900123|private_|name="(email|revenue|whatsapp|orderTo)"/.test(html));
 check('search engines do not keep it', /noindex/.test(html));

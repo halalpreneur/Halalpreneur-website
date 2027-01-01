@@ -13,6 +13,7 @@
     "test": "node --no-warnings scripts/test-all.mjs",
     "test:live": "node --no-warnings scripts/test-live.mjs",
     "check": "node --no-warnings scripts/check-links.mjs",
+    "test:founder": "node --no-warnings scripts/test-founder.mjs",
     "test:app": "node --no-warnings scripts/test-app.mjs",
     "test:news": "node --no-warnings scripts/test-news.mjs",
     "test:search": "node --no-warnings scripts/test-search.mjs",

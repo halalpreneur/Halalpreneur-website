@@ -1,6 +1,6 @@
 // Sends the emails to MAS with Resend. Without a key (test mode) it keeps the email as a preview instead.
 import { env, waitUntil } from 'cloudflare:workers';
-import { introEmail, newListingEmail, reportEmail, type Email, type NewListing } from '../data/email';
+import { deleteEmail, introEmail, newListingEmail, reportEmail, type Email, type NewListing } from '../data/email';
 
 /** "id" = the name of this email. Resend never sends the same id twice in one day. */
 export async function sendEmail(email: Email, id: string): Promise<boolean> {
@@ -51,3 +51,7 @@ export const tellAboutIntro = (id: number, businessId: number | null, category: 
   const business = businessId ? await env.DB.prepare('SELECT name FROM live_businesses WHERE business_id = ?').bind(businessId).first<string>('name') : '';
   if (await fewToday('intro_requests')) await sendEmail(introEmail({ business: business ?? '', category }, siteUrl), `intro-${id}`);
 })());
+
+/** A founder asks to delete the page. One email a day for each business, however often it is tapped. */
+export const tellAboutDelete = (ref: string, name: string, siteUrl: string) =>
+  later(sendEmail(deleteEmail(name, ref, siteUrl), `delete-${ref}-${new Date().toISOString().slice(0, 10)}`));

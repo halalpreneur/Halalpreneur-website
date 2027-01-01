@@ -16,7 +16,7 @@ export interface Row {
   delivers_to: string; ready_in: string; pay_by: string; returns: string; ticked: string[]; live_since: string;
   offer: string; links: { name: string; url: string }[]; looking_for: string[]; proof: string; open_to_investors: number;
   founder_photo: string; logo: string; photos: string[]; photos_missing: number;
-  more_code: string; place_no: number;
+  more_code: string; place_no: number; seen_on: string; paused_until: string; delete_asked: string;
   agreed_at: string; slug: string; checked_on: string; featured: number; to_founder: string;
   friday: number; // 1 = checked and ready, it waits for the Friday Drop. The status is still "new"
   drop_on: string;
@@ -29,7 +29,7 @@ export interface Note { id: number; note: string; created_at: string }
 const publicColumns = [
   'founder', 'name', 'line', 'category', 'city', 'region', 'sells_in', 'stage', 'since', 'about', 'why', 'products', 'search_words',
   'order_by', 'order_to', 'how_to_order', 'delivers_to', 'ready_in', 'pay_by', 'returns', 'offer', 'links', 'looking_for', 'proof', 'open_to_investors',
-  'founder_photo', 'logo', 'photos', 'place_no', 'drop_on',
+  'founder_photo', 'logo', 'photos', 'place_no', 'drop_on', 'paused_until',
 ].join(', ');
 
 const lists = ['products', 'links', 'looking_for', 'photos', 'ticked'] as const; // saved as JSON text
@@ -110,7 +110,7 @@ const copyToLive = (id: number, products: { price: string }[]) => [
 ];
 
 /** Changes some columns, and updates the public copy in the same moment. Both work, or nothing changes. */
-async function change(b: Row, columns: Record<string, string | number | null>, products = b.products) {
+export async function change(b: Row, columns: Record<string, string | number | null>, products = b.products) {
   const names = Object.keys(columns); // always our own names, never something typed
   await env.DB.batch([
     db(`UPDATE businesses SET ${names.map((n) => `${n} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, ...Object.values(columns), b.id),

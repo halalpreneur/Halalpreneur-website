@@ -1,0 +1,100 @@
+---
+// "Change my page" ( /my/<code>/change ): the founder changes texts, prices, products and photos.
+// Nothing goes live by itself. The old page stays until MAS approves the change in admin.
+import Layout from '../../../layouts/Layout.astro';
+import Contact from '../../../components/Contact.astro';
+import Extras from '../../../components/form/Extras.astro';
+import PhotoPicker from '../../../components/form/PhotoPicker.astro';
+import Question from '../../../components/form/Question.astro';
+import FormExtras from '../../../components/FormExtras.astro';
+import NotHere from '../../../components/NotHere.astro';
+import { maxPhotos } from '../../../data/listing';
+import { byCode, forFounder, mayChange, photoId } from '../../../server/more';
+import { secretPage } from '../../../server/founder';
+import '../../../styles/pages.css';
+import '../../../styles/form.css';
+import '../../../styles/my.css';
+
+export const prerender = false;
+
+const code = Astro.params.code!;
+const found = await byCode(code);
+const b = found && mayChange(found) ? found : null;
+secretPage(Astro.response.headers);
+if (!b) Astro.response.status = 404;
+const mine = b && (await forFounder(b));
+const gone = mine?.packet?.gone ?? [];
+const first = mine?.packet?.first || b?.photos.find((name) => !gone.includes(name));
+const shots = b ? [
+  ...b.photos.map((name, i) => ({ name, title: `Photo ${i + 1}`, shop: true })),
+  ...(b.logo ? [{ name: b.logo, title: 'Logo', shop: false }] : []),
+  ...(b.founder_photo ? [{ name: b.founder_photo, title: 'Photo of you', shop: false }] : []),
+  ...b.products.flatMap((p) => (p.photo ? [{ name: p.photo, title: p.name, shop: false }] : [])),
+] : [];
+const sent = mine?.packet ? Object.values(mine.packet.photos).flat().filter((name) => !!name) as string[] : [];
+---
+
+{!b || !mine ? (
+  <Layout title="Page not found | Halalpreneur" description="Halalpreneur, the home of Muslim businesses." hideFromGoogle><NotHere /></Layout>
+) : (
+  <Layout oneTask title="Change my page | Halalpreneur" description="Change your page." hideFromGoogle>
+    <div class="wrap form-page only-one">
+      <div class="form-side">
+        <p><a href={`/my/${code}`}>Back to my private page</a></p>
+        <h1 class="form-title">Change {b.name}</h1>
+        <p class="lead">Change what you like, then send it. We look at it, and then it goes on your page.{b.status === 'approved' && ' Until then your page stays as it is.'}</p>
+        {mine.packet && <p class="offer">You sent a change before, and it is with us. You see it here, and you can still change it.</p>}
+        <nav class="jump" aria-label="Go to">
+          <a href="#photos">Photos</a><a href="#texts">Texts</a><a href="#products">Prices</a><a href="#facts">Delivery</a><a href="#story">Story</a><a href="#links">Links</a>
+        </nav>
+        <form id="more" novalidate autocomplete="off" data-code={code} data-answers={JSON.stringify(mine.answers)} data-gone={gone.map(photoId).join('\n')} data-first={first ? photoId(first) : ''} data-sent={mine.packet?.photos.photos?.length ?? 0}>
+          <div class="sheet"><div class="in all-steps">
+            <section class="step" id="photos">
+              <h2>Photos</h2>
+              {shots.length > 0 && (
+                <div class="q">
+                  <p class="title">On your listing now</p>
+                  <ul class="now-shots">
+                    {shots.map((s) => (
+                      <li>
+                        <img src={`/my/${code}/photo/${photoId(s.name)}`} alt={s.title} loading="lazy" />
+                        <b>{s.title}</b>
+                        {s.shop && <label><input type="radio" name="first" value={photoId(s.name)} checked={s.name === first} />Main photo</label>}
+                        <label><input type="checkbox" name="gone" value={photoId(s.name)} checked={gone.includes(s.name)} />Take it away</label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {sent.length > 0 && (
+                <div class="q">
+                  <p class="title">New, waiting for our check</p>
+                  <ul class="now-shots">{sent.map((name) => <li><img src={`/my/${code}/photo/${photoId(name)}`} alt="A new photo you sent" loading="lazy" /></li>)}</ul>
+                </div>
+              )}
+              <PhotoPicker name="photos" title="Add photos" hint={`Your page can show up to ${maxPhotos}. 3 to 5 are best.`} button="Add photos" max={maxPhotos} />
+            </section>
+            <section class="step" id="texts">
+              <h2>Your one line</h2>
+              <Question name="line" title="In one line, what do you sell?" counter must hint="Example: Fresh eggless cakes, made at home in Hyderabad" />
+            </section>
+            <Extras later />
+            <FormExtras />
+          </div></div>
+          <div class="buttons"><button class="btn wide" id="send-more">Send my change</button></div>
+        </form>
+        <div class="sheet" id="more-thanks" hidden><div class="in step">
+          <h2 tabindex="-1">JazakAllahu khairan</h2>
+          <p id="more-news">It is with us now. We look at it, and then it goes on your page.</p>
+          <a class="btn ink" href={`/my/${code}`}>Back to my private page</a>
+          <a class="btn line" href="/suggest">I know another good shop</a>
+        </div></div>
+        <p class="note help">To change your name, city or order number, please <Contact />.</p>
+      </div>
+    </div>
+  </Layout>
+)}
+
+<script>
+  import '../../../scripts/more-form';
+</script>

@@ -35,7 +35,7 @@ const { why } = placeOf(find, cityName(b.city), '');
       <p class="rated">{b.rated.count ? <><Stars rated={b.rated} /><span>{average(b.rated)} ({b.rated.count.toLocaleString('en-IN')}<span class="vh"> {b.rated.count === 1 ? 'rating' : 'ratings'}</span>)</span></> : 'New'}</p>
       <p class="what">{b.line}</p>
       {b.featured && <p class="picked">Featured by Halalpreneur</p>}
-      <p class="why">{why}</p>
+      <p class="why">{b.paused ? 'Taking a break' : why}</p>
     </div>
   </a>
   <Heart business={b} />

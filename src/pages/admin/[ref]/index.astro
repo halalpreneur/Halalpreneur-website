@@ -7,9 +7,11 @@ import { dayText, daysAgo } from '../../../data/days';
 import { checks } from '../../../data/checks';
 import { buyingFacts, isRef, maxPhotos } from '../../../data/listing';
 import { orderButton, safeLink } from '../../../data/order';
-import { founderMessage, rateMessage, statusNames, titleOf, whatsapp, type MessageKind } from '../../../data/review';
+import { founderMessage, pageMessage, rateMessage, statusNames, titleOf, whatsapp, type MessageKind } from '../../../data/review';
 import { asForm, nextNew, readBusiness, readNotes } from '../../../server/businesses';
-import { readPacket } from '../../../server/more';
+import { photoId, readPacket } from '../../../server/more';
+import { markSeen } from '../../../server/founder';
+import { isPaused, noDay } from '../../../data/founder';
 import { rateCode } from '../../../server/ratings-admin';
 import { goTo, isMas, keepPrivate } from '../../../server/login';
 
@@ -21,6 +23,7 @@ keepPrivate(Astro.response.headers);
 
 const b = isRef(ref) ? await readBusiness(ref) : null;
 if (!b) return goTo('/admin');
+if (b.status === 'new') await markSeen(b.id); // the founder now reads "We are checking it"
 const [notes, next, code, packet] = await Promise.all([readNotes(b.id), nextNew(ref), rateCode(b.id), readPacket(b.id)]);
 const old = asForm(b); // to show what is different in the packet
 
@@ -31,7 +34,7 @@ const state = friday ? 'friday' : b.status;
 const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
 const page = `${site}/b/${b.slug}`;
 const rateLink = code && b.stage !== 'Idea' ? `${site}/rate/${code}` : ''; // an idea has no customers yet
-const moreLink = b.more_code ? `${site}/list/more/${b.more_code}` : '';
+const myLink = b.more_code ? `${site}/my/${b.more_code}` : '';
 const order = orderButton({ orderBy: b.order_by, orderTo: b.order_to, name: b.name, stage: b.stage });
 const small = (name: string) => `/admin/photo/${name}-small`;
 const big = (name: string) => `/admin/photo/${name}-big`;
@@ -43,14 +46,14 @@ const fits: { kind: MessageKind; title: string } | undefined = {
   'needs a fix': { kind: 'fix' as const, title: 'something needs a fix' },
   rejected: { kind: 'no' as const, title: 'sorry, not this time' },
 }[state];
-const message = fits ? founderMessage(fits.kind, b, page, { rate: rateLink, more: moreLink }) : '';
+const message = fits ? founderMessage(fits.kind, b, page, { rate: rateLink, mine: myLink }) : '';
 
 const asked = Astro.url.searchParams.get('done') ?? '';
 const good: Record<string, string> = {
   approved: 'Approved.', friday: 'Checked. It opens with the Friday Drop, and nobody sees it before.', 'not-friday': 'Taken out of the Friday Drop. It is with the new ones again.', checked: 'Checked again. The page shows today’s date.', fix: 'Saved as “Needs a fix”.', rejected: 'Rejected.', removed: 'Taken off the website.',
   feature: 'Featured.', unfeature: 'Not featured any more.', saved: live ? 'Saved. The public page has the new answers too.' : 'Saved.',
-  'more-used': live ? 'The new answers are on the page. Please check it again.' : 'The new answers are in the listing.', 'more-dropped': 'Deleted. The listing is as before.',
-  note: 'Notes updated.', 'rate-link': 'The old rating link is dead. Now send the founder the new one.', photo: 'Photos updated.',
+  'more-used': live ? 'Approved. The change is on the page. Please check it again.' : 'The change is in the listing.', 'more-dropped': 'Deleted. The listing is as before.',
+  note: 'Notes updated.', 'rate-link': 'The old rating link is dead. Now send the founder the new one.', 'page-link': 'The old private link is dead. Now send the founder the new one.', photo: 'Photos updated.',
 };
 const bad: Record<string, string> = {
   ticks: 'Please tick all 6 points before you approve.', empty: 'Please tick or write what needs a fix.',
@@ -58,6 +61,8 @@ const bad: Record<string, string> = {
   'more-wrong': 'These answers do not fit any more. Please copy what you need with “Edit answers”, then delete them here.',
   'no-photo': 'This photo could not be saved. Is there still room?',
 };
+// The change, old next to new. Only what is really different
+const changes = packet ? Object.entries(packet.answers).filter(([key, text]) => (old[key] ?? '') !== text) : [];
 const decided = ['approved', 'friday', 'fix', 'rejected', 'removed'].includes(asked);
 // MAS changed something after his last check. The public box leaves these points out until he looks again
 const again = live || friday ? checks.filter((c) => !b.ticked.includes(c.key)) : [];
@@ -83,6 +88,14 @@ const allPhotos = [
     </div>
   )}
   {asked in bad && <p class="done bad" role="alert">{bad[asked]}</p>}
+
+  {b.delete_asked && !['removed', 'rejected'].includes(b.status) && (
+    <p class="done bad" role="status">{first} asks to delete the page ({dayText(b.delete_asked)}). It takes no orders now. Tap “Remove” below, then “Delete for ever”.</p>
+  )}
+  {b.delete_asked && ['removed', 'rejected'].includes(b.status) && <p class="done bad" role="status">{first} asked to delete the page. Tap “Delete for ever” below.</p>}
+  {!b.delete_asked && live && isPaused(b.paused_until) && (
+    <p class="done" role="status">{first} is taking a break{b.paused_until !== noDay && ` until ${dayText(b.paused_until)}`}. The page takes no orders.</p>
+  )}
 
   <div class="two-sides">
     <div class="answers">
@@ -168,18 +181,35 @@ const allPhotos = [
     <div class="side" id="decide">
       {packet && (
         <section class="sheet decide" id="more"><div class="in">
-          <h2>{first} sent more</h2>
-          <p class="hint">Sent {daysAgo(packet.created_at)}. It is not on the page. You decide.</p>
-          <dl class="all">
-            {Object.entries(packet.answers).map(([key, text]) => <><dt>{titleOf(key)}</dt><dd class="lines">{text || 'Take it out'}{old[key] && <small>Now: {old[key]}</small>}</dd></>)}
-          </dl>
-          {Object.keys(packet.photos).length > 0 && (
-            <ul class="shots">
-              {Object.entries(packet.photos).flatMap(([key, saved]) => [saved].flat().map((name) => <li><a href={big(name!)} target="_blank"><img src={small(name!)} alt={titleOf(key)} loading="lazy" /></a><span>{titleOf(key)}</span></li>))}
-            </ul>
+          <h2>{first} wants a change</h2>
+          <p class="hint">Sent {daysAgo(packet.created_at)}. {live ? 'The old page is still live.' : 'It is not in the listing yet.'} Only what changed:</p>
+          {changes.length > 0 && (
+            <dl class="all changes">
+              {changes.map(([key, text]) => <><dt>{titleOf(key)}</dt><dd class="lines">{old[key] && <del>{old[key]}</del>}<ins>{text || 'Take it out'}</ins></dd></>)}
+            </dl>
           )}
-          <Do ref_={ref} action="more-use"><button class="btn wa">Use these answers</button></Do>
-          <Do ref_={ref} action="more-drop"><button class="text">Delete them</button></Do>
+          {packet.gone.length > 0 && (
+            <>
+              <h3>Photos to take away</h3>
+              <ul class="shots gone">{packet.gone.map((name) => <li><a href={big(name)} target="_blank"><img src={small(name)} alt="Photo to take away" loading="lazy" /></a><span>{allPhotos.find((p) => p.name === name)?.title ?? `Photo ${photoId(name).slice(0, 4)}`}</span></li>)}</ul>
+            </>
+          )}
+          {packet.first && (
+            <>
+              <h3>New main photo</h3>
+              <ul class="shots"><li><a href={big(packet.first)} target="_blank"><img src={small(packet.first)} alt="New main photo" loading="lazy" /></a></li></ul>
+            </>
+          )}
+          {Object.keys(packet.photos).length > 0 && (
+            <>
+              <h3>New photos</h3>
+              <ul class="shots">
+                {Object.entries(packet.photos).flatMap(([key, saved]) => [saved].flat().map((name) => <li><a href={big(name!)} target="_blank"><img src={small(name!)} alt={titleOf(key)} loading="lazy" /></a><span>{titleOf(key)}</span></li>))}
+              </ul>
+            </>
+          )}
+          <Do ref_={ref} action="more-use"><button class="btn wa">Approve the change</button></Do>
+          <Do ref_={ref} action="more-drop"><button class="text">Say no, delete the change</button></Do>
         </div></section>
       )}
 
@@ -290,8 +320,15 @@ const allPhotos = [
         <h2>Links for {first}</h2>
         {live && <><p>The founder kit: Story picture, poster with QR code, labels for parcels and a badge. It is already in the message “your page is live”.</p>
         <p><a href={`/b/${b.slug}/kit`} target="_blank">Open the kit</a></p></>}
-        {moreLink && <><p>“Add more”: with this link {first} can send you more photos and answers. Only {first} should have it.</p>
-        <a class="btn ink" href={whatsapp(b.private_whatsapp, `Assalamu alaikum ${first}, with this link you can add more photos, prices and links to ${b.name}. It is only for you:\n${moreLink}`)} target="_blank" rel="noopener noreferrer">Send “Add more” on WhatsApp</a></>}
+        {myLink && <>
+          <p>{first}’s private page: where the listing is, the numbers, changes and pause. Only {first} should have the link.</p>
+          <p><a href={`/my/${b.more_code}`} target="_blank">See what {first} sees</a></p>
+          <a class="btn wa" href={whatsapp(b.private_whatsapp, pageMessage(b, myLink))} target="_blank" rel="noopener noreferrer">Send the link again</a>
+          <details>
+            <summary>Make a new link</summary>
+            <Do ref_={ref} action="page-link"><p>When the link got into wrong hands. The old one stops at once. Then send the new one.</p><button class="btn ink">Make a new private link</button></Do>
+          </details>
+        </>}
       </div></section>
 
       <section class="sheet private-part" id="notes"><div class="in">

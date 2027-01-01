@@ -1,10 +1,10 @@
 ---
 // The extra answers. Nobody needs them to send the quick listing. They are shown in two places:
-// in the form (as steps 5 to 9), and on the page behind the founder's own link ( /list/more/<code> ).
+// in the form (as steps 5 to 9), and on the founder's private page ( /my/<code>/change ).
 import Choices from './Choices.astro';
 import PhotoPicker from './PhotoPicker.astro';
 import Question from './Question.astro';
-import { buyingFacts, lastStep, linkKinds, maxPhotos, maxProducts, revenues, steps, wishes } from '../../data/listing';
+import { buyingFacts, lastStep, linkKinds, maxProducts, revenues, steps, wishes } from '../../data/listing';
 
 interface Props { later?: boolean } // later = the page behind the link: everything open, and no private question
 const { later } = Astro.props;
@@ -12,9 +12,9 @@ const first = lastStep + 1;
 const numbers = Array.from({ length: maxProducts }, (_, i) => i + 1);
 ---
 
-<section class="step" data-step={first} hidden={!later}>
+<section class="step" id={later ? 'products' : undefined} data-step={first} hidden={!later}>
   <h2 tabindex="-1">{steps[first].title}</h2>
-  <p>Up to {maxProducts} products or services, each with its own order button. Only a number means rupees. You can also write “Ask for price”.</p>
+  <p>Up to {maxProducts} products or services, each with its own order button. Only a number means rupees. You can also write “Ask for price”.{later && ' To take a product away, empty its name and price.'}</p>
   {numbers.map((n) => (
     <fieldset class="q product" data-q={n > 1 || later ? `product${n}` : 'one'} aria-describedby={n > 1 || later ? `product${n}-error` : undefined}>
       <legend>{n === 1 && !later ? <span id="first-name">Your first product</span> : `Product ${n}`}</legend>
@@ -34,14 +34,14 @@ const numbers = Array.from({ length: maxProducts }, (_, i) => i + 1);
   <Question name="offer" title="An offer for our visitors" hint="It brings the first orders. Example: 10% off your first cake with code HP10" />
 </section>
 
-<section class="step" data-step={first + 1} hidden={!later}>
+<section class="step" id={later ? 'facts' : undefined} data-step={first + 1} hidden={!later}>
   <h2 tabindex="-1">{steps[first + 1].title}</h2>
   <p>Short answers are best. Leave empty what does not fit.</p>
   {buyingFacts.map((f) => <Question name={f.key} title={f.ask} hint={f.example} autocomplete="off" />)}
   <Question name="howToOrder" title="Anything else people should know?" counter rows={3} hint="Example: Please order 2 days before. Tell us the name for the cake." />
 </section>
 
-<section class="step" data-step={first + 2} hidden={!later}>
+<section class="step" id={later ? 'story' : undefined} data-step={first + 2} hidden={!later}>
   <h2 tabindex="-1">{steps[first + 2].title}</h2>
   <Question name="about" title="What should people know about your business?" counter rows={5} hint="What you make, who it is for, and what makes it good. Example: I bake fresh cakes at home for birthdays and nikahs. No eggs if you ask." />
   <Question name="why" title="Why did you start?" counter rows={4} hint="One true story is enough. Example: I baked a cake for my sister, and her friends asked who made it." />
@@ -50,9 +50,8 @@ const numbers = Array.from({ length: maxProducts }, (_, i) => i + 1);
   <Question name="since" title="Which year did you start?" hint="Example: 2022" inputmode="numeric" autocomplete="off" />
 </section>
 
-<section class="step" data-step={first + 3} hidden={!later}>
+<section class="step" id={later ? 'links' : undefined} data-step={first + 3} hidden={!later}>
   <h2 tabindex="-1">{steps[first + 3].title}</h2>
-  {later && <PhotoPicker name="photos" title={`More photos, up to ${maxPhotos}`} hint="3 to 5 photos are best." button="Add photos" max={maxPhotos} />}
   <PhotoPicker name="logo" title="Your logo" hint="No logo yet? No problem, leave it empty." button="Add your logo" />
   {linkKinds.map((l) => (
     <Question name={`link-${l.key}`} title={l.name} hint={l.fromName || l.example.includes('.com') ? `Example: ${l.example}` : l.example} inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" />

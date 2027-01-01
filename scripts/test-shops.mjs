@@ -170,9 +170,9 @@ try {
   check('nothing goes live by itself', JSON.stringify(live()) === old);
   await admin.goto(`${site}/admin/${rahman}`);
   check('MAS sees what is new', (await admin.locator('main').innerText()).includes('Book shelf, small'));
-  await admin.getByRole('button', { name: 'Use these answers' }).tap();
+  await admin.getByRole('button', { name: 'Approve the change' }).tap();
   await until(() => !sql('SELECT 1 FROM additions').length);
-  check('“Use these answers”: on the page, with the photo', live().returns === 'New one if it breaks on the way' && live().products.includes('Book shelf, small') && JSON.parse(live().photos).length === 2, live());
+  check('“Approve the change”: on the page, with the photo', live().returns === 'New one if it breaks on the way' && live().products.includes('Book shelf, small') && JSON.parse(live().photos).length === 2, live());
   check('the points that changed leave the box “Checked by Halalpreneur”', !/prices|photos/.test(live().ticked ?? live().checks ?? ''), live());
   await loadMore(site, rahman);
   sql("UPDATE additions SET answers = '{\"about\":\"Second try\"}'");

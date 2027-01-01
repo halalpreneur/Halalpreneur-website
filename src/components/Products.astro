@@ -17,7 +17,7 @@ const newTab = b.orderBy === 'phone' ? {} : { target: '_blank', rel: 'noopener n
 ---
 
 <div class="products" id="products" data-only={b.sellsIn === 'my city' ? b.city : undefined}>
-  {writes && (
+  {writes && !b.paused && (
     <div class="to-city">
       <label for="my-city">Your city</label>
       <input id="my-city" value={city} maxlength="40" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="my-city-hint" />
@@ -25,7 +25,7 @@ const newTab = b.orderBy === 'phone' ? {} : { target: '_blank', rel: 'noopener n
       <p class="offer" id="other-city" role="status" hidden>{first} sells only in {b.city}. Please ask before you order.</p>
     </div>
   )}
-  {b.orderBy === 'phone' && <p class="note">“Order this” starts a call. Tell {first} which product you want.</p>}
+  {b.orderBy === 'phone' && !b.paused && <p class="note">“Order this” starts a call. Tell {first} which product you want.</p>}
   <ul>
     {b.products.map((p) => {
       const { label, href, message } = productButton(b, p, city);
@@ -37,14 +37,14 @@ const newTab = b.orderBy === 'phone' ? {} : { target: '_blank', rel: 'noopener n
             <span class="shot"><Art name={category.art} /></span>
           )}
           <p><span>{p.name}</span> <b>{p.price}</b></p>
-          {href && (
+          {href && !b.paused && (
             <a class:list={['btn', b.orderBy === 'whatsapp' ? 'wa' : 'ink']} href={href} aria-label={`${label}: ${p.name}`} data-order={b.slug} data-name={b.name} data-idea={b.stage === 'Idea' || undefined} data-message={message || undefined} {...newTab}>{label}</a>
           )}
         </li>
       );
     })}
   </ul>
-  {b.orderBy === 'instagram' && <p class="note" id="copy-note" role="status" hidden>We copy your order when you tap the button. Paste it in the Instagram chat.</p>}
+  {b.orderBy === 'instagram' && !b.paused && <p class="note" id="copy-note" role="status" hidden>We copy your order when you tap the button. Paste it in the Instagram chat.</p>}
 </div>
 
 <script>

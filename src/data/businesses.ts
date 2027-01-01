@@ -32,6 +32,7 @@ export interface Business {
   // Addresses of photos. Add "-big" or "-small" to get one of the two sizes. Empty = show a drawing
   photo: string;
   founderPhoto: string;
+  paused: string; // '' = open. Else the day it comes back, 9999-12-31 when no day is set
 }
 
 /** Everything else, only for the page of the business. */

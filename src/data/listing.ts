@@ -85,10 +85,10 @@ export const steps: Step[] = [
 ];
 export const lastStep = steps.findIndex((s) => s.more) - 1; // "Check and send"
 
-/** All answers a founder can change with the link "Add more". Nothing private is in this list. */
+/** All answers a founder can change on the private page. Nothing private is in this list. */
 export const moreKeys = [
   ...Array.from({ length: maxProducts }, (_, i) => [`product${i + 1}`, `price${i + 1}`]).flat(),
-  'searchWords', 'offer', ...buyingFacts.map((f) => f.key), 'howToOrder', 'about', 'why', 'proof', 'since', ...linkKinds.map((l) => `link-${l.key}`), 'lookingFor', 'investors',
+  'line', 'searchWords', 'offer', ...buyingFacts.map((f) => f.key), 'howToOrder', 'about', 'why', 'proof', 'since', ...linkKinds.map((l) => `link-${l.key}`), 'lookingFor', 'investors',
 ];
 export const isMoreCode = (text: string) => /^[\da-f]{24}$/.test(text);
 export const photoNeeded = 'Please add one photo of your product or work. Without a photo people do not order.';

@@ -8,7 +8,8 @@ const lists = [
   { one: 'new business', many: 'new businesses', from: "businesses WHERE status = 'new' AND friday = 0", since: 'created_at' },
   // Only on Friday morning: these wait on purpose until then
   { one: 'shop for the Friday Drop', many: 'shops for the Friday Drop', from: "businesses WHERE friday = 1 AND strftime('%w', 'now', '+330 minutes') = '5'", since: 'updated_at' },
-  { one: 'founder who added more', many: 'founders who added more', from: 'additions', since: 'created_at' },
+  { one: 'change from a founder', many: 'changes from founders', from: 'additions', since: 'created_at' },
+  { one: 'delete request', many: 'delete requests', from: "businesses WHERE delete_asked <> '' AND status NOT IN ('removed', 'rejected')", since: 'delete_asked' },
   { one: 'shop tip', many: 'shop tips', from: "shop_tips WHERE status = 'new' AND business_id IS NULL", since: 'created_at' },
   { one: 'new rating', many: 'new ratings', from: "ratings WHERE stars IS NOT NULL AND status = 'waiting'", since: 'rated_at' },
   { one: 'report', many: 'reports', from: "reports WHERE status = 'new'", since: 'created_at' },
