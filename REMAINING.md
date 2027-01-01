@@ -139,6 +139,19 @@ Do them in this order. The exact names to write are in `PROGRESS.md` under "Sett
 
 - [ ] Check the logo and the name "Halalpreneur" with a trademark lawyer before you print a lot
 
+## 🙋 Ask the ummah, Google pages and reel links (step 16)
+
+- [ ] **Try it once in the preview:** "Ask the ummah" on Home, then the button "Customer's request", then Admin → Requests. Are the words of the WhatsApp messages yours? Tell me what to change
+- [ ] **Check requests fast** (Admin → Requests). A customer with a date waits for you. An email comes at once (with `RESEND_API_KEY`)
+- [ ] **Send the messages yourself:** the website does not write to founders or customers. Tap the green buttons in the request
+- [ ] **Founders need their private link** to answer. It is inside the ready message, so you only tap and send
+- [ ] **Decide the limits:** 3 open requests for one number, closed after 30 days without a date, deleted 30 days after the end. Want other numbers? Tell me
+- [ ] **Privacy says** you may share what somebody needs and the city, without the name, on Instagram ("Copy for my Story"). Is that fine for you?
+- [ ] **After going online:** add the website to Google Search Console (free, from your phone), and send it the address `/sitemap.xml`. Without this Google finds the pages much later
+- [ ] **Google pages come by themselves** when 3 shops in one city sell the same kind of thing. Invite shops city by city: 3 cake makers in one city give "Cakes in …"
+- [ ] **For each reel** make a link in Admin → Reels, and put that link where people can tap it (bio, Story link sticker). A link in a reel caption can't be tapped on Instagram
+- [ ] **A lawyer** should also read the new parts of Privacy and Terms about requests
+
 ## ✅ Done
 
 - [x] Notifications, Admin → News and the Friday Drop (step 14, by Claude)

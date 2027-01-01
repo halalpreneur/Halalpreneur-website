@@ -13,6 +13,7 @@ import '../styles/search.css';
       <button class="btn">Send it to us</button>
     </div>
     <p role="status" tabindex="-1"></p>
+    <a class="text" href="/ask" data-ask-ummah>Want founders to answer you? Ask the ummah</a>
     <div class="row" data-after hidden>
       <a class="btn line" href="/suggest">I know a shop for this</a>
     </div>
@@ -40,7 +41,9 @@ import '../styles/search.css';
     part('[data-title]').textContent = title;
     part('[data-line]').textContent = line;
     status.textContent = '';
+    fillAsk(text);
   });
+  const fillAsk = (text: string) => (box.querySelector<HTMLAnchorElement>('[data-ask-ummah]')!.href = text ? `/ask?${new URLSearchParams({ what: text, city: city() })}` : '/ask');
   box.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = part('button') as HTMLButtonElement;

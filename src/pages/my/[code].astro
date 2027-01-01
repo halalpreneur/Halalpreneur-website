@@ -10,10 +10,13 @@ import { firstName } from '../../data/businesses';
 import { dayText } from '../../data/days';
 import { noDay, numberWords, stateOf, stepsToLive, tipFor, todayInIndia } from '../../data/founder';
 import { byCode, mayChange, readPacket } from '../../server/more';
+import { asksFor } from '../../server/asks';
+import { maxNote, maxPrice } from '../../data/ask';
 import { isPaused, numbersOf, ratingCodeOf, secretPage, tipFactsOf } from '../../server/founder';
 import '../../styles/pages.css';
 import '../../styles/form.css';
 import '../../styles/my.css';
+import '../../styles/ask.css';
 
 export const prerender = false;
 
@@ -30,6 +33,7 @@ const paused = !!b && isPaused(b.paused_until);
 const [packet, numbers, rateCode] = b && open
   ? await Promise.all([readPacket(b.id), wasLive ? numbersOf(b.id) : null, live && b.stage !== 'Idea' ? ratingCodeOf(b.id) : null])
   : [null, null, null];
+const asks = b && live && !paused ? await asksFor(b.id) : [];
 const tip = b && open && !paused ? tipFor(await tipFactsOf(b, numbers?.views.total ?? 0)) : null;
 
 const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
@@ -79,6 +83,28 @@ const num = (n: number) => n.toLocaleString('en-IN');
         )}
         <p class="note">Your number: {b.ref}. Want to change your name, city or order number? Please <Contact />.</p>
       </div></section>
+
+      {asks.length > 0 && (
+        <section class="sheet tip" id="asks" aria-labelledby="asks-title"><div class="in stack">
+          <h2 id="asks-title" class="as-h3">{asks.length === 1 ? 'A customer asks' : 'Customers ask'}</h2>
+          <p>Can you do it? Answer here. The customer sees your price and orders with your order button.</p>
+          {asks.map((a) => (
+            <div class="one-ask stack">
+              <p class="asked-what">“{a.what}”</p>
+              <p><b>{a.city}</b>{a.need_by && ` · by ${dayText(a.need_by)}`}{a.budget && ` · budget: ${a.budget}`}</p>
+              {a.price !== null && <p class="offer">You answered: {a.price}. You can change it below.</p>}
+              <form class="request answer-form" data-send="/api/answer" data-thanks="JazakAllahu khairan. The customer can see your answer now.">
+                <input type="hidden" name="code" value={code} />
+                <input type="hidden" name="ask" value={a.ref} />
+                <label class="field">Your price<input name="price" maxlength={maxPrice} value={a.price ?? ''} placeholder="Like: ₹180 each" required /></label>
+                <label class="field">A few words (you can leave it empty)<textarea name="message" rows="3" maxlength={maxNote} placeholder="What is inside, how soon you can make it…">{a.message ?? ''}</textarea></label>
+                <p class="problem" role="alert"></p>
+                <button class="btn ink">{a.price === null ? 'Send my answer' : 'Change my answer'}</button>
+              </form>
+            </div>
+          ))}
+        </div></section>
+      )}
 
       {showTip && (
         <section class="sheet tip" aria-labelledby="tip"><div class="in stack">
@@ -167,5 +193,6 @@ const num = (n: number) => n.toLocaleString('en-IN');
 
 <script>
   import '../../scripts/my-page';
+  import '../../scripts/small-form';
   import '../../scripts/copy';
 </script>

@@ -6,6 +6,7 @@ import { investorsInMenu } from '../server/live';
 const investors = !Astro.isPrerendered && (await investorsInMenu());
 const links = [
   { text: 'Explore', href: '/explore' },
+  { text: 'Ask', href: '/ask' },
   { text: 'Saved', href: '/saved' },
   { text: 'For founders', href: '/list' },
   ...(investors ? [{ text: 'For investors', href: '/investors' }] : []),
@@ -14,7 +15,7 @@ const links = [
 // /explore.html and /explore/ are both the page /explore
 const here = Astro.url.pathname.replace(/(\.html|\/)$/, '');
 // Pages that are not in the bar get a "Back" arrow on a phone. Opened from the home screen, an iPhone has no other one.
-const back = ['', '/explore', '/saved', '/me', '/list'].includes(here) ? '' : here.endsWith('/kit') ? here.replace('/kit', '') : here.startsWith('/b/') ? '/explore' : here.startsWith('/list') ? '/list' : '/me';
+const back = ['', '/explore', '/saved', '/me', '/list'].includes(here) ? '' : here.startsWith('/ask/') || here.startsWith('/find/') ? '/explore' : here.endsWith('/kit') ? here.replace('/kit', '') : here.startsWith('/b/') ? '/explore' : here.startsWith('/list') ? '/list' : '/me';
 ---
 
 <header class="top">

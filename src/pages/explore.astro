@@ -12,6 +12,7 @@ import RateAsk from '../components/RateAsk.astro';
 import Sorry from '../components/Sorry.astro';
 import { categories } from '../data/categories';
 import { sorts } from '../data/search';
+import { findPages } from '../data/topics';
 import { forSearch, pageRules } from '../server/live';
 import '../styles/pages.css';
 import '../styles/search.css';
@@ -25,6 +26,7 @@ const live = await forSearch(); // null = the database does not answer
 pageRules(Astro.response, !!live);
 const businesses = live?.businesses ?? [];
 const total = businesses.length;
+const finds = findPages(businesses).slice(0, 12); // the pages for Google. Links help people and Google find them
 const star = businesses.find((b) => b.featured); // the newest featured shop gets the big label
 ---
 
@@ -75,6 +77,12 @@ const star = businesses.find((b) => b.featured); // the newest featured shop get
           <p>Tap what you miss, and we look for a Muslim founder who makes it. No name, no login.</p>
           <Wishes />
         </div>
+        {finds.length > 0 && (
+          <>
+            <h2 class="part-title">Often looked for</h2>
+            <ul class="links">{finds.map((p) => <li><a class="btn line" href={`/find/${p.slug}`}>{p.many} in {p.city}</a></li>)}</ul>
+          </>
+        )}
         <Invite />
       </div>
     </section>

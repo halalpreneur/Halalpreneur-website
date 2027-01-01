@@ -108,7 +108,7 @@ const result = `<!DOCTYPE html>
 #say{flex-basis:100%;margin:0}
 #photo-big{width:min(900px,94vw)}#photo-big img{width:100%;border-radius:6px}</style></head>
 <body><div id="switch" role="group" aria-label="Only in this preview: how many businesses"><span>Businesses to show:</span>
-<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-founder>Founder page</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><button data-flight aria-pressed="false">No internet</button><button data-phone>Phone: yours</button><p id="say" role="status" hidden></p></div>
+<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-founder>Founder page</button><button data-google>Google page</button><button data-customer>Customer’s request</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><button data-flight aria-pressed="false">No internet</button><button data-phone>Phone: yours</button><p id="say" role="status" hidden></p></div>
 <div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p style="white-space:pre-line"></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
 <script type="application/json" id="data">${json({ sets, admin, styles, codes, photos, contactsFile })}</script>
 <script>{
@@ -192,6 +192,8 @@ const result = `<!DOCTYPE html>
       sentNow = Math.min(132, sentNow + 12);
       return Response.json({ status: sentNow < 132 ? 'sending' : 'done', sent: sentNow, waits: 0 });
     }
+    if (url === '/api/ask') return Response.json(JSON.parse(options.body).do ? { ok: true } : { ok: true, go: '/ask/example' });
+    if (url === '/api/answer') return Response.json({ ok: true });
     if (url === '/api/push') return Response.json({ ok: true });
     if (url === '/admin/do') throw new Error('The preview has no server, so it can’t save a photo.');
     if (url === '/api/support') {
@@ -326,6 +328,14 @@ const result = `<!DOCTYPE html>
   addEventListener('click', (event) => {
     const button = event.target.closest('#switch button');
     if (button?.hasAttribute('data-admin')) return go(current.startsWith('/admin') ? '/' : '/admin');
+    if (button?.hasAttribute('data-google')) {
+      sayNext = 'Preview: a page made for Google. It exists only when 3 live shops in the city fit. Here we pretend that 3 do.';
+      return go('/find/example');
+    }
+    if (button?.hasAttribute('data-customer')) {
+      sayNext = 'Preview: the private page of a customer who asked the ummah, with 2 answers.';
+      return go('/ask/example');
+    }
     if (button?.hasAttribute('data-founder')) { // the private page of one founder, in its four states
       const states = [['/my/example', 'live, with numbers'], ['/my/new', 'just sent'], ['/my/fix', 'needs a fix'], ['/my/paused', 'taking a break']];
       const [address, words] = states[(states.findIndex(([a]) => a === current) + 1) % states.length];

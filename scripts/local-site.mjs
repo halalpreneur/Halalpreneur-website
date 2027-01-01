@@ -55,6 +55,40 @@ export async function logIn(site) {
   return (answer.headers.get('set-cookie') ?? '').split(';')[0];
 }
 
+/** A made-up customer asks, MAS approves with these shops, and the first of them answers. */
+export async function loadAsk(site, cookie, shops, answer = { price: '₹180 each', message: 'Dates and two sweets in a printed box. Ready 4 days after you order.' }) {
+  const sent = await sendJson(site, '/api/ask', {
+    what: '50 nikah boxes with dates and sweets', city: 'Hyderabad', need_by: new Date(Date.now() + 20 * 86_400_000).toLocaleDateString('en-CA'), budget: 'under ₹200 each',
+    name: 'Made Up Customer', phone: '+447700900555', agree: 'yes', sendId: crypto.randomUUID(), seconds: 30,
+  }).then((r) => r.json());
+  if (!sent.go) throw new Error(`The made-up request: ${JSON.stringify(sent)}`);
+  const code = sent.go.split('/')[2];
+  const [{ ref }] = sql('SELECT ref FROM asks WHERE code = ?', code);
+  const ids = shops.map((slug) => sql('SELECT business_id AS id FROM live_businesses WHERE slug = ?', slug)[0].id);
+  await send(site, '/admin/asks/do', [['ref', ref], ['action', 'open'], ['what', '50 nikah boxes with dates and sweets'], ['city', 'Hyderabad'], ['category', 'Food and drinks'], ...ids.map((id) => ['shop', String(id)])], cookie);
+  if (answer) await answerAsk(site, shops[0], ref, answer);
+  return { code, ref };
+}
+export const answerAsk = (site, slug, ask, answer) =>
+  sendJson(site, '/api/answer', { code: sql('SELECT more_code FROM businesses JOIN live_businesses l ON l.business_id = businesses.id WHERE l.slug = ?', slug)[0].more_code, ask, ...answer });
+
+/** For a Google page there must be 3 shops in one city. This moves two made-up shops to Hyderabad for a moment. */
+export function threeForNikah() {
+  const old = sql("SELECT slug, city, search_words FROM live_businesses WHERE slug IN ('tohfa-box', 'noor-threads')");
+  sql("UPDATE live_businesses SET city = 'Hyderabad' WHERE slug IN ('tohfa-box', 'noor-threads')");
+  sql("UPDATE live_businesses SET search_words = 'nikah kurta, wedding stole' WHERE slug = 'noor-threads'");
+  return () => { for (const s of old) sql('UPDATE live_businesses SET city = ?, search_words = ? WHERE slug = ?', s.city, s.search_words, s.slug); };
+}
+
+/** Two made-up reel links with some visits. */
+export function loadReels() {
+  for (const [code, name, target, visits, orders] of [['cake1', 'Sana’s cakes, the reel of 20 December', '/b/crumbs-by-sana', 64, 9], ['nikah', 'Ask the ummah: nikah boxes', '/ask', 31, 0]]) {
+    sql('INSERT INTO reels (code, name, target) VALUES (?, ?, ?)', code, name, target);
+    for (const [kind, many] of [['page', visits], ['order', orders]])
+      sql("WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) INSERT INTO events (kind, visit, reel) SELECT ?, ? || '-' || i, ? FROM n WHERE ? > 0", many || 1, kind, code, code, many);
+  }
+}
+
 /** Sends something to our /api like the script on a page does. */
 export const sendJson = (site, path, data, more = {}) =>
   fetch(site + path, { method: 'POST', body: JSON.stringify(data), headers: { 'content-type': 'application/json', origin: site, 'cf-connecting-ip': `test-${Math.random()}`, ...more } });
@@ -84,13 +118,13 @@ export const photoFile = (name, size) => [...(size === 'small' ? ['test-data/pho
 
 export function removeMadeUp() {
   for (const { id } of sql(`SELECT id FROM businesses WHERE ${isMadeUp}`)) {
-    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests', 'word_links', 'ratings', 'rate_links', 'additions']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
+    for (const table of ['live_businesses', 'admin_notes', 'supports', 'reports', 'intro_requests', 'word_links', 'ratings', 'rate_links', 'additions', 'ask_matches', 'ask_answers']) sql(`DELETE FROM ${table} WHERE business_id = ?`, id);
     sql('DELETE FROM businesses WHERE id = ?', id);
   }
   sql("DELETE FROM intro_requests WHERE email LIKE '%@example.com'"); // example.com belongs to nobody, so these are made up too
   sql("DELETE FROM contacts WHERE email LIKE '%@example.com' OR whatsapp LIKE '+447700900%'");
   if (!sql('SELECT 1 FROM contacts LIMIT 1').length) sql("DELETE FROM sqlite_sequence WHERE name = 'contacts'"); // the next member is no. 1 again
-  for (const table of ['tip_tickets', 'shop_tips', 'events', 'interests', 'needs', 'word_links', 'phones', 'news']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
+  for (const table of ['tip_tickets', 'shop_tips', 'events', 'interests', 'needs', 'word_links', 'phones', 'news', 'ask_answers', 'ask_matches', 'asks', 'reels']) sql(`DELETE FROM ${table}`); // this test database has no real visitors
 }
 
 /** Sends one made-up business through the real founder form, with its photos. Gives back its number. */

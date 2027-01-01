@@ -6,6 +6,7 @@ import Art from '../../components/Art.astro';
 import Checked from '../../components/Checked.astro';
 import PhotoViewer from '../../components/PhotoViewer.astro';
 import Products from '../../components/Products.astro';
+import JsonLd from '../../components/JsonLd.astro';
 import BusinessLabel from '../../components/BusinessLabel.astro';
 import Invite from '../../components/Invite.astro';
 import NotHere from '../../components/NotHere.astro';
@@ -25,7 +26,9 @@ import { firstPlaces, isEarly } from '../../data/opening';
 import { safeLink } from '../../data/order';
 import { average } from '../../data/rating';
 import { noDay } from '../../data/founder';
-import { oneLive, pageRules } from '../../server/live';
+import { shopData } from '../../data/google';
+import { findPages } from '../../data/topics';
+import { allLive, oneLive, pageRules } from '../../server/live';
 import '../../styles/pages.css';
 
 export const prerender = false; // made fresh for every visit
@@ -36,6 +39,7 @@ const b = found?.business; // empty = not approved, removed, or never existed. W
 if (found && !b) Astro.response.status = 404;
 
 const similar = found?.similar ?? [];
+const finds = b ? findPages((await allLive()) ?? []).filter((p) => p.shops.some((s) => s.slug === b.slug)).slice(0, 4) : [];
 const category = categoryOf(b?.category ?? '');
 const colour = labelColour(b?.name ?? '');
 const first = b ? firstName(b) : '';
@@ -55,6 +59,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
   </Layout>
 ) : (
   <Layout title={`${b.name}, ${b.city} | Halalpreneur`} description={`${by}, a Muslim founder in ${b.city}.`} photo={b.photo ? `${b.photo}-big` : undefined}>
+    <JsonLd data={shopData(b, Astro.locals.site, links.map((l) => l.url))} />
     <RateAsk slug={b.slug} />
     <section class="wrap top-page">
       <div class="biz">
@@ -183,6 +188,7 @@ const monthOf = (month: string) => new Date(`${month}-01`).toLocaleDateString('e
             <div class="labels">{similar.map((x) => <BusinessLabel business={x} />)}</div>
           </>
         )}
+        {finds.length > 0 && <ul class="links gap found-in">{finds.map((p) => <li><a class="btn line" href={`/find/${p.slug}`}>{p.many} in {p.city}</a></li>)}</ul>}
         <div class:list={['notice', similar.length > 0 && 'line-above']}>
           <p>{b.founder} wrote this page. Is something wrong here? Please tell us.</p>
           <a class="text" href={`/b/${b.slug}/kit`}>For {first}: poster and Story picture</a>

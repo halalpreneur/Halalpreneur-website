@@ -1,6 +1,6 @@
 // Sends the emails to MAS with Resend. Without a key (test mode) it keeps the email as a preview instead.
 import { env, waitUntil } from 'cloudflare:workers';
-import { deleteEmail, introEmail, newListingEmail, reportEmail, type Email, type NewListing } from '../data/email';
+import { askEmail, deleteEmail, introEmail, newListingEmail, reportEmail, type Email, type NewListing } from '../data/email';
 
 /** "id" = the name of this email. Resend never sends the same id twice in one day. */
 export async function sendEmail(email: Email, id: string): Promise<boolean> {
@@ -36,7 +36,7 @@ export const tellMas = (listing: NewListing, siteUrl: string) => sendEmail(newLi
 // Resend's free plan sends 100 emails a day. A robot that sends many reports must not use them up,
 // because then no email about a new founder comes. After this many in 24 hours the daily email tells the rest.
 export const mostInOneDay = 20;
-const fewToday = async (table: 'reports' | 'intro_requests') =>
+const fewToday = async (table: 'reports' | 'intro_requests' | 'asks') =>
   ((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE created_at > datetime('now', '-1 day')`).first<number>('n')) ?? 0) <= mostInOneDay;
 
 // These two run after the visitor has the answer. It is saved already, so a broken email never loses anything.
@@ -50,6 +50,11 @@ export const tellAboutReport = (id: number, businessId: number, siteUrl: string)
 export const tellAboutIntro = (id: number, businessId: number | null, category: string, siteUrl: string) => later((async () => {
   const business = businessId ? await env.DB.prepare('SELECT name FROM live_businesses WHERE business_id = ?').bind(businessId).first<string>('name') : '';
   if (await fewToday('intro_requests')) await sendEmail(introEmail({ business: business ?? '', category }, siteUrl), `intro-${id}`);
+})());
+
+export const tellAboutAsk = (id: number, siteUrl: string) => later((async () => {
+  const a = await env.DB.prepare('SELECT category, city FROM asks WHERE id = ?').bind(id).first<{ category: string; city: string }>();
+  if (a && (await fewToday('asks'))) await sendEmail(askEmail(a, siteUrl), `ask-${id}`);
 })());
 
 /** A founder asks to delete the page. One email a day for each business, however often it is tapped. */

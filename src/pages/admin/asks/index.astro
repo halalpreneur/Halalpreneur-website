@@ -1,0 +1,35 @@
+---
+// Requests ( /admin/asks ): what customers ask for. New ones first, then new answers.
+import Admin from '../../../layouts/Admin.astro';
+import { askState } from '../../../data/ask';
+import { count } from '../../../data/businesses';
+import { daysAgo } from '../../../data/days';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+import { listAsks } from '../../../server/asks-admin';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+const asks = await listAsks();
+const done = Astro.url.searchParams.get('done');
+---
+
+<Admin title="Requests | Admin" mas>
+  <h1>Requests</h1>
+  {done === 'deleted' && <p class="done" role="status">Deleted for ever.</p>}
+  {!asks.length && <p class="lead empty">Nobody has asked yet. Share {Astro.locals.site.replace('https://', '')}/ask on your Story.</p>}
+  <div class="messages">
+    {asks.map((a) => (
+      <article class="sheet private-part"><div class="in stack">
+        <p class="state">
+          {a.status === 'new' ? <b class="status">New</b> : a.unseen > 0 ? <b class="status">New answer</b> : <b class:list={['status', askState(a).open ? 'approved' : 'rejected']}>{askState(a).open ? 'Open' : a.status === 'rejected' ? 'Not sent' : 'Closed'}</b>}
+          <span>{daysAgo(a.created_at)}</span>
+        </p>
+        <p class="lines">“{a.what}”</p>
+        <p><b>{a.city}</b> · {count(a.matches, 'founder chosen', 'founders chosen')} · {count(a.answers, 'answer', 'answers')}</p>
+        <a class="btn ink" href={`/admin/asks/${a.ref}`}>Open</a>
+      </div></article>
+    ))}
+  </div>
+</Admin>

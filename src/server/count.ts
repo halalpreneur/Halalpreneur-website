@@ -5,15 +5,15 @@ import { inTime } from './live';
 
 export const isVisit = (text: unknown): text is string => typeof text === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(text);
 
-export interface Event { kind: string; visit: string; slug?: string; detail?: string; results?: number | null; category?: string; city?: string }
+export interface Event { kind: string; visit: string; slug?: string; detail?: string; results?: number | null; category?: string; city?: string; reel?: string }
 
 /** Saves one count. With a "slug" it counts for that business, but only when the business is live. */
-export function saveEvent({ kind, visit, slug = '', detail = '', results = null, category = '', city = '' }: Event) {
-  const columns = 'INSERT INTO events (kind, visit, detail, results, category, city, business_id)';
-  const values = [kind, visit, detail, results, category, city];
+export function saveEvent({ kind, visit, slug = '', detail = '', results = null, category = '', city = '', reel = '' }: Event) {
+  const columns = 'INSERT INTO events (kind, visit, detail, results, category, city, reel, business_id)';
+  const values = [kind, visit, detail, results, category, city, reel];
   const work = slug
-    ? env.DB.prepare(`${columns} SELECT ?, ?, ?, ?, ?, ?, business_id FROM live_businesses WHERE slug = ?`).bind(...values, slug)
-    : env.DB.prepare(`${columns} VALUES (?, ?, ?, ?, ?, ?, NULL)`).bind(...values);
+    ? env.DB.prepare(`${columns} SELECT ?, ?, ?, ?, ?, ?, ?, business_id FROM live_businesses WHERE slug = ?`).bind(...values, slug)
+    : env.DB.prepare(`${columns} VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`).bind(...values);
   return inTime(work.run());
 }
 

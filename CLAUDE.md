@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 18, 1 January 2027. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 19, 1 January 2027. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -50,7 +50,7 @@ I will make it private later. Until then be extra careful: no keys, no private n
 
 | Person | Their one job | What the site gives |
 | --- | --- | --- |
-| Customer | Find a Muslim business near me and order | Search, photos, prices, one order button |
+| Customer | Find a Muslim business near me and order | Search, photos, prices, one order button, and "Ask the ummah" when they can't find it |
 | Founder | Get customers and trust | Fills one form, gets a free page that works like a small website, and a private page with a secret link |
 | Supporter | Be part of it | Supports businesses, picks what they like, can leave a contact and get a member card |
 | Investor | Meet good founders early | A private introduction through me |
@@ -83,6 +83,10 @@ These give the meaning in simple words. Show the reference with each one.
 | --- | --- | --- |
 | Home | / | About 5 phone screens, real shops on the first one. **With fewer than 10 live businesses Home speaks to founders first:** "Be one of the first 50", one lit match for each live business, then the shops. It changes by itself at 10. **From 10 on:** the search bar ("What do you need?" and "City"), the main line, 4 shops, "See all shops", categories, "Why you can trust this" with my photo and the numbers, list your business. Must look good and honest with 0, 1 or 5 businesses |
 | Explore | /explore | The same search bar, and categories. **Small labels, two in a row on a phone,** always in the same order: city, photo, name, stars, price, one line, why it is shown. One featured shop has the big label, only while nobody asked for something. Results in this order: in their city, delivers there or works online, close matches. Never a dead end. "What should we add next?" (tap a category) is here, at the end. The address keeps the search, like `/explore?q=cake&city=Hyderabad` |
+| Ask the ummah | /ask | What they need, city, date and budget if they like, name and WhatsApp number (private). No login. Linked from Home, the search, Me, the top menu and the footer |
+| The customer's private link | /ask/[code] | Where the request is, the answers with price and order button, close it, delete it |
+| Google pages | /find/[page] | Like "Cakes in Hyderabad". Only when at least 3 live shops **in that city** fit. No empty pages |
+| Reel links | /r/[code] | A short link for one reel, made in admin. It leads to one of our pages and counts for that reel |
 | Saved | /saved | The shops with a heart, kept only on this phone |
 | Me | /me | My member card, my saved shops, add to my phone, hear about new shops, list my business, I know a good shop, about, help |
 | Business page | /b/[slug] | Photos (open big, with swipe and zoom), name, founder, order button, the box "Checked by Halalpreneur", products with photo, price and "Order this", the buying facts as short points, story, links, the heart "Save and support", share, report, similar businesses |
@@ -152,11 +156,27 @@ All answers:
 - In admin I send the link again, or **make a new link**: the old one stops at once.
 - Keep `npm run test:founder` passing: it attacks the page like somebody who has another founder's link.
 
+## 🙋 Ask the ummah (so orders come also with few shops)
+
+- A customer writes what they need. **Nothing shows to anyone until I approve it in admin.** I can take private things out of the words first.
+- Admin suggests the founders who fit (same search as Explore), with the reason, and a ready WhatsApp message to each one with their private page link. Only the founders I tick can see and answer the request, on their private page.
+- **The customer's name and number are never public and founders never see them.** Founders see only what, city, date and budget.
+- An answer is a price and a few words. No numbers or links in it. The customer orders with the founder's own order button, and the founder is paid directly.
+- A request closes by itself after its date (without a date after 30 days). 30 days later it is deleted with the name, number and answers. The customer can close or delete it at any time.
+- Spam and not allowed: trap field, minimum time, Turnstile, 3 open requests for one number, 40 new a day for everybody, and the things we do not list are refused (`src/data/ask.ts`).
+- Keep `npm run test:asks` passing.
+
+## 🔎 Google and reels
+
+- Google pages are made by `src/data/topics.ts`. A shop counts only with words the founder wrote, or its category. Never invent a shop, price or rating.
+- Business pages and Google pages give Google facts (structured data, `src/data/google.ts`): only what stands on the page. Ratings only when there are approved ones. No private number.
+- A reel link counts visits, order taps and requests **in the same visit**, with the random visit number only.
+
 ## 🔔 Notification to me
 
 - When a founder sends the form, I get **one email**: business name, category, city, and a button to open it in admin. Do not put private numbers or answers in the email.
-- **At once** I also get an email for a **report**, for an **investor request** and when a founder **asks to delete** the page.
-- **Once a day** (9 in the morning, India) I get one short email with everything that waits: new businesses, changes from founders, delete requests, good shops to invite, ratings, reports, investor requests. Nothing waits = no email.
+- **At once** I also get an email for a **report**, for an **investor request**, for a **customer request** (category and city only) and when a founder **asks to delete** the page.
+- **Once a day** (9 in the morning, India) I get one short email with everything that waits: new businesses, changes from founders, delete requests, customer requests and new answers, good shops to invite, ratings, reports, investor requests. Nothing waits = no email.
 - None of these emails holds private answers, names of visitors or their words. After 20 reports or investor requests in one day the daily email tells the rest, so a robot can't use up the free emails.
 - Send it with **Resend**, free plan, from `onboarding@resend.dev` to my own email. Without my own domain it can send only to me, and that is enough.
 - Save the form first, then send the email. If the email fails, the form must still be safe and marked "new" in admin.
@@ -200,6 +220,8 @@ To count people, use a random visit number in the browser. Never connect it to a
 | `shop_tips`, `tip_tickets` | "I know a good shop", and a random ticket so the phone of the helper can see that the shop is live |
 | `phones` | Phones with notifications on: secret address, city, wishes, clock, the last two times we wrote. No name. Deleted when they stop or no longer answer |
 | `news` | The notifications I sent |
+| `asks`, `ask_matches`, `ask_answers` | Customer requests (private), the founders I chose, their answers |
+| `reels` | Short links for reels. `events.reel` says which reel brought the visit |
 | `intro_requests`, `reports`, `admin_notes` | Investor requests, reports, my private notes |
 
 **The guard:** public pages read only `live_businesses`. Only the approve action writes there, and it copies public answers one by one. A private answer can never appear by mistake.

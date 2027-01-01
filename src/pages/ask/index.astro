@@ -1,0 +1,68 @@
+---
+// "Ask the ummah" ( /ask ): say what you need, and founders who fit answer on your private page.
+import Layout from '../../layouts/Layout.astro';
+import FormExtras from '../../components/FormExtras.astro';
+import { daysAhead, maxBudget, maxWhat } from '../../data/ask';
+import { bigCities } from '../../data/india';
+import { todayInIndia } from '../../data/founder';
+import '../../styles/pages.css';
+import '../../styles/form.css';
+import '../../styles/ask.css';
+
+export const prerender = false;
+
+const examples = ['50 nikah boxes, under 200 rupees each', 'A 1 kg eggless cake for Saturday', 'Daily lunch box near my office', '30 gift hampers for Eid'];
+---
+
+<Layout oneTask title="Ask the ummah: say what you need | Halalpreneur" description="Write what you need, your city and your date. Muslim founders who fit answer you, and you order from the one you like.">
+  <div class="wrap ask-page">
+    <header>
+      <h1>Ask the ummah</h1>
+      <p class="lead">Write what you need. We check it, and show it to Muslim founders who fit. They answer on your private page, and you order from the one you like. It is free.</p>
+    </header>
+    <section class="sheet"><div class="in">
+      <form class="ask-form" data-send="/api/ask" data-thanks="Sent." data-count="ask" novalidate>
+        <input type="hidden" name="sendId" />
+        <div class="q">
+          <label for="what">What do you need, and how many?</label>
+          <textarea id="what" name="what" rows="3" maxlength={maxWhat} placeholder="Like: 50 nikah boxes with dates and sweets" required></textarea>
+          <p class="hint">Founders read this. Please leave out your name and number.</p>
+          <div class="examples" aria-label="Examples">{examples.map((text) => <button type="button" class="example">{text}</button>)}</div>
+        </div>
+        <div class="q">
+          <label for="city">Your city</label>
+          <input type="text" id="city" name="city" list="cities" maxlength="40" autocomplete="address-level2" required />
+          <datalist id="cities">{bigCities.map((city) => <option value={city} />)}</datalist>
+        </div>
+        <div class="q">
+          <label for="need_by">By which day? (you can leave it empty)</label>
+          <input type="date" id="need_by" name="need_by" min={todayInIndia()} max={todayInIndia(daysAhead)} />
+          <p class="hint">Your request closes by itself after this day. Without a day, after 30 days.</p>
+        </div>
+        <div class="q">
+          <label for="budget">Budget (you can leave it empty)</label>
+          <input type="text" id="budget" name="budget" maxlength={maxBudget} placeholder="Like: under ₹200 each" />
+        </div>
+        <div class="q">
+          <label for="name">Your name</label>
+          <input type="text" id="name" name="name" maxlength="60" autocomplete="name" required />
+        </div>
+        <div class="q">
+          <label for="phone">Your WhatsApp number</label>
+          <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="98765 43210" required />
+          <p class="private">Private. Only we see your name and number, never the founders.</p>
+        </div>
+        <div class="q"><label class="tick"><input type="checkbox" name="agree" value="yes" required /><span>I am 18 or older, and I agree to the <a href="/privacy">Privacy page</a> and the <a href="/terms">Terms</a>.</span></label></div>
+        <FormExtras />
+        <button class="btn ink full">Send my request</button>
+        <noscript><p>This form needs JavaScript. Please switch it on.</p></noscript>
+      </form>
+    </div></section>
+    <p class="note">We do not help with alcohol, pork, gambling, loans with interest, adult content or “fixed return” schemes. We can’t promise that somebody answers.</p>
+  </div>
+</Layout>
+
+<script>
+  import '../../scripts/small-form';
+  import '../../scripts/ask-form';
+</script>

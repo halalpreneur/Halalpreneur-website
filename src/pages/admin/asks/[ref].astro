@@ -1,0 +1,125 @@
+---
+// One request ( /admin/asks/A-… ): check it, choose the founders who fit, write to them, read the answers.
+import Admin from '../../../layouts/Admin.astro';
+import { askState, isAskRef, maxWhat, mostShops } from '../../../data/ask';
+import { firstName } from '../../../data/businesses';
+import { categories } from '../../../data/categories';
+import { dayText, daysAgo } from '../../../data/days';
+import { whatsappLink } from '../../../data/order';
+import { askByRef, fitting, sawAnswers, shopsFor } from '../../../server/asks-admin';
+import { allLive } from '../../../server/live';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+const ref = Astro.params.ref!;
+const a = isAskRef(ref) ? await askByRef(ref) : null;
+if (!a) return goTo('/admin/asks');
+
+const [shops, live] = await Promise.all([shopsFor(a.id), allLive()]);
+await sawAnswers(a.id);
+const state = askState(a);
+const fits = fitting(a, live ?? []);
+const why = new Map(fits.map((f) => [f.slug, f.why]));
+const order = fits.map((f) => f.slug);
+// Fitting shops first, best first. Before MAS decides, the best ones are ticked.
+const suggested = order.flatMap((slug) => shops.find((s) => s.slug === slug) ?? []);
+const rest = shops.filter((s) => !order.includes(s.slug));
+const ticked = (id: number, slug: string) => (a.status === 'open' ? !!shops.find((s) => s.id === id)?.matched : order.indexOf(slug) > -1 && order.indexOf(slug) < mostShops);
+
+const site = Astro.locals.site;
+const chosen = a.status === 'open' ? shops.filter((s) => s.matched) : [];
+const answers = shops.filter((s) => s.price !== null);
+const details = `“${a.what}”\nCity: ${a.city}${a.need_by ? `\nNeeded by: ${dayText(a.need_by)}` : ''}${a.budget ? `\nBudget: ${a.budget}` : ''}`;
+const toFounder = (s: (typeof shops)[number]) => whatsappLink(s.private_whatsapp, `Assalamu alaikum ${firstName(s)}, a customer on Halalpreneur asks:\n\n${details}\n\nCan you do it? Answer here, on your private page:\n${site}/my/${s.more_code}#asks`);
+const toCustomer = whatsappLink(a.phone, answers.length
+  ? `Assalamu alaikum ${a.name.split(' ')[0]}, founders answered your request on Halalpreneur. See the answers here:\n${site}/ask/${a.code}`
+  : a.status === 'rejected' ? `Assalamu alaikum ${a.name.split(' ')[0]}, about your request on Halalpreneur: ${state.text}\n${site}/ask/${a.code}`
+  : `Assalamu alaikum ${a.name.split(' ')[0]}, we got your request on Halalpreneur. Answers come in here:\n${site}/ask/${a.code}`);
+// With few shops: a text for the Story, to find a founder. No name and no number in it
+const story = `Somebody in ${a.city} is looking for this:\n“${a.what}”\nDo you make it, as a Muslim founder? List your business free:\n${site}/list`;
+const messages: Record<string, string> = {
+  sent: 'Saved. Now write to the founders with the green buttons below.', nobody: 'Saved. No founder is chosen, so nobody sees it yet.',
+  rejected: 'Not sent to founders. The customer reads your reason on their page.', words: 'Please check the words of the request and the city.',
+  removed: 'The answer is removed.',
+};
+const done = Astro.url.searchParams.get('done') ?? '';
+const groups = [{ title: 'Founders who fit', list: suggested }, { title: 'All other shops', list: rest }];
+---
+
+<Admin title="Request | Admin" mas>
+  <h1>Request</h1>
+  {done in messages && <p class:list={['done', done === 'words' && 'bad']} role="status">{messages[done]}</p>}
+  <section class="sheet private-part"><div class="in stack">
+    <p class="state"><b class="status">{a.status === 'new' ? 'New' : state.title}</b><span>{daysAgo(a.created_at)}</span></p>
+    <p class="lines">{details}</p>
+    <dl class="all"><dt>Customer</dt><dd>{a.name}</dd><dt>WhatsApp</dt><dd>{a.phone}</dd><dt>Closes after</dt><dd>{dayText(a.ends)}</dd></dl>
+    <a class="btn wa" href={toCustomer} target="_blank" rel="noopener noreferrer">{answers.length ? 'Tell the customer about the answers' : 'Send the customer their link'}</a>
+  </div></section>
+
+  {answers.length > 0 && (
+    <section class="messages">
+      <h2>Answers</h2>
+      {answers.map((s) => (
+        <article class="sheet"><div class="in stack">
+          <p><b>{s.name}</b> · {s.price}</p>
+          {s.message && <p class="lines">{s.message}</p>}
+          <form method="post" action="/admin/asks/do"><input type="hidden" name="ref" value={a.ref} /><input type="hidden" name="shop" value={s.id} /><button class="text" name="action" value="remove-answer">Remove this answer</button></form>
+        </div></article>
+      ))}
+    </section>
+  )}
+
+  {chosen.length > 0 && state.open && (
+    <section class="messages">
+      <h2>Write to them</h2>
+      {chosen.map((s) => (
+        <a class="btn wa" href={toFounder(s)} target="_blank" rel="noopener noreferrer">{s.name}{s.price !== null ? ' (answered)' : ''}</a>
+      ))}
+    </section>
+  )}
+
+  <section class="sheet messages"><div class="in">
+    <h2>{a.status === 'open' ? 'Change it' : 'Check it'}</h2>
+    <form method="post" action="/admin/asks/do" class="step">
+      <input type="hidden" name="ref" value={a.ref} />
+      <div class="q"><label for="what">What founders will read. Take out anything private</label><textarea id="what" name="what" rows="3" maxlength={maxWhat}>{a.what}</textarea></div>
+      <div class="q"><label for="city">City</label><input type="text" id="city" name="city" value={a.city} maxlength="40" /></div>
+      <div class="q"><label for="category">Category</label>
+        <select id="category" name="category"><option value="">Not sure</option>{categories.map((c) => <option value={c.name} selected={c.name === a.category}>{c.name}</option>)}</select>
+      </div>
+      {groups.map((g) => g.list.length > 0 && (
+        <fieldset class="q">
+          <legend>{g.title}</legend>
+          <div class="choices">
+          {g.list.map((s) => (
+            <label class="choice"><input type="checkbox" name="shop" value={s.id} checked={ticked(s.id, s.slug)} /><span>{s.name} ({s.city})<small>{why.get(s.slug) ?? ''}</small></span></label>
+          ))}
+          </div>
+        </fieldset>
+      ))}
+      {!suggested.length && <p><b>No live shop fits yet.</b> Find one with the Story text below.</p>}
+      <button class="btn ink" name="action" value="open">{a.status === 'open' ? 'Save' : 'Approve and show it to them'}</button>
+      <div class="q"><label for="reason">Say no: the reason the customer reads (you can leave it empty)</label><input type="text" id="reason" name="reason" maxlength="200" /></div>
+      <button class="btn line" name="action" value="reject">Do not send it</button>
+    </form>
+  </div></section>
+
+  <section class="sheet messages"><div class="in stack">
+    <h2>Find a founder</h2>
+    <p class="lines">{story}</p>
+    <button class="btn line" type="button" data-copy={story}>Copy for my Story</button>
+  </div></section>
+
+  <form method="post" action="/admin/asks/do" class="row">
+    <input type="hidden" name="ref" value={a.ref} />
+    <label class="tick"><input type="checkbox" name="sure" value="yes" /><span>Yes, delete this request for ever</span></label>
+    <button class="btn danger" name="action" value="delete">Delete</button>
+  </form>
+</Admin>
+
+<script>
+  import '../../../scripts/copy';
+</script>

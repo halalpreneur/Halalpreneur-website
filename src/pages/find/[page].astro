@@ -1,0 +1,61 @@
+---
+// A page for Google, like /find/cakes-in-hyderabad. It exists only when 3 live shops in that city fit ( src/data/topics.ts ).
+import Layout from '../../layouts/Layout.astro';
+import BusinessLabel from '../../components/BusinessLabel.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import NotHere from '../../components/NotHere.astro';
+import Sorry from '../../components/Sorry.astro';
+import { findPages } from '../../data/topics';
+import { allLive, pageRules } from '../../server/live';
+import '../../styles/pages.css';
+import '../../styles/search.css';
+
+export const prerender = false;
+
+const live = await allLive(); // null = the database does not answer
+pageRules(Astro.response, !!live);
+const pages = findPages(live ?? []);
+const page = pages.find((p) => p.slug === Astro.params.page);
+if (live && !page) Astro.response.status = 404;
+
+const title = page && `${page.many} in ${page.city}`;
+const others = page ? pages.filter((p) => p.city === page.city && p !== page).slice(0, 8) : [];
+const ask = page && `/ask?${new URLSearchParams({ what: page.many, city: page.city })}`;
+const list = page && {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: title,
+  itemListElement: page.shops.map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: `${Astro.locals.site}/b/${b.slug}`, name: b.name })),
+};
+---
+
+{!page ? (
+  <Layout title={live ? 'Page not found | Halalpreneur' : 'One moment, please | Halalpreneur'} description="Halalpreneur, the home of Muslim businesses." hideFromGoogle>
+    {live ? <NotHere /> : <Sorry />}
+  </Layout>
+) : (
+  <Layout title={`${title}, from Muslim founders | Halalpreneur`} description={`${page.shops.length} Muslim businesses in ${page.city}: see photos and prices, and order directly from the founder.`}>
+    <JsonLd data={list!} />
+    <section class="wrap page">
+      <h1>{title}</h1>
+      <p class="lead intro gap">{page.shops.length} Muslim businesses in {page.city}, each one checked by hand. See their prices and order directly from the founder.</p>
+      <div class="labels">{page.shops.map((b, i) => <BusinessLabel business={b} now={i < 2} />)}</div>
+      {page.also.length > 0 && (
+        <>
+          <h2 class="part-title">Also deliver to {page.city}</h2>
+          <div class="labels">{page.also.map((b) => <BusinessLabel business={b} />)}</div>
+        </>
+      )}
+      <div class="notice line-above">
+        <p>Need something special, or many pieces? Say it once, and founders answer you.</p>
+        <a class="btn" href={ask}>Ask the ummah</a>
+      </div>
+      {others.length > 0 && (
+        <>
+          <h2 class="part-title">More in {page.city}</h2>
+          <ul class="links">{others.map((p) => <li><a class="btn line" href={`/find/${p.slug}`}>{p.many}</a></li>)}</ul>
+        </>
+      )}
+    </section>
+  </Layout>
+)}

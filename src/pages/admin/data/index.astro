@@ -52,7 +52,7 @@ const done = Astro.url.searchParams.get('done') ?? '';
 <Admin title="Data | Admin" mas>
   <h1>What people want</h1>
   {done in messages && <p class:list={['done', done === 'choose' && 'bad']} role="status">{messages[done]}</p>}
-  <nav class="tabs" aria-label="Which days">
+  <nav class="pick-tabs" aria-label="Which days">
     {times.map((t) => <a class="chip" href={`/admin/data?days=${t.days}`} aria-current={t.days === days ? 'page' : undefined}>{t.name}</a>)}
   </nav>
 
