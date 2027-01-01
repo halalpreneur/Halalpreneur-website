@@ -27,6 +27,7 @@ const { shops = [], title = '', words = '', friday, button } = Astro.props;
     <select id="news-opens" name="opens">
       <option value="fits">The shops that fit</option>
       <option value="/friday">The Friday Drop</option>
+      <option value="/bazaar">The bazaar</option>
       <option value="/">Home</option>
       <option value="/list">For founders</option>
       {shops.length > 0 && <optgroup label="One shop">{shops.map((s) => <option value={`/b/${s.slug}`}>{s.name}</option>)}</optgroup>}

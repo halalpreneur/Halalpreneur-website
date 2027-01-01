@@ -150,3 +150,15 @@ export const visitors = {
     { days: 44, name: 'Danish Raza', city: 'Meerut', email: 'danish@example.com', updates: true },
   ],
 };
+
+// The made-up bazaar: who joined, and with what. "last" = days before Eid ( a big number = the last order day is gone already ).
+// "waits" = new words that MAS did not look at yet.
+export const bazaarShops = [
+  { slug: 'zaytoon-kitchen', aisle: 'iftar', last: 3, offer: 'Iftar boxes for one family, delivered by 5 pm', member: 'One extra sweet in every box' },
+  { slug: 'crumbs-by-sana', aisle: 'dates', last: 5, offer: 'Eid cake boxes with dates', member: '' },
+  { slug: 'tohfa-box', aisle: 'gifts', last: 9, offer: 'Free name card on every Eid hamper', member: 'A small packet of dates' },
+  { slug: 'noor-threads', aisle: 'clothes', last: 12, offer: '', member: 'Free gift wrap' },
+  { slug: 'glow-ritual', aisle: 'care', last: 9, offer: 'Eid box of three soaps', member: '' },
+  { slug: 'lakdi-studio', aisle: 'home', last: 15, offer: '', member: '', waits: 'Walnut trays for Eid, with your family name' },
+  { slug: 'resin-rang', aisle: 'gifts', last: 39, offer: '', member: '' },
+];

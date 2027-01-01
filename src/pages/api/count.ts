@@ -12,7 +12,7 @@ import { isMas } from '../../server/login';
 
 export const prerender = false;
 
-const pages = ['/', '/explore', '/ask', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member', '/suggest', '/saved', '/me', '/app', '/news', '/friday'];
+const pages = ['/', '/explore', '/ask', '/bazaar', '/list', '/list/form', '/investors', '/about', '/privacy', '/terms', '/member', '/suggest', '/saved', '/me', '/app', '/news', '/friday'];
 const appSteps = ['asked', 'outside', 'added', 'opened']; // asked to add it, left Instagram, added it, opened from the home screen
 const newsSteps = ['asked', 'blocked']; // tapped "Turn on", and said no to the phone. "on" is counted in api/push.ts, without a visit number
 

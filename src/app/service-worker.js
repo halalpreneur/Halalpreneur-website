@@ -15,7 +15,7 @@ const boxes = ['files', 'pages', 'photos', 'mine'];
 const always = ['/', '/saved', '/me', '/offline']; // kept from the first visit on
 
 // ONLY these pages may stay on a phone. Everything else (admin, "Add more", rating links, the founder form, /api) never does.
-const allowed = ['/', '/explore', '/saved', '/me', '/member', '/app', '/friday', '/list', '/about', '/privacy', '/terms', '/offline'];
+const allowed = ['/', '/explore', '/saved', '/me', '/member', '/app', '/friday', '/bazaar', '/list', '/about', '/privacy', '/terms', '/offline'];
 const shop = /^\/b\/([a-z0-9-]{1,120})$/;
 const nameOf = (url) => new URL(url, location.origin).pathname.replace(/(.)\/$/, '$1'); // without "?…" and without "/" at the end
 const mayKeep = (page) => allowed.includes(page) || shop.test(page);

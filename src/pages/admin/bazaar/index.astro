@@ -1,0 +1,141 @@
+---
+// The bazaar ( /admin/bazaar ): MAS switches it on and off, sets the dates ( because of the moon ), and looks after its shops.
+import Admin from '../../../layouts/Admin.astro';
+import { guessAisle, kinds, lastDayOf, latestDay, phaseOf, plainDay, shortDay, wordsOf } from '../../../data/bazaar';
+import { count } from '../../../data/businesses';
+import { todayInIndia } from '../../../data/founder';
+import { whatsappLink } from '../../../data/order';
+import { goTo, isMas, keepPrivate } from '../../../server/login';
+import { currentRound } from '../../../server/bazaar';
+import { adminStalls } from '../../../server/bazaar-admin';
+
+export const prerender = false;
+
+if (!(await isMas(Astro.request))) return goTo('/admin');
+keepPrivate(Astro.response.headers);
+
+const round = await currentRound();
+const phase = phaseOf(round);
+const words = round && kinds[round.kind] ? wordsOf(round) : null;
+const old = !!round && round.big_day < todayInIndia(); // time for a new season
+const suggest = kinds.ramadan.suggest;
+const form = round ?? { kind: 'ramadan', opens: suggest.opens, starts: suggest.starts, big_day: suggest.big, title: '', line: '' };
+const { joined, others, visits, orders } = round && words && !old ? await adminStalls(round) : { joined: [], others: [], visits: 0, orders: 0 };
+const site = Astro.locals.site;
+
+const states = {
+  off: ['It is switched off', 'Nobody sees a bazaar on the website.'],
+  soon: ['It says “opens soon”', round && `Visitors see the opening day, ${plainDay(round.opens)}. Founders can already join. It opens by itself.`],
+  open: ['The bazaar is open', round && `It closes by itself after ${words?.big}, ${plainDay(round.big_day)}.`],
+  over: ['It is closed', round && `${words?.bigName} was ${plainDay(round.big_day)}. The page says thank you.`],
+};
+const messages: Record<string, string> = {
+  saved: 'Saved.', on: 'Switched on.', off: 'Switched off.', yes: 'The words are on the website now.', no: 'The words are not shown. The shop stays in the bazaar.',
+  again: 'The founder changed the words just now. Please look again.', removed: 'Taken out of the bazaar.', added: 'Added to the bazaar.',
+  dates: 'Please check the dates: first the opening, then the start, then the big day.', past: 'The big day is gone. Please choose one from today on.',
+  long: 'The name can have 40 letters and the line 140.', day: 'Please choose the last order day the founder told you.', none: 'First save the dates.',
+};
+const done = Astro.url.searchParams.get('done') ?? '';
+const invite = (s: (typeof others)[number]) =>
+  `Assalamu alaikum ${s.founder.split(' ')[0]}, our ${words!.name} opens on ${plainDay(round!.opens)} on Halalpreneur. Join with one tap, and write your offer and your last order day:\n${site}/my/${s.code}#bazaar\n(This link is only for you.)`;
+const parse = (text: string) => { try { return JSON.parse(text); } catch { return []; } };
+---
+
+<Admin title="Bazaar | Admin" mas>
+  <h1>Bazaar</h1>
+  <p class="lead">A festival market for a few weeks: Ramadan and Eid, Eid al-Adha or the wedding season.</p>
+  {done in messages && <p class:list={['done', ['again', 'dates', 'past', 'long', 'day', 'none'].includes(done) && 'bad']} role="status">{messages[done]}</p>}
+
+  <div class="messages">
+    {round && words && (
+      <section class="sheet"><div class="in stack">
+        <h2>{states[phase][0]}</h2>
+        <p><b>{words.name}</b>. {states[phase][1]}</p>
+        <form method="post" action="/admin/bazaar/do">
+          <button class:list={['btn', round.is_on ? 'line' : 'wa']} name="action" value={round.is_on ? 'off' : 'on'}>{round.is_on ? 'Switch it off' : 'Switch it on'}</button>
+        </form>
+        {!old && <p><b>{count(visits, 'visit', 'visits')}</b> on the bazaar page · <b>{count(orders, 'order tap', 'order taps')}</b> on its shops · <b>{count(joined.length, 'shop', 'shops')}</b></p>}
+        {!!round.is_on && <p class="row"><a class="btn line" href="/bazaar" target="_blank" rel="noopener noreferrer">See the page</a><button class="btn line" type="button" data-copy={`${site}/bazaar`}>Copy the link</button></p>}
+        {phase === 'open' && <p class="note">To tell the phones: Admin → News, and choose “The bazaar”. For a reel: Admin → Reels.</p>}
+      </div></section>
+    )}
+
+    <section class="sheet"><div class="in">
+      <h2>{!round ? 'Set the dates' : old ? 'A new season' : 'Dates and words'}</h2>
+      <p class="note">Ramadan and Eid depend on the moon. Change the dates here any time, the website follows at once.</p>
+      <form method="post" action="/admin/bazaar/do" class="step">
+        <div class="q"><label for="kind">Which season?</label>
+          <select id="kind" name="kind">{Object.entries(kinds).map(([key, k]) => <option value={key} selected={key === form.kind}>{k.name}</option>)}</select>
+        </div>
+        <div class="q"><label for="opens">The bazaar opens on</label><input type="date" id="opens" name="opens" value={form.opens} required /></div>
+        <div class="q"><label for="starts">First day of Ramadan or of the season (you can leave it empty)</label><input type="date" id="starts" name="starts" value={form.starts} /></div>
+        <div class="q"><label for="big_day">Eid, or the last day of the season. The bazaar closes after it</label><input type="date" id="big_day" name="big_day" value={form.big_day} required /></div>
+        <div class="q"><label for="title">Your own name for it (empty = the usual name)</label><input type="text" id="title" name="title" maxlength="40" value={form.title} placeholder={words?.name ?? kinds.ramadan.name} /></div>
+        <div class="q"><label for="line">Your own line under the name (empty = the usual line)</label><textarea id="line" name="line" rows="3" maxlength="140">{form.line}</textarea></div>
+        <button class="btn ink" name="action" value="save">Save</button>
+      </form>
+    </div></section>
+
+    {joined.length > 0 && (
+      <section class="stack" id="shops" aria-label="Shops in the bazaar">
+        <h2>In the bazaar ({joined.length})</h2>
+        {joined.map((s) => (
+          <article class:list={['sheet', s.waiting && 'private-part']}><div class="in stack">
+            <h2><a href={`/admin/${s.ref}`}>{s.name}</a></h2>
+            <p>{s.city} · order by <b>{shortDay(lastDayOf(round!, s.last_day))}</b> · {words!.aisles.find((a) => a.key === s.aisle)?.name}</p>
+            {s.offer && <p class="lines">Offer: {s.offer}</p>}
+            {s.member_offer && <p class="lines">For members: {s.member_offer}</p>}
+            {!!s.waiting && (
+              <>
+                <div class="careful">
+                  <p><b>New words, not on the website yet:</b></p>
+                  <p class="lines">Offer: {s.new_offer || '(none)'}</p>
+                  <p class="lines">For members: {s.new_member_offer || '(none)'}</p>
+                </div>
+                <form method="post" action="/admin/bazaar/do" class="row">
+                  <input type="hidden" name="id" value={s.business_id} /><input type="hidden" name="seen" value={s.changed_at} />
+                  <button class="btn wa" name="action" value="yes">Show these words</button>
+                  <button class="btn line" name="action" value="no">Do not show them</button>
+                </form>
+              </>
+            )}
+            <form method="post" action="/admin/bazaar/do">
+              <input type="hidden" name="id" value={s.business_id} />
+              <button class="text" name="action" value="remove">Take out of the bazaar</button>
+            </form>
+          </div></article>
+        ))}
+      </section>
+    )}
+
+    {others.length > 0 && (
+      <section class="stack" id="invite" aria-label="Founders to invite">
+        <h2>Invite these founders ({others.length})</h2>
+        {others.map((s) => (
+          <article class="sheet"><div class="in stack">
+            <h2><a href={`/admin/${s.ref}`}>{s.name}</a></h2>
+            <p>{s.founder}, {s.city}</p>
+            {s.whatsapp
+              ? <a class="btn wa" href={whatsappLink(s.whatsapp, invite(s))} target="_blank" rel="noopener noreferrer">Invite on WhatsApp</a>
+              : <button class="btn line" type="button" data-copy={invite(s)}>Copy the invitation</button>}
+            <details>
+              <summary>Add it for them</summary>
+              <form method="post" action="/admin/bazaar/do" class="step">
+                <input type="hidden" name="id" value={s.business_id} />
+                <div class="q"><label for={`day-${s.business_id}`}>Last order day the founder told you</label><input type="date" id={`day-${s.business_id}`} name="last_day" min={todayInIndia()} max={latestDay(round!)} required /></div>
+                <div class="q"><label for={`aisle-${s.business_id}`}>Stall</label>
+                  <select id={`aisle-${s.business_id}`} name="aisle">{words!.aisles.map((a) => <option value={a.key} selected={a.key === guessAisle(round!.kind, { line: s.line, category: s.category, products: parse(s.products) })}>{a.name}</option>)}</select>
+                </div>
+                <button class="btn ink" name="action" value="add">Add to the bazaar</button>
+              </form>
+            </details>
+          </div></article>
+        ))}
+      </section>
+    )}
+  </div>
+</Admin>
+
+<script>
+  import '../../../scripts/copy';
+</script>

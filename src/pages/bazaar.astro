@@ -1,0 +1,200 @@
+---
+// The bazaar ( /bazaar ): Ramadan and Eid, Eid al-Adha or a wedding season. MAS switches it on in admin.
+// Before the opening day it says "opens soon". After the big day it closes by itself. Words: src/data/bazaar.ts
+import Layout from '../layouts/Layout.astro';
+import Art from '../components/Art.astro';
+import BusinessLabel from '../components/BusinessLabel.astro';
+import Bunting from '../components/Bunting.astro';
+import Reminder from '../components/Reminder.astro';
+import ShareButton from '../components/ShareButton.astro';
+import Sorry from '../components/Sorry.astro';
+import { countdown, leftText, plainDay, shortDay } from '../data/bazaar';
+import { labelColour } from '../data/categories';
+import { bazaarPage } from '../server/bazaar';
+import { pageRules } from '../server/live';
+import '../styles/pages.css';
+import '../styles/search.css';
+import '../styles/bazaar.css';
+
+export const prerender = false;
+
+const found = await bazaarPage(); // null = the database does not answer
+pageRules(Astro.response, !!found);
+const bazaar = found?.bazaar;
+const phase = bazaar?.phase ?? 'off';
+const { round, words } = bazaar ?? {};
+const stalls = found?.stalls ?? [];
+const open = stalls.filter((s) => !s.closed);
+const left = round && countdown(round);
+const aisles = words?.aisles.filter((a) => stalls.some((s) => s.aisle === a.key)) ?? [];
+const extras = open.filter((s) => s.memberOffer).length;
+// Who to order from before which day: the clearest answer to "is it still in time?"
+const until = [...Map.groupBy(open, (s) => s.lastDay)];
+const site = Astro.locals.site;
+const dates = round && words
+  ? [
+      ...(words.startName && round.starts ? [`${words.startName} ${words.moon ? 'is expected on' : 'starts on'} ${plainDay(round.starts)}`] : []),
+      `${words.bigName} ${words.moon ? 'is expected on' : 'is'} ${plainDay(round.big_day)}`,
+    ]
+  : [];
+const picture = round && words && {
+  name: words.name,
+  stalls: words.aisles.filter((a) => a.key !== 'more').map((a) => a.name),
+  when: phase === 'soon' ? [`Opens on ${plainDay(round.opens)}`, dates.at(-1)!] : dates,
+  link: `${site}/bazaar`,
+};
+const share = words && `Assalamu alaikum, look at the ${words.name} on Halalpreneur. Order from Muslim founders in time for ${words.big}.`;
+---
+
+<Layout
+  title={`${words?.name ?? 'The bazaar'} | Halalpreneur`}
+  description={words?.line ?? 'Festival gifts and food from Muslim founders. Order directly from them.'}
+  photo={round ? `/icons/bazaar-${round.kind}.jpg` : undefined}
+>
+  {!found ? <Sorry /> : !round || !words ? (
+    <section class="wrap page">
+      <h1>No bazaar right now</h1>
+      <p class="lead intro">Our bazaar opens for Ramadan and Eid and for other seasons. Until then, Muslim founders are here all year.</p>
+      <p class="row intro"><a class="btn" href="/explore">See all shops</a><a class="btn line" href="/news">Tell me on my phone</a></p>
+    </section>
+  ) : phase === 'over' ? (
+    <section class="wrap page">
+      <h1>{words.greeting}</h1>
+      <p class="lead intro">The {words.name} is closed now. JazakAllahu khairan to everyone who bought from a Muslim founder.</p>
+      <p class="lead intro">The shops are here all year.</p>
+      <p class="row intro"><a class="btn" href="/explore">See all shops</a><a class="btn line" href="/news">Tell me about the next bazaar</a></p>
+    </section>
+  ) : (
+    <>
+      <section class="wrap bz-hero">
+        <Bunting />
+        <div class="lab blu"><div class="in">
+          <h1>{words.name}</h1>
+          <p class="lead">{words.line}</p>
+          {phase === 'soon' && <p class="lead"><b>Opens on {shortDay(round.opens)}.</b></p>}
+          {left && (left.n === 0
+            ? <p class="bz-count"><b>{words.big} is today</b></p>
+            : <p class="bz-count"><b>{left.n}</b> <span>{left.words}</span></p>)}
+          <ul class="bz-days">{dates.map((d) => <li>{d}</li>)}</ul>
+          {words.moon && <p class="note">The day depends on the moon, so order early.</p>}
+          <div class="row">
+            {phase === 'soon' ? <a class="btn" href="/news">Tell me when it opens</a> : <a class="btn" href="#stalls">See what to order</a>}
+            <ShareButton path="/bazaar" text={share!} class="btn line">Share the bazaar</ShareButton>
+          </div>
+        </div></div>
+      </section>
+
+      {phase === 'soon' ? (
+        <section class="on-crm sec">
+          <div class="wrap">
+            <h2>The stalls we are setting up</h2>
+            <p class="lead intro">Founders are getting ready.{stalls.length >= 5 && ` ${stalls.length} shops have joined already.`} Come back on the opening day.</p>
+            <ul class="bz-aisles">
+              {words.aisles.filter((a) => a.key !== 'more').map((a) => (
+                <li><div class={`lab ${labelColour(a.name)}`}><div class="in"><div class="win arch obj"><Art name={a.art} /></div><b>{a.name}</b></div></div></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : (
+        <>
+          {until.length > 0 && (
+            <section class="on-crm sec" aria-labelledby="until">
+              <div class="wrap">
+                <h2 id="until">Until when can I order?</h2>
+                <p class="lead intro">Order by these days, so it arrives {words.beforeBig ? `before ${words.big}` : 'in time'}.</p>
+                <ul class="bz-until">
+                  {until.map(([day, shops]) => (
+                    <li>
+                      <b>{shortDay(day)}<small>{leftText(day)}</small></b>
+                      <p>{shops.map((s) => <a href={`/b/${s.shop.slug}`}>{s.shop.name}</a>)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
+
+          <section class="sec" id="stalls" aria-labelledby="stalls-title">
+            <div class="wrap">
+              <h2 class="gap" id="stalls-title">{stalls.length ? 'Walk through the stalls' : 'The first stalls are being set up'}</h2>
+              {!stalls.length && (
+                <>
+                  <p class="lead">No shop has joined yet. Tell us what you need, and founders who fit can answer you.</p>
+                  <p class="row intro"><a class="btn" href="/ask">Ask the ummah</a><a class="btn line" href="/explore">See all shops</a></p>
+                </>
+              )}
+              {(aisles.length > 1 || extras > 0) && (
+                <div class="chips" role="group" aria-label="Which stall">
+                  <button class="chip" type="button" data-aisle="" aria-pressed="true">All</button>
+                  {aisles.map((a) => <button class="chip" type="button" data-aisle={a.key} aria-pressed="false">{a.name}</button>)}
+                  {extras > 0 && <button class="chip" type="button" data-aisle="members" aria-pressed="false">Extra for members</button>}
+                </div>
+              )}
+              <div class="labels stalls">
+                {stalls.map((s, i) => (
+                  <div class:list={['stall', s.closed && 'closed']} data-stall={s.aisle} data-extra={(!s.closed && s.memberOffer) || undefined}>
+                    <BusinessLabel business={s.shop} now={i < 2} />
+                    <div class="ticket">
+                      {s.closed ? (
+                        <p class="left">Orders for {words.big} closed on {shortDay(s.lastDay)}</p>
+                      ) : (
+                        <>
+                          <p class="by">Order by {shortDay(s.lastDay)}</p>
+                          <p class="left">{leftText(s.lastDay)}</p>
+                          {s.offer && <p class="extra">{s.offer}</p>}
+                          {s.memberOffer && <p class="extra"><b>Members get:</b> {s.memberOffer}</p>}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p class="lead bz-none" id="bz-none" hidden>Nothing in this stall right now.</p>
+            </div>
+          </section>
+        </>
+      )}
+
+      <section class="on-pnk sec">
+        <div class="wrap duo">
+          <div class="stack">
+            <h2>A small extra for members</h2>
+            <p class="lead">Some founders give ummah members a little more in this bazaar. Your member card is free, with your own number.</p>
+            <p><a class="btn ink" href="/member">See my member card</a></p>
+          </div>
+          <Reminder name={words.reminder} />
+        </div>
+      </section>
+
+      <section class="on-deep sec" aria-labelledby="bz-story">
+        <div class="wrap bz-story" id="bz-data" data-bazaar={JSON.stringify(picture)}>
+          <div class="pic"><img alt={`Story picture: ${words.name}`} id="bz-picture" hidden /></div>
+          <div class="stack">
+            <h2 id="bz-story">Put it on your Story</h2>
+            <p class="lead">One friend who sees it can be one more order for a Muslim founder.</p>
+            <div class="row">
+              <button class="btn" type="button" id="bz-share" hidden>Share it</button>
+              <a class="btn line" data-save-card download={`${round.kind}-bazaar.jpg`} id="bz-save">Save the picture</a>
+              <button class="btn line" type="button" data-copy={`${site}/bazaar`}>Copy the link</button>
+            </div>
+            <p class="note">In Instagram, add the “Link” sticker and paste the link.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="on-red sec">
+        <div class="wrap stack">
+          <h2>Do you sell something for {words.big}?</h2>
+          <p class="lead">Joining is free and takes one tap. Open your private link (we sent it on WhatsApp) and tap “Join the bazaar”.</p>
+          <p class="row"><a class="btn" href="/list/form">Not listed yet? List your business</a></p>
+        </div>
+      </section>
+    </>
+  )}
+</Layout>
+
+<script>
+  import '../scripts/copy';
+  import '../scripts/bazaar-page';
+</script>

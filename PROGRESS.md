@@ -36,6 +36,8 @@
 
 - Step 16: orders also with few shops. "Ask the ummah" (`/ask`, private link `/ask/<code>`, Admin → Requests, answers on the founder's private page), pages for Google (`/find/…`, only with 3 shops in a city) with shop, price and rating data, and short links for reels (`/r/<code>`, Admin → Reels). Also fixed: on a phone the filter buttons in admin had turned into a thin line since step 12. `npm run test:asks` proves it.
 
+- Step 17: the Ramadan and Eid Bazaar (`/bazaar`, Admin → Bazaar, "Join the bazaar" on the founder's private page, offers that wait for MAS, extra for members, Story pictures, opens soon and closes by itself). It works again for Eid al-Adha and weddings. `npm run test:bazaar` proves it.
+
 ## ➡️ Next
 
 - Going online: MAS makes the accounts and adds the settings below. Then Claude checks the real website.
@@ -92,6 +94,8 @@ The database tables make themselves at the first visit.
 | `design`, `my-content` | The finished design and MAS's own words. Not part of the website |
 
 ## 🛠️ Notes for Claude
+
+- **Bazaar:** words and rules in `src/data/bazaar.ts` (a new season = one block in `kinds`, then `node scripts/make-icons.mjs` for its link picture). `src/server/bazaar.ts` (public and founder), `bazaar-admin.ts`. Public readers join `live_businesses` and never read `new_offer`. A new season is off until MAS switches it on. Made-up shops in it: `bazaarShops` in `test-data/made-up.mjs`, loaded by `loadBazaar()` (dates count from today). The preview reads it open, then "soon" and "over".
 
 - **Ask the ummah:** rules in `src/data/ask.ts`, `src/server/asks.ts` (customer and founder) and `asks-admin.ts` (admin, suggestions with `fitting()`). Founders reach a request only through `byCode()` + `ask_matches`. `cleanAsks()` runs in the daily clock.
 - **Google:** topics in `src/data/topics.ts` (add a line for a new one), structured data in `src/data/google.ts` + `JsonLd.astro`. The test and the preview move 2 made-up shops to Hyderabad for a moment (`threeForNikah()`), because the made-up data has only 2 there.

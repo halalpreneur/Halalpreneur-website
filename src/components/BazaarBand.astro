@@ -1,0 +1,30 @@
+---
+// The door to the bazaar on Home and Explore. It is there only while the bazaar is coming or open.
+import Bunting from './Bunting.astro';
+import { countdown, plainDay } from '../data/bazaar';
+import { bazaarNow } from '../server/bazaar';
+
+const bazaar = await bazaarNow();
+const left = bazaar && countdown(bazaar.round);
+---
+
+{bazaar && bazaar.phase !== 'over' && (
+  <aside class="wrap bazaar-band" aria-label={bazaar.words.name}>
+    <Bunting />
+    <a class="lab blu" href="/bazaar"><div class="in">
+      <span class="name">{bazaar.words.name}</span>
+      <span class="when">
+        {bazaar.phase === 'soon' ? `Opens on ${plainDay(bazaar.round.opens)}` : left ? (left.n === 0 ? `${bazaar.words.big} is today` : `${left.n} ${left.words}`) : 'Open now'}
+        <b>{bazaar.phase === 'soon' ? 'Take a look' : 'See what to order'}</b>
+      </span>
+    </div></a>
+  </aside>
+)}
+
+<style>
+  .bazaar-band{padding-bottom:14px}
+  .bazaar-band .in{flex-direction:row;flex-wrap:wrap;justify-content:space-between;text-align:left;gap:6px 24px;padding:16px 18px}
+  .name{font:400 clamp(26px,3vw,40px)/1.05 Rozha,serif}
+  .when{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-weight:700}
+  .when b{text-decoration:underline;text-underline-offset:4px}
+</style>

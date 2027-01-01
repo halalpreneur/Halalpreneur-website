@@ -2,7 +2,10 @@
 // The dark green part at the bottom of every page.
 import { notChecked } from '../data/checks';
 import Logo from './Logo.astro';
+import { bazaarNow } from '../server/bazaar';
 import { myLinks } from '../data/my-links';
+
+const bazaar = Astro.isPrerendered ? null : await bazaarNow();
 
 const mine = [
   { text: 'Instagram', href: myLinks.instagram },
@@ -22,6 +25,7 @@ const mine = [
       </div>
       <div>
         <a href="/explore">Explore businesses</a>
+        {bazaar && bazaar.phase !== 'over' && <a href="/bazaar">{bazaar.words.name}</a>}
         <a href="/ask">Ask the ummah</a>
         <a href="/list">For founders</a>
         <a href="/suggest">I know a good shop</a>

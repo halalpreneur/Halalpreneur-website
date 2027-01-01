@@ -2,7 +2,7 @@
 
 Read this file before every task. It holds the decisions already made and how to work with me.
 
-_Version 19, 1 January 2027. Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
+_Version 20, 1 January 2027. The bazaar (Ramadan and Eid). Muslim-focused. **No login for visitors in version 1.** The founder form is built inside the website, and I get an email when someone fills it. Code first in GitHub, setup and going online later._
 
 ## 🤝 How to work with me
 
@@ -86,6 +86,7 @@ These give the meaning in simple words. Show the reference with each one.
 | Ask the ummah | /ask | What they need, city, date and budget if they like, name and WhatsApp number (private). No login. Linked from Home, the search, Me, the top menu and the footer |
 | The customer's private link | /ask/[code] | Where the request is, the answers with price and order button, close it, delete it |
 | Google pages | /find/[page] | Like "Cakes in Hyderabad". Only when at least 3 live shops **in that city** fit. No empty pages |
+| The bazaar | /bazaar | Ramadan and Eid, Eid al-Adha or a wedding season: stalls, "Until when can I order?", offers, extra for members, a Story picture. "Opens soon" before the day, closed after Eid |
 | Reel links | /r/[code] | A short link for one reel, made in admin. It leads to one of our pages and counts for that reel |
 | Saved | /saved | The shops with a heart, kept only on this phone |
 | Me | /me | My member card, my saved shops, add to my phone, hear about new shops, list my business, I know a good shop, about, help |
@@ -156,6 +157,20 @@ All answers:
 - In admin I send the link again, or **make a new link**: the old one stops at once.
 - Keep `npm run test:founder` passing: it attacks the page like somebody who has another founder's link.
 
+## 🏮 The bazaar (festival market)
+
+- **MAS decides:** the season, the opening day, the first day of Ramadan and the Eid day are set in Admin → Bazaar, because of the moon, with a switch on/off. Off = no trace of it on the website.
+- **It runs by itself:** before the opening day `/bazaar` says "opens soon", after the Eid day it is closed. Home and Explore show a band only while it is coming or open.
+- **Founders join with one tap** on their private page. The last order day is proposed (a week before Eid), they can change it. It is never on or after Eid (a wedding season: never after its last day). Offer and extra for members are optional.
+- **Words wait:** the offer and the member extra show only after MAS says yes. Dates and the stall count at once. No numbers or links in them.
+- **Customers** see on every shop until when to order. The ready message asks if it arrives before Eid.
+- **Members:** the extra is shown to everyone. With a card on the phone, the member number goes into the order message.
+- **Story pictures:** one for the bazaar (`/bazaar`), one for each shop (its founder kit). Drawn by the phone.
+- **A new season** = choose it in admin and set dates. A new kind of season = one new block in `src/data/bazaar.ts`.
+- Decoration: little paper flags and matchbox labels. Never crescents, domes or lanterns-on-mosques.
+- Real shops and real numbers only. "N shops have joined" only from 5.
+- Keep `npm run test:bazaar` passing.
+
 ## 🙋 Ask the ummah (so orders come also with few shops)
 
 - A customer writes what they need. **Nothing shows to anyone until I approve it in admin.** I can take private things out of the words first.
@@ -221,6 +236,7 @@ To count people, use a random visit number in the browser. Never connect it to a
 | `phones` | Phones with notifications on: secret address, city, wishes, clock, the last two times we wrote. No name. Deleted when they stop or no longer answer |
 | `news` | The notifications I sent |
 | `asks`, `ask_matches`, `ask_answers` | Customer requests (private), the founders I chose, their answers |
+| `bazaars`, `bazaar_shops` | Each round of the bazaar with its dates; the shops in it, their last order day, offers (shown and waiting) |
 | `reels` | Short links for reels. `events.reel` says which reel brought the visit |
 | `intro_requests`, `reports`, `admin_notes` | Investor requests, reports, my private notes |
 

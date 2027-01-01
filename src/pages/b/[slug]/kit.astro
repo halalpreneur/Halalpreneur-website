@@ -7,6 +7,8 @@ import NotHere from '../../../components/NotHere.astro';
 import Sorry from '../../../components/Sorry.astro';
 import { firstName } from '../../../data/businesses';
 import { labelColour } from '../../../data/categories';
+import { lastDayOf, plainDay } from '../../../data/bazaar';
+import { stallOf } from '../../../server/bazaar';
 import { firstPlaces, isEarly } from '../../../data/opening';
 import { oneLive, pageRules } from '../../../server/live';
 import { looks } from '../../../scripts/draw-card';
@@ -21,12 +23,18 @@ pageRules(Astro.response, !!found);
 const b = found?.business;
 if (found && !b) Astro.response.status = 404;
 
+// In the bazaar? Then one more Story picture, with the last order day
+const festival = b ? await stallOf(b) : null;
+const stall = festival && !festival.stall.closed
+  ? { bazaar: festival.bazaar.words.name, orderBy: `Order by ${plainDay(festival.stall.lastDay)}`, offer: festival.stall.offer }
+  : null;
 const site = (env.SITE_URL || new URL(Astro.request.url).origin).replace(/\/+$/, '');
 const shop = b && {
   name: b.name, line: b.line, city: b.city, colour: labelColour(b.name), early: isEarly(b.placeNo), buysNow: b.stage === 'Launched',
   link: `${site}/b/${b.slug}`, qr: `${site}/b/${b.slug}?from=qr`,
 };
 const pictures = [
+  ...(stall ? [{ key: 'bazaar', title: 'Your bazaar Story', file: 'bazaar-story.jpg', wide: 1080, high: 1920, text: `For the ${stall.bazaar}. It says until when people can order.`, how: ['Tap “Copy my link” first.', 'Share the picture to your Story.', 'Add the “Link” sticker and paste.'] }] : []),
   { key: 'story', title: 'For your Story', file: 'story.jpg', wide: 1080, high: 1920, text: 'The size of an Instagram or WhatsApp Story.', how: ['Tap “Copy my link” first.', 'Share the picture to your Story.', 'In Instagram tap the sticker sign, choose “Link”, and paste. Now people can tap it.'] },
   { key: 'poster', title: 'Poster for your shop', file: 'poster.png', wide: 1754, high: 2480, text: 'One A4 page. People scan the square with their camera, and your page opens.', how: ['Send it to a print shop on WhatsApp as a document. As a photo it gets blurry.', 'Ask for A4 in colour.', 'Scan it once yourself before you print many.'] },
   { key: 'labels', title: 'Labels for your parcels', file: 'parcel-labels.png', wide: 1754, high: 2480, text: '8 small labels on one A4 page. Cut them, and put one in every order, so people order again.', how: ['Sticker paper is best. Normal paper is fine too.', 'Cut along the dotted lines.'] },
@@ -42,7 +50,7 @@ const pictures = [
   <Layout title={`Founder kit of ${b.name} | Halalpreneur`} description={`Pictures to share and to print for ${b.name}.`} hideFromGoogle>
     <section class="wrap top-page kit-top">
       <h1>Your founder kit, {firstName(b)}</h1>
-      <p class="lead">Four pictures for {b.name}, ready to share and to print. {shop.early && `You are one of the first ${firstPlaces} businesses here, and your Story says it.`}</p>
+      <p class="lead">{stall ? 'Five' : 'Four'} pictures for {b.name}, ready to share and to print. {shop.early && `You are one of the first ${firstPlaces} businesses here, and your Story says it.`}</p>
       <div class="row">
         <button class="btn" type="button" data-copy={shop.link}>Copy my link</button>
         <a class="btn line" href={`/b/${b.slug}`}>See my page</a>
@@ -52,9 +60,9 @@ const pictures = [
         {Object.entries(looks).map(([key, look]) => <input type="radio" name="colour" value={key} aria-label={look.name} style={`--b:${look.paper}`} checked={key === shop.colour} />)}
       </fieldset>
     </section>
-    <div id="kit" data-shop={JSON.stringify(shop)} data-photo={b.photo ? `${b.photo}-big` : ''}>
+    <div id="kit" data-shop={JSON.stringify(shop)} data-photo={b.photo ? `${b.photo}-big` : ''} data-stall={stall ? JSON.stringify(stall) : undefined}>
       {pictures.map((p, i) => (
-        <section class:list={['sec', ['on-crm', 'on-blu', 'on-pnk', 'on-deep'][i]]} data-picture={p.key}>
+        <section class:list={['sec', ['on-crm', 'on-blu', 'on-pnk', 'on-deep'][i % 4]]} data-picture={p.key} id={p.key === 'bazaar' ? 'bazaar-story' : undefined}>
           <div class="wrap kit-one">
             <div class="kit-picture" style={`aspect-ratio:${p.wide}/${p.high}`}><img alt={`${p.title}: ${b.name}`} hidden /></div>
             <div class="stack">
@@ -76,7 +84,7 @@ const pictures = [
 
 <script>
   import { fontsReady } from '../../../scripts/draw-card';
-  import { drawBadge, drawLabels, drawPoster, drawStory, type Shop } from '../../../scripts/draw-kit';
+  import { drawBadge, drawBazaarShop, drawLabels, drawPoster, drawStory, type Shop } from '../../../scripts/draw-kit';
   import { count } from '../../../scripts/visit';
 
   const kit = document.getElementById('kit');
@@ -90,6 +98,7 @@ const pictures = [
     await fontsReady();
     const ready = await seen;
     const draw: Record<string, (canvas: HTMLCanvasElement) => void> = {
+      bazaar: (canvas) => drawBazaarShop(canvas, shop, ready, JSON.parse(kit.dataset.stall!)),
       story: (canvas) => drawStory(canvas, shop, ready),
       poster: (canvas) => drawPoster(canvas, shop),
       labels: (canvas) => drawLabels(canvas, shop),
@@ -107,7 +116,7 @@ const pictures = [
         const canvas = document.createElement('canvas');
         draw[key](canvas);
         // The Story has a photo, so JPG is much lighter. The others are flat colours, and PNG keeps them sharp
-        const type = key === 'story' ? 'image/jpeg' : 'image/png';
+        const type = key === 'story' || key === 'bazaar' ? 'image/jpeg' : 'image/png';
         const save = part.querySelector<HTMLAnchorElement>('[data-save-card]')!;
         const image = part.querySelector('img')!;
         save.href = image.src = canvas.toDataURL(type, 0.92);
@@ -122,7 +131,7 @@ const pictures = [
     for (const part of kit.querySelectorAll<HTMLElement>('[data-picture]')) {
       part.querySelector('[data-share-picture]')!.addEventListener('click', async () => {
         try {
-          await navigator.share({ files: [files[part.dataset.picture!]], ...(part.dataset.picture === 'story' && { text: `${shop.name} is on Halalpreneur: ${shop.link}` }) });
+          await navigator.share({ files: [files[part.dataset.picture!]], ...(['story', 'bazaar'].includes(part.dataset.picture!) && { text: `${shop.name} is on Halalpreneur: ${shop.link}` }) });
           count('share', { slug, kit: true });
         } catch {} // the menu was closed
       });

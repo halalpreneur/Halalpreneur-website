@@ -282,7 +282,7 @@ export const deleteNote = (b: Row, id: number) => db('DELETE FROM admin_notes WH
 export async function deleteForEver(b: Row) {
   const waiting = await db('SELECT photos FROM additions WHERE business_id = ?', b.id).first<string>('photos');
   await env.DB.batch([
-    ...['live_businesses', 'supports', 'reports', 'admin_notes', 'word_links', 'ratings', 'rate_links', 'additions', 'ask_matches', 'ask_answers'].map((table) => db(`DELETE FROM ${table} WHERE business_id = ?`, b.id)),
+    ...['live_businesses', 'supports', 'reports', 'admin_notes', 'word_links', 'ratings', 'rate_links', 'additions', 'ask_matches', 'ask_answers', 'bazaar_shops'].map((table) => db(`DELETE FROM ${table} WHERE business_id = ?`, b.id)),
     ...['events', 'intro_requests', 'shop_tips'].map((table) => db(`UPDATE ${table} SET business_id = NULL WHERE business_id = ?`, b.id)),
     db('DELETE FROM businesses WHERE id = ?', b.id),
   ]);

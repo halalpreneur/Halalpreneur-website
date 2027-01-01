@@ -7,8 +7,9 @@ import { productButton } from '../data/order';
 
 interface Props {
   business: FullBusiness;
+  note?: string; // one more line in the ready message, for the bazaar
 }
-const { business: b } = Astro.props;
+const { business: b, note } = Astro.props;
 const first = firstName(b);
 const category = categoryOf(b.category);
 const city = b.sellsIn === 'my city' ? b.city : ''; // src/scripts/products.ts puts in the city of the customer
@@ -28,7 +29,7 @@ const newTab = b.orderBy === 'phone' ? {} : { target: '_blank', rel: 'noopener n
   {b.orderBy === 'phone' && !b.paused && <p class="note">“Order this” starts a call. Tell {first} which product you want.</p>}
   <ul>
     {b.products.map((p) => {
-      const { label, href, message } = productButton(b, p, city);
+      const { label, href, message } = productButton(b, p, city, note);
       return (
         <li>
           {p.photo ? (

@@ -108,7 +108,7 @@ const result = `<!DOCTYPE html>
 #say{flex-basis:100%;margin:0}
 #photo-big{width:min(900px,94vw)}#photo-big img{width:100%;border-radius:6px}</style></head>
 <body><div id="switch" role="group" aria-label="Only in this preview: how many businesses"><span>Businesses to show:</span>
-<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-founder>Founder page</button><button data-google>Google page</button><button data-customer>Customer’s request</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><button data-flight aria-pressed="false">No internet</button><button data-phone>Phone: yours</button><p id="say" role="status" hidden></p></div>
+<button data-set="0">0</button><button data-set="1">1</button><button data-set="5">5</button><button data-set="all">11</button><button data-set="off">No database</button><button data-bazaar>Bazaar</button><button data-founder>Founder page</button><button data-google>Google page</button><button data-customer>Customer’s request</button><button data-admin>Admin</button><button data-new>New visitor</button><button data-next-day>Next day</button><button data-flight aria-pressed="false">No internet</button><button data-phone>Phone: yours</button><p id="say" role="status" hidden></p></div>
 <div id="page"></div><dialog id="pretend"><div class="in"><h3>Only a preview</h3><p style="white-space:pre-line"></p><form method="dialog"><button class="btn ink">Close</button></form></div></dialog><dialog id="photo-big"><img alt="The photo, big"></dialog>
 <script type="application/json" id="data">${json({ sets, admin, styles, codes, photos, contactsFile })}</script>
 <script>{
@@ -215,6 +215,10 @@ const result = `<!DOCTYPE html>
       return Response.json({ number: 27, name: name.trim(), city: city.trim() });
     }
     if (url === '/api/tip-news') return Response.json({ live: [] });
+    if (url === '/api/bazaar') {
+      const left = JSON.parse(options.body).do === 'leave';
+      return Response.json({ ok: true, go: left ? '/my/join' : '/my/example' });
+    }
     if (url === '/api/my') {
       const what = JSON.parse(options.body).do;
       setTimeout(() => {
@@ -336,8 +340,14 @@ const result = `<!DOCTYPE html>
       sayNext = 'Preview: the private page of a customer who asked the ummah, with 2 answers.';
       return go('/ask/example');
     }
-    if (button?.hasAttribute('data-founder')) { // the private page of one founder, in its four states
-      const states = [['/my/example', 'live, with numbers'], ['/my/new', 'just sent'], ['/my/fix', 'needs a fix'], ['/my/paused', 'taking a break']];
+    if (button?.hasAttribute('data-bazaar')) { // the bazaar: open, before the opening and after Eid
+      const states = [['/bazaar', 'open'], ['/bazaar/soon', 'before the opening day'], ['/bazaar/over', 'after Eid']];
+      const [address, words] = states[(states.findIndex(([a]) => a === current) + 1) % states.length];
+      sayNext = 'Preview: the bazaar ' + words + '. The dates and shops are made up. Tap “Bazaar” again for the next one.';
+      return go(address);
+    }
+    if (button?.hasAttribute('data-founder')) { // the private page of one founder, in its states
+      const states = [['/my/example', 'live, with numbers, in the bazaar'], ['/my/join', 'can join the bazaar with one tap'], ['/my/new', 'just sent'], ['/my/fix', 'needs a fix'], ['/my/paused', 'taking a break']];
       const [address, words] = states[(states.findIndex(([a]) => a === current) + 1) % states.length];
       sayNext = 'Preview: a founder’s private page (' + words + '). Tap “Founder page” again for the next state.';
       return go(address);

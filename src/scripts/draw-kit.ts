@@ -118,6 +118,111 @@ export function drawStory(canvas: HTMLCanvasElement, shop: Shop, photo: HTMLImag
   write(shop.link.replace(/^https?:\/\//, ''), 1706, plain, 36, look.line, 860);
 }
 
+export interface BazaarPicture {
+  name: string; // like "Ramadan and Eid Bazaar"
+  stalls: string[]; // the names of the stalls
+  when: string[]; // one or two short lines with the days
+  link: string;
+}
+
+/** A string of little flags, like at a street market. */
+function flags(pen: Pen, y: number, width: number, colour: string) {
+  const inks = ['#FFC72E', '#F6A5B4', '#FFF3DC', '#C2431C', '#4A3A9C'];
+  pen.strokeStyle = colour;
+  pen.lineWidth = 5;
+  pen.beginPath();
+  pen.moveTo(60, y);
+  pen.lineTo(width - 60, y);
+  pen.stroke();
+  for (let i = 0, x = 72; x + 60 <= width - 72; i++, x += 66) {
+    pen.beginPath();
+    pen.moveTo(x, y);
+    pen.lineTo(x + 60, y);
+    pen.lineTo(x + 30, y + 58);
+    pen.closePath();
+    pen.fillStyle = inks[i % inks.length];
+    pen.fill();
+    pen.lineWidth = 3;
+    pen.strokeStyle = ink;
+    pen.stroke();
+  }
+}
+
+/** The Story of the whole bazaar, 1080 x 1920. */
+export function drawBazaar(canvas: HTMLCanvasElement, bazaar: BazaarPicture) {
+  const W = 1080, H = 1920;
+  const pen = start(canvas, W, H);
+  const look = looks.blu;
+  const { print, write } = tools(pen, W);
+  paper(pen, look, W, H);
+  ourName(pen, W / 2, 222, 72, look.line);
+  flags(pen, 340, W, look.line);
+  pen.font = display(120);
+  const rows = lines(pen, bazaar.name, 880, 3);
+  rows.forEach((row, i) => write(row, 550 + i * 132, display, 120, look.line, 900));
+
+  // The stalls as small tickets, two in a row
+  const top = 550 + rows.length * 132 - 40;
+  const inks = ['mus', 'pnk', 'crm', 'red'];
+  bazaar.stalls.slice(0, 8).forEach((stall, i) => {
+    const one = looks[inks[(i + Math.floor(i / 2)) % inks.length]];
+    const x = 120 + (i % 2) * 432, y = top + Math.floor(i / 2) * 128;
+    const box = new Path2D();
+    box.roundRect(x, y, 408, 106, 12);
+    print(box, one.paper, 5, 7);
+    const { fit } = tools(pen, W);
+    fit(stall, display, 46, 370);
+    pen.fillStyle = one.line;
+    pen.fillText(stall, x + 204, y + 68);
+  });
+  band(pen, print, looks.mus, 'Order in time', W, 1390);
+  bazaar.when.slice(0, 2).forEach((row, i) => write(row, 1588 + i * 56, plain, 44, look.line, 880));
+  write('Buy from the ummah. Build the ummah.', 1730, display, 46, look.line, 880);
+  write(bazaar.link.replace(/^https?:\/\//, ''), 1800, plain, 38, look.line, 860);
+}
+
+/** The Story of one shop in the bazaar: its photo, and until when to order. */
+export function drawBazaarShop(canvas: HTMLCanvasElement, shop: Shop, photo: HTMLImageElement | null, stall: { bazaar: string; orderBy: string; offer: string }) {
+  const W = 1080, H = 1920;
+  const pen = start(canvas, W, H);
+  const look = looks[shop.colour];
+  const { print, write } = tools(pen, W);
+  paper(pen, look, W, H);
+  ourName(pen, W / 2, 222, 72, look.line);
+  flags(pen, 316, W, look.line);
+  write(stall.bazaar, 462, display, 70, look.line, 880);
+
+  const x = 190, y = 500, w = 700, h = 620, arch = 230;
+  const frame = (grow: number) => {
+    const p = new Path2D();
+    p.moveTo(x - grow, y + h + grow);
+    p.lineTo(x - grow, y + arch);
+    p.ellipse(W / 2, y + arch, w / 2 + grow, arch + grow, 0, Math.PI, 0);
+    p.lineTo(x + w + grow, y + h + grow);
+    p.closePath();
+    return p;
+  };
+  print(frame(22), look.disc, 6, 7);
+  pen.save();
+  pen.fillStyle = look.disc;
+  pen.fill(frame(0));
+  pen.clip(frame(0));
+  if (photo) photoIn(pen, photo, x, y, w, h);
+  else drawMatches(pen, print, look, W / 2, y + h * 0.62, 0.85);
+  pen.restore();
+  pen.strokeStyle = ink;
+  pen.lineWidth = 5;
+  pen.stroke(frame(0));
+  band(pen, print, look, stall.orderBy, W, y + h - 46);
+
+  const after = bigName(pen, shop.name, W / 2, 1240, 104, 860, look.line);
+  pen.font = plain(42, 600);
+  pen.fillStyle = look.line;
+  lines(pen, stall.offer || shop.line, 830, 2).forEach((row, i) => pen.fillText(row, W / 2, after + 74 + i * 52));
+  write('Order directly from the founder', 1660, display, 52, look.line, 880);
+  write(shop.link.replace(/^https?:\/\//, ''), 1730, plain, 36, look.line, 860);
+}
+
 /** Three matches, the middle one burns. For a business without a photo. */
 function drawMatches(pen: Pen, print: Parameters<typeof match>[1], look: Look, x: number, y: number, size: number) {
   for (const turn of [-0.32, 0.32, 0]) {

@@ -1,0 +1,64 @@
+---
+// "Join the bazaar" on the founder's private page. One tap: the last order day is proposed, everything else can stay empty.
+import { guessAisle, latestDay, maxMemberOffer, maxOffer, plainDay, shortDay, suggestedDay, lastDayOf } from '../data/bazaar';
+import { todayInIndia } from '../data/founder';
+import type { Bazaar, Mine } from '../server/bazaar';
+
+interface Props {
+  business: { slug: string; line: string; category: string; products: { name: string }[] }; // of the founder who has the secret link
+  code: string;
+  bazaar: Bazaar;
+  mine: Mine | null;
+  said: string; // "saved" or "left", just after a tap
+}
+const { business: b, code, bazaar: { round, words, phase }, mine, said } = Astro.props;
+const day = mine ? lastDayOf(round, mine.last_day) : suggestedDay(round);
+const aisle = mine?.aisle ?? guessAisle(round.kind, b);
+const first = todayInIndia() > round.opens ? todayInIndia() : round.opens;
+---
+
+<section class="sheet tip" id="bazaar" aria-labelledby="bazaar-title"><div class="in stack">
+  <h2 id="bazaar-title" class="as-h3">{mine ? `You are in the ${words.name}` : `Join the ${words.name}`}</h2>
+  {said === 'saved' && <p class="offer" role="status"><b>Done. JazakAllahu khairan.</b></p>}
+  {said === 'left' && <p class="offer" role="status">You left the bazaar. You can join again any time.</p>}
+  <p>
+    {phase === 'soon' ? `It opens on ${plainDay(round.opens)}. ` : 'It is open now. '}
+    {words.bigName} {words.moon ? 'is expected on' : 'is'} {plainDay(round.big_day)}. Joining is free.
+  </p>
+  {mine && <p>Customers see: <b>Order by {shortDay(day)}</b>.</p>}
+  {!!mine?.waiting && <p class="offer">We read your new words first. Then they show in the bazaar.</p>}
+  <form class="request" data-send="/api/bazaar" data-thanks="Done. JazakAllahu khairan.">
+    <input type="hidden" name="code" value={code} />
+    <label class="field">Your last order day for {words.big}
+      <input type="date" name="last_day" value={day} min={first} max={latestDay(round)} required />
+    </label>
+    <p class="note">Choose a day so that every order still arrives {words.beforeBig ? `before ${words.big}` : 'in time'}.{!mine && ' We have filled one in. Change it if you need more time.'}</p>
+    {!mine && <button class="btn ink">Join the bazaar</button>}
+    <label class="field">Your {words.big === 'Eid' ? 'Eid' : 'season'} offer (you can leave it empty)
+      <input name="offer" maxlength={maxOffer} value={mine?.new_offer ?? ''} placeholder="Like: Free gift wrap on every box" />
+    </label>
+    <label class="field">A small extra for ummah members with a card (you can leave it empty)
+      <input name="member_offer" maxlength={maxMemberOffer} value={mine?.new_member_offer ?? ''} placeholder="Like: One extra sweet in the box" />
+    </label>
+    <p class="note">A member shows you the card, or writes the number in the order. Give only what you can really give.</p>
+    <label class="field">Your stall
+      <select name="aisle">{words.aisles.map((a) => <option value={a.key} selected={a.key === aisle}>{a.name}</option>)}</select>
+    </label>
+    <p class="problem" role="alert"></p>
+    <button class:list={['btn', mine ? 'ink' : 'line']}>{mine ? 'Save' : 'Join with my offer'}</button>
+  </form>
+  {mine && (
+    <>
+      <div class="row">
+        <a class="btn" href={`/b/${b.slug}/kit#bazaar-story`}>My bazaar Story picture</a>
+        <a class="btn line" href="/bazaar">See the bazaar</a>
+      </div>
+      <form data-send="/api/bazaar" data-thanks="You left the bazaar.">
+        <input type="hidden" name="code" value={code} />
+        <input type="hidden" name="do" value="leave" />
+        <p class="problem" role="alert"></p>
+        <button class="text">Leave the bazaar</button>
+      </form>
+    </>
+  )}
+</div></section>

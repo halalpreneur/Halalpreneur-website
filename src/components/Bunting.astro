@@ -1,0 +1,18 @@
+---
+// A string of little paper flags, like at an Indian street market. The only festival decoration we use.
+const colours = ['var(--mus)', 'var(--pnk)', 'var(--crm)', 'var(--red)', 'var(--blu)'];
+---
+
+<div class="bunting" aria-hidden="true">
+  {Array.from({ length: 30 }, (_, i) => <i style={`--c:${colours[i % colours.length]}`}></i>)}
+</div>
+
+<style>
+  .bunting{display:flex;overflow:hidden;border-top:3px solid var(--crm);height:34px}
+  .bunting i{flex:0 0 34px;height:30px;background:var(--c);clip-path:polygon(6% 0,94% 0,50% 100%);transform-origin:top}
+  @media(prefers-reduced-motion:no-preference){
+    .bunting i{animation:sway 1.6s ease-in-out 3 alternate}
+    .bunting i:nth-child(even){animation-delay:.4s}
+    @keyframes sway{from{transform:skewX(-7deg)}to{transform:skewX(7deg)}}
+  }
+</style>

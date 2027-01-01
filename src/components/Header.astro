@@ -2,9 +2,12 @@
 // The top of every page. A laptop has the whole menu here. A phone has only the logo, and the menu is the bar at the bottom ( TabBar.astro ).
 import Logo from './Logo.astro';
 import { investorsInMenu } from '../server/live';
+import { bazaarNow } from '../server/bazaar';
 
 const investors = !Astro.isPrerendered && (await investorsInMenu());
+const bazaar = Astro.isPrerendered ? null : await bazaarNow();
 const links = [
+  ...(bazaar && bazaar.phase !== 'over' ? [{ text: bazaar.words.short, href: '/bazaar' }] : []),
   { text: 'Explore', href: '/explore' },
   { text: 'Ask', href: '/ask' },
   { text: 'Saved', href: '/saved' },
@@ -15,7 +18,7 @@ const links = [
 // /explore.html and /explore/ are both the page /explore
 const here = Astro.url.pathname.replace(/(\.html|\/)$/, '');
 // Pages that are not in the bar get a "Back" arrow on a phone. Opened from the home screen, an iPhone has no other one.
-const back = ['', '/explore', '/saved', '/me', '/list'].includes(here) ? '' : here.startsWith('/ask/') || here.startsWith('/find/') ? '/explore' : here.endsWith('/kit') ? here.replace('/kit', '') : here.startsWith('/b/') ? '/explore' : here.startsWith('/list') ? '/list' : '/me';
+const back = ['', '/explore', '/saved', '/me', '/list'].includes(here) ? '' : here === '/bazaar' ? '/' : here.startsWith('/ask/') || here.startsWith('/find/') ? '/explore' : here.endsWith('/kit') ? here.replace('/kit', '') : here.startsWith('/b/') ? '/explore' : here.startsWith('/list') ? '/list' : '/me';
 ---
 
 <header class="top">

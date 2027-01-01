@@ -1,7 +1,7 @@
 // Draws the icons for the phone and the picture for link previews, from our own logo, fonts and photo.
 // Only needed again when the logo or the main line changes: node scripts/make-icons.mjs
 import { mkdirSync, readFileSync } from 'node:fs';
-import { browserTool } from './local-site.mjs';
+import { browserTool, load } from './local-site.mjs';
 
 const file = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
 const logo = readFileSync('public/favicon.svg', 'utf8');
@@ -45,6 +45,13 @@ h1{font:400 84px/1.05 R}.win{flex:1;min-height:0;border:5px solid;border-radius:
 .win>*{width:100%;height:94%;object-fit:contain;object-position:50% 100%;display:block}.win>svg{height:76%;align-self:center}</style>
 <div class="lab"><div class="in"><h1>${words}</h1><div class="win">${picture}</div></div></div>`;
 const hatch = '<svg width="0" height="0" style="position:absolute"><defs><pattern id="h1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="2" height="6" fill="#4A0D1A"/></pattern></defs></svg>';
+// The link preview of the bazaar, one for each season: flags, its name and our name
+const { kinds } = await load('src/data/bazaar.ts');
+const flags = Array.from({ length: 22 }, (_, i) => `<i style="--c:${['#FFC72E', '#F6A5B4', '#FFF3DC', '#C2431C'][i % 4]}"></i>`).join('');
+const bazaar = (kind) => label(`<style>.lab{background:#4A3A9C}.in{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:26px;padding:40px}
+.flags{position:absolute;top:26px;left:26px;right:26px;display:flex;border-top:4px solid}.flags i{flex:1;height:54px;background:var(--c);clip-path:polygon(6% 0,94% 0,50% 100%)}
+h1{font-size:96px}.name{margin:0}p{margin:0;font-size:38px}</style>
+<div class="lab"><div class="in"><div class="flags">${flags}</div><h1>${kind.name}</h1><p>Order from Muslim founders, in time for ${kind.big}.</p><div class="name">${logo}Halalpreneur</div></div></div>`);
 const iphones = JSON.parse(readFileSync('src/data/iphones.json', 'utf8'));
 
 mkdirSync('public/icons/open', { recursive: true });
@@ -54,6 +61,7 @@ for (const [name, html, width, height, sharp = 1] of [
   ['apple.png', icon(square, 180), 180, 180], ['badge.png', icon(badge, 96), 96, 96], ['share.jpg', share, 1200, 630],
   ['app-1.jpg', poster('#C2431C', '#FFF3DC', 'Muslim shops, one tap away', `<img src="${file('public/photos/hero-cake.webp', 'image/webp')}">`), 720, 1280],
   ['app-2.jpg', hatch + poster('#FFC72E', '#4A0D1A', 'Your saved shops open without internet', readFileSync('src/art/phone.svg', 'utf8')), 720, 1280],
+  ...Object.entries(kinds).map(([key, kind]) => [`bazaar-${key}.jpg`, bazaar(kind), 1200, 630]),
   ...iphones.map(([w, h, sharp]) => [`open/${w * sharp}x${h * sharp}.png`, opening, w, h, sharp]),
 ]) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: sharp });
